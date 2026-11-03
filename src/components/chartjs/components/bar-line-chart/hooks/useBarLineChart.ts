@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
 
+import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import type {
@@ -30,16 +31,21 @@ export const useBarLineChart = ({
     testId = 'bar-line-chart-test-id',
 }: BarLineChartHookProps): BarLineChartHookReturn => {
     const wrapperRef = useRef<HTMLDivElement>(null);
-
     const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+    const [resolvedColors, setResolvedColors] = useState<BarLineChartResolvedColors>();
 
-    const [resolvedColors, setResolvedColors] =
-        useState<BarLineChartResolvedColors>();
-
+    /**
+     * Capture the chart wrapper after mount so Canvas colors
+     * can be resolved from computed CSS custom properties.
+     */
     useLayoutEffect(() => {
         setRootElement(wrapperRef.current);
     }, [customStyles?.wrapper, rendererCustomStyles?.container]);
 
+    /**
+     * Resolve CSS variables and consumer overrides
+     * before passing color values to the Canvas API.
+     */
     useLayoutEffect(() => {
         if (!rootElement) {
             return;
@@ -50,6 +56,7 @@ export const useBarLineChart = ({
 
     const barWidth = options?.barWidth ?? BAR_LINE_CHART_CONFIG.barWidth;
     const alignLineToBars = options?.alignLineToBars ?? true;
+
 
     const processedData = useMemo<BarLineChartHookReturn['processedData']>(() => {
         if (!resolvedColors || !rootElement) {
@@ -93,8 +100,10 @@ export const useBarLineChart = ({
         );
     }, [options, resolvedColors]);
 
+
     const plugins = useMemo<BarLineChartHookReturn['plugins']>(
         () => [
+            CrosshairPlugin,
             createPointHaloPlugin({
                 enabled: showTrendPoints,
                 radiusOffset: BAR_LINE_CHART_CONFIG.haloRadiusOffset,
@@ -104,6 +113,10 @@ export const useBarLineChart = ({
         [showTrendPoints],
     );
 
+    /**
+     * Wrapper attributes used by tests,
+     * styling, effects and appearance selectors.
+     */
     const wrapperProps = useMemo<BarLineChartHookReturn['wrapperProps']>(
         () =>
             compactObject({
