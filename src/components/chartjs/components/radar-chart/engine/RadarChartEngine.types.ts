@@ -16,6 +16,4 @@ export type RadarChartResolvedConfig = {
   readonly options?: Partial<RadarChartOptions>;
 };
 
-export type RadarChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<RadarChartProps>;
+export type RadarChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<RadarChartProps>;

@@ -5,107 +5,102 @@ import { compactObject } from '@wci-tech/core-ui-premium';
 import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
 
 import {
-    createBubbleChartData,
-    createBubbleChartOptions,
-    resolveBubbleChartColors,
+  createBubbleChartData,
+  createBubbleChartOptions,
+  resolveBubbleChartColors,
 } from '../base/BaseBubbleChart.utils';
 import type {
-    BubbleChartHookProps,
-    BubbleChartHookReturn,
-    BubbleChartResolvedColors,
+  BubbleChartHookProps,
+  BubbleChartHookReturn,
+  BubbleChartResolvedColors,
 } from '../BubbleChart.types';
 
 export const useBubbleChart = ({
-    data,
-    colors,
-    options,
-    effect,
-    customStyles,
-    rendererCustomStyles,
-    className,
-    testId = 'bubble-chart-test-id',
+  data,
+  colors,
+  options,
+  effect,
+  customStyles,
+  rendererCustomStyles,
+  className,
+  testId = 'bubble-chart-test-id',
 }: BubbleChartHookProps): BubbleChartHookReturn => {
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
-    const [resolvedColors, setResolvedColors] = useState<BubbleChartResolvedColors>();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const [resolvedColors, setResolvedColors] = useState<BubbleChartResolvedColors>();
 
-    /**
-     * Capture the chart wrapper after mount so Canvas colors
-     * can be resolved from computed CSS custom properties.
-     */
-    useLayoutEffect(() => {
-        setRootElement(wrapperRef.current);
-    }, [customStyles?.wrapper, rendererCustomStyles?.container]);
+  /**
+   * Capture the chart wrapper after mount so Canvas colors
+   * can be resolved from computed CSS custom properties.
+   */
+  useLayoutEffect(() => {
+    setRootElement(wrapperRef.current);
+  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
 
-    /**
-     * Resolve CSS variables and consumer overrides
-     * before passing color values to the Canvas API.
-     */
-    useLayoutEffect(() => {
-        if (!rootElement) {
-            return;
-        }
+  /**
+   * Resolve CSS variables and consumer overrides
+   * before passing color values to the Canvas API.
+   */
+  useLayoutEffect(() => {
+    if (!rootElement) {
+      return;
+    }
 
-        setResolvedColors(resolveBubbleChartColors(rootElement, colors));
-    }, [rootElement, colors]);
+    setResolvedColors(resolveBubbleChartColors(rootElement, colors));
+  }, [rootElement, colors]);
 
+  const processedData = useMemo<BubbleChartHookReturn['processedData']>(() => {
+    if (!rootElement || !resolvedColors) {
+      return {
+        datasets: [],
+      };
+    }
 
-    const processedData = useMemo<BubbleChartHookReturn['processedData']>(() => {
-        if (!rootElement || !resolvedColors) {
-            return {
-                datasets: [],
-            };
-        }
+    return createBubbleChartData({
+      data,
+      colors: resolvedColors,
+      rootElement,
+    });
+  }, [data, resolvedColors, rootElement]);
 
-        return createBubbleChartData({
-            data,
-            colors: resolvedColors,
-            rootElement,
-        });
-    }, [data, resolvedColors, rootElement]);
+  const bubbleOptions = useMemo<BubbleChartHookReturn['bubbleOptions']>(() => {
+    if (!resolvedColors) {
+      return undefined;
+    }
 
-
-    const bubbleOptions = useMemo<BubbleChartHookReturn['bubbleOptions']>(() => {
-        if (!resolvedColors) {
-            return undefined;
-        }
-
-        return createBubbleChartOptions(
-            compactObject({
-                options,
-                colors: resolvedColors,
-            }),
-        );
-    }, [options, resolvedColors]);
-
-
-    const plugins = useMemo<BubbleChartHookReturn['plugins']>(() => [CrosshairPlugin], []);
-
-    /**
-     * Wrapper attributes used by tests,
-     * styling and effects.
-     */
-    const wrapperProps = useMemo<BubbleChartHookReturn['wrapperProps']>(
-        () =>
-            compactObject({
-                className,
-                'data-testid': testId,
-                'data-effect': effect,
-            }),
-        [className, effect, testId],
+    return createBubbleChartOptions(
+      compactObject({
+        options,
+        colors: resolvedColors,
+      }),
     );
+  }, [options, resolvedColors]);
 
-    const isReady =
-        rootElement !== null &&
-        resolvedColors !== undefined &&
-        bubbleOptions !== undefined;
+  const plugins = useMemo<BubbleChartHookReturn['plugins']>(() => [CrosshairPlugin], []);
 
-    return {
-        wrapperRef,
-        processedData,
-        bubbleOptions,
-        plugins,
-        wrapperProps,
-        isReady,
-    };
+  /**
+   * Wrapper attributes used by tests,
+   * styling and effects.
+   */
+  const wrapperProps = useMemo<BubbleChartHookReturn['wrapperProps']>(
+    () =>
+      compactObject({
+        className,
+        'data-testid': testId,
+        'data-effect': effect,
+      }),
+    [className, effect, testId],
+  );
+
+  const isReady =
+    rootElement !== null && resolvedColors !== undefined && bubbleOptions !== undefined;
+
+  return {
+    wrapperRef,
+    processedData,
+    bubbleOptions,
+    plugins,
+    wrapperProps,
+    isReady,
+  };
 };

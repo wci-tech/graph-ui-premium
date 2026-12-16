@@ -10,14 +10,11 @@ import type {
   GaugeMeterProps,
 } from '../GaugeMeter.types';
 
-export type GaugeMeterRegistryKey =
-  Exclude<GaugeMeterEffect, 'none'>;
+export type GaugeMeterRegistryKey = Exclude<GaugeMeterEffect, 'none'>;
 
 export type GaugeMeterResolvedConfig = {
   readonly customStyles?: GaugeMeterCustomStyles;
   readonly options?: EChartsOption;
 };
 
-export type GaugeMeterRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<GaugeMeterProps>;
+export type GaugeMeterRegistryEntry = EChartsEffectStyleModule | ComponentType<GaugeMeterProps>;

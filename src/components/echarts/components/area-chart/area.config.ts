@@ -9,7 +9,6 @@ import type {
   EChartsDefinition,
   EChartsSeriesDefinition,
 } from '@/components/echarts/ECharts.types';
-
 import { AREA_CHART_CONFIG } from './base/BaseAreaChart.constants';
 
 /**
@@ -28,23 +27,15 @@ interface AreaChartColors {
 /**
  * Creates the area fill gradient for a series.
  */
-const createAreaGradient = (
-  color: string,
-): echarts.graphic.LinearGradient =>
+const createAreaGradient = (color: string): echarts.graphic.LinearGradient =>
   new echarts.graphic.LinearGradient(0, 0, 0, 1, [
     {
       offset: 0,
-      color: getEChartsAlphaColor(
-        color,
-        AREA_CHART_CONFIG.gradientStartOpacity,
-      ),
+      color: getEChartsAlphaColor(color, AREA_CHART_CONFIG.gradientStartOpacity),
     },
     {
       offset: 1,
-      color: getEChartsAlphaColor(
-        color,
-        AREA_CHART_CONFIG.gradientEndOpacity,
-      ),
+      color: getEChartsAlphaColor(color, AREA_CHART_CONFIG.gradientEndOpacity),
     },
   ]);
 
@@ -56,22 +47,15 @@ const getSeriesColor = (
   index: number,
   colors: AreaChartColors,
 ): string =>
-  typeof item.color === 'string'
-    ? item.color
-    : colors.series[index % colors.series.length]!;
+  typeof item.color === 'string' ? item.color : colors.series[index % colors.series.length]!;
 
 /**
  * Resolves the point color for an AreaChart series.
  */
-const getPointColor = (
-  item: EChartsSeriesDefinition,
-  lineColor: string,
-): string => {
+const getPointColor = (item: EChartsSeriesDefinition, lineColor: string): string => {
   const pointColor = item['pointColor'];
 
-  return typeof pointColor === 'string'
-    ? pointColor
-    : lineColor;
+  return typeof pointColor === 'string' ? pointColor : lineColor;
 };
 
 /**
@@ -83,9 +67,7 @@ const getSeriesNumber = (
 ): number | undefined => {
   const value = item[property];
 
-  return typeof value === 'number'
-    ? value
-    : undefined;
+  return typeof value === 'number' ? value : undefined;
 };
 
 /**
@@ -102,26 +84,13 @@ const createSeries = ({
   readonly appearance: unknown;
   readonly colors: AreaChartColors;
 }): LineSeriesOption => {
-  const color = getSeriesColor(
-    item,
-    index,
-    colors,
-  );
+  const color = getSeriesColor(item, index, colors);
 
-  const pointColor = getPointColor(
-    item,
-    color,
-  );
+  const pointColor = getPointColor(item, color);
 
-  const pointRadius = getSeriesNumber(
-    item,
-    'pointRadius',
-  );
+  const pointRadius = getSeriesNumber(item, 'pointRadius');
 
-  const borderWidth = getSeriesNumber(
-    item,
-    'borderWidth',
-  );
+  const borderWidth = getSeriesNumber(item, 'borderWidth');
 
   return compactObject({
     id: `area-series-${index}`,
@@ -140,17 +109,13 @@ const createSeries = ({
 
     symbol: 'circle',
 
-    symbolSize:
-      pointRadius ??
-      AREA_CHART_CONFIG.pointRadius,
+    symbolSize: (pointRadius ?? AREA_CHART_CONFIG.pointRadius) * 2,
 
     animation: true,
 
-    animationDuration:
-      AREA_CHART_CONFIG.animationDuration,
+    animationDuration: AREA_CHART_CONFIG.animationDuration,
 
-    animationDurationUpdate:
-      AREA_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: AREA_CHART_CONFIG.animationDuration,
 
     animationEasing: 'cubicOut',
 
@@ -167,19 +132,14 @@ const createSeries = ({
     emphasis: {
       focus: 'none',
 
-      scale:
-        AREA_CHART_CONFIG.pointHoverScale,
+      scale: AREA_CHART_CONFIG.pointHoverScale,
 
       itemStyle: {
         color: pointColor,
 
-        borderColor: getEChartsAlphaColor(
-          pointColor,
-          AREA_CHART_CONFIG.haloOpacity,
-        ),
+        borderColor: getEChartsAlphaColor(pointColor, AREA_CHART_CONFIG.haloOpacity),
 
-        borderWidth:
-          AREA_CHART_CONFIG.haloRadius,
+        borderWidth: AREA_CHART_CONFIG.haloRadius,
 
         borderType: 'solid',
       },
@@ -200,9 +160,7 @@ const createSeries = ({
     },
 
     lineStyle: {
-      width:
-        borderWidth ??
-        AREA_CHART_CONFIG.lineWidth,
+      width: borderWidth ?? AREA_CHART_CONFIG.lineWidth,
 
       color,
     },
@@ -219,40 +177,27 @@ const createSeries = ({
  * The common ECharts dispatcher passes the generic ECharts definition to
  * this adapter. AreaChart-specific properties are resolved at this boundary.
  */
-export const getAreaConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const colors =
-    definition['areaChartColors'] as
-    | AreaChartColors
-    | undefined;
+export const getAreaConfig = (definition: EChartsDefinition): EChartsOption => {
+  const colors = definition['areaChartColors'] as AreaChartColors | undefined;
 
-  if (
-    !colors ||
-    colors.series.length === 0
-  ) {
+  if (!colors || colors.series.length === 0) {
     return {};
   }
 
-  const appearance =
-    definition['appearance'];
+  const appearance = definition['appearance'];
 
-  const labels =
-    definition.labels ?? [];
+  const labels = definition.labels ?? [];
 
-  const series =
-    definition.series ?? [];
+  const series = definition.series ?? [];
 
   return {
     animation: true,
 
     animationThreshold: 10000,
 
-    animationDuration:
-      AREA_CHART_CONFIG.animationDuration,
+    animationDuration: AREA_CHART_CONFIG.animationDuration,
 
-    animationDurationUpdate:
-      AREA_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: AREA_CHART_CONFIG.animationDuration,
 
     animationEasing: 'cubicOut',
 
@@ -261,11 +206,9 @@ export const getAreaConfig = (
     tooltip: {
       trigger: 'item',
 
-      backgroundColor:
-        colors.tooltipBackground,
+      backgroundColor: colors.tooltipBackground,
 
-      borderColor:
-        colors.tooltipBorder,
+      borderColor: colors.tooltipBorder,
 
       textStyle: {
         color: colors.tooltipText,
@@ -277,21 +220,17 @@ export const getAreaConfig = (
     },
 
     legend: {
-      show: true,
+      show: false,
 
-      top:
-        AREA_CHART_CONFIG.legend.top,
+      top: AREA_CHART_CONFIG.legend.top,
 
       left: 'center',
 
-      itemWidth:
-        AREA_CHART_CONFIG.legend.itemWidth,
+      itemWidth: AREA_CHART_CONFIG.legend.itemWidth,
 
-      itemHeight:
-        AREA_CHART_CONFIG.legend.itemHeight,
+      itemHeight: AREA_CHART_CONFIG.legend.itemHeight,
 
-      itemGap:
-        AREA_CHART_CONFIG.legend.itemGap,
+      itemGap: AREA_CHART_CONFIG.legend.itemGap,
 
       icon: 'circle',
 
@@ -301,17 +240,13 @@ export const getAreaConfig = (
     },
 
     grid: {
-      left:
-        AREA_CHART_CONFIG.grid.left,
+      left: AREA_CHART_CONFIG.grid.left,
 
-      right:
-        AREA_CHART_CONFIG.grid.right,
+      right: AREA_CHART_CONFIG.grid.right,
 
-      top:
-        AREA_CHART_CONFIG.grid.top,
+      top: AREA_CHART_CONFIG.grid.top,
 
-      bottom:
-        AREA_CHART_CONFIG.grid.bottom,
+      bottom: AREA_CHART_CONFIG.grid.bottom,
 
       containLabel: true,
     },
@@ -392,14 +327,13 @@ export const getAreaConfig = (
       },
     },
 
-    series: series.map(
-      (item, index) =>
-        createSeries({
-          item,
-          index,
-          appearance,
-          colors,
-        }),
+    series: series.map((item, index) =>
+      createSeries({
+        item,
+        index,
+        appearance,
+        colors,
+      }),
     ),
   };
 };

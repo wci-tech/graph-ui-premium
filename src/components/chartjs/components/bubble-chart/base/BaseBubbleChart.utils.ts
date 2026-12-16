@@ -28,10 +28,7 @@ const getRecordConfig = (
   return isRecord(value) ? value : {};
 };
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -41,10 +38,7 @@ const resolveCssVariable = (
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -73,9 +67,7 @@ const resolveColor = (
   throw new Error(`[BubbleChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -102,10 +94,7 @@ export const resolveBubbleChartColors = (
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
@@ -178,9 +167,7 @@ export const createBubbleChartData = ({
   return {
     datasets: data.map<ChartJSDataset>((dataset, index) => {
       const color = getSeriesColor(dataset, index, colors, styles);
-      const borderColor = dataset.borderColor
-        ? resolveColor(styles, dataset.borderColor)
-        : color;
+      const borderColor = dataset.borderColor ? resolveColor(styles, dataset.borderColor) : color;
 
       return {
         type: 'bubble',

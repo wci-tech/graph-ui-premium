@@ -4,19 +4,13 @@ import type { StyleType } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import type { EChartsEffect } from '@/components/echarts/common-effects';
-import type {
-  ChartCustomStyles,
-  DownloadPlacement,
-} from '@/engines/engine.types';
+import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.types';
 
 import type { GanttChartDefinition } from './base/BaseGanttChart.utils';
 
 export type GanttChartEffect = EChartsEffect;
 
-export type GanttChartTimeUnit =
-  | 'day'
-  | 'week'
-  | 'month';
+export type GanttChartTimeUnit = 'day' | 'week' | 'month';
 
 export interface GanttChartTask {
   readonly label: string;
@@ -35,20 +29,18 @@ export interface GanttChartColors {
   readonly tooltipBorder?: string;
 }
 
-export type GanttChartResolvedColors =
-  Required<GanttChartColors>;
+export type GanttChartResolvedColors = Required<GanttChartColors>;
 
 export interface GanttChartCustomStyles {
   readonly wrapper?: StyleType;
   readonly chart?: StyleType;
 }
 
-export type GanttChartOptions =
-  EChartsOption & {
-    readonly timeUnit?: GanttChartTimeUnit;
-    readonly boldLabels?: boolean;
-    readonly isBoxVisible?: boolean;
-  };
+export type GanttChartOptions = EChartsOption & {
+  readonly timeUnit?: GanttChartTimeUnit;
+  readonly boldLabels?: boolean;
+  readonly isBoxVisible?: boolean;
+};
 
 export interface GanttChartProps {
   readonly data: GanttChartTask[];

@@ -9,17 +9,10 @@ const IMAGE_MIME_TYPES = {
   jpg: 'image/jpeg',
 } as const;
 
-const createDownloadUrl = (
-  canvas: HTMLCanvasElement,
-  format: DownloadFormat,
-): string =>
-  format === 'svg'
-    ? createSvgDownloadUrl(canvas)
-    : canvas.toDataURL(IMAGE_MIME_TYPES[format]);
+const createDownloadUrl = (canvas: HTMLCanvasElement, format: DownloadFormat): string =>
+  format === 'svg' ? createSvgDownloadUrl(canvas) : canvas.toDataURL(IMAGE_MIME_TYPES[format]);
 
-export const useChartDownload = (
-  canvasRef: RefObject<HTMLCanvasElement | null>,
-) => {
+export const useChartDownload = (canvasRef: RefObject<HTMLCanvasElement | null>) => {
   const handleDownload = useCallback(
     (format: DownloadFormat) => {
       const canvas = canvasRef.current;

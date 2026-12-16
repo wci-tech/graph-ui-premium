@@ -6,9 +6,7 @@ import { useTheme } from '@wci-tech/core-ui-premium';
 
 import type { DoughnutChartOptions } from '../DoughnutChart.types';
 
-const getHeight = (
-  height?: number | string,
-): string => {
+const getHeight = (height?: number | string): string => {
   if (typeof height === 'number') {
     return `${height}px`;
   }
@@ -16,31 +14,20 @@ const getHeight = (
   return height ?? '420px';
 };
 
-const getWrapperStyles = (
-  theme: ITheme,
-  options?: DoughnutChartOptions,
-) => css`
+const getWrapperStyles = (theme: ITheme, options?: DoughnutChartOptions) => css`
   position: relative;
   width: 100%;
   height: ${getHeight(options?.height)};
-  background-color: ${options?.chartBackground ??
-  'transparent'};
-  border-radius: ${options?.isBoxVisible === false
-    ? 0
-    : theme.border.radius.lg};
+  background-color: ${options?.chartBackground ?? 'transparent'};
+  border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 
-export const useStyles = (
-  options?: DoughnutChartOptions,
-) => {
+export const useStyles = (options?: DoughnutChartOptions) => {
   const { theme } = useTheme();
 
   return useMemo(
     () => ({
-      wrapper: getWrapperStyles(
-        theme,
-        options,
-      ),
+      wrapper: getWrapperStyles(theme, options),
     }),
     [theme, options],
   );

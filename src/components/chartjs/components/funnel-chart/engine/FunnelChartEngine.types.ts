@@ -1,7 +1,4 @@
-import type {
-  ITheme,
-  StyleModule,
-} from '@wci-tech/core-ui-premium';
+import type { ITheme, StyleModule } from '@wci-tech/core-ui-premium';
 
 import type { ChartJSEffectStyleModule } from '@/components/chartjs/common-effects';
 
@@ -11,8 +8,7 @@ import type {
   FunnelChartOptions,
 } from '../FunnelChart.types';
 
-export type FunnelChartRegistryKey =
-  Exclude<FunnelChartEffect, 'none'>;
+export type FunnelChartRegistryKey = Exclude<FunnelChartEffect, 'none'>;
 
 export interface FunnelChartResolvedConfig {
   readonly customStyles?: FunnelChartCustomStyles;
@@ -24,12 +20,9 @@ export interface FunnelChartStateResolution {
   readonly effect?: FunnelChartEffect;
 }
 
-export type FunnelChartStyleModule =
-  StyleModule<
-    FunnelChartStateResolution,
-    FunnelChartResolvedConfig
-  >;
+export type FunnelChartStyleModule = StyleModule<
+  FunnelChartStateResolution,
+  FunnelChartResolvedConfig
+>;
 
-export type FunnelChartRegistryEntry =
-  | FunnelChartStyleModule
-  | ChartJSEffectStyleModule;
+export type FunnelChartRegistryEntry = FunnelChartStyleModule | ChartJSEffectStyleModule;

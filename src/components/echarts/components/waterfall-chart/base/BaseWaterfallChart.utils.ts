@@ -74,10 +74,7 @@ export const resolveWaterfallChartColors = (
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
@@ -264,9 +261,9 @@ export const mergeWaterfallChartOptions = (
       trigger: crosshair
         ? 'axis'
         : resolveTooltipTrigger(
-          customTooltip['trigger'],
-          resolveTooltipTrigger(generatedTooltip['trigger'], 'item'),
-        ),
+            customTooltip['trigger'],
+            resolveTooltipTrigger(generatedTooltip['trigger'], 'item'),
+          ),
       axisPointer: {
         ...generatedPointer,
         ...customPointer,
@@ -274,9 +271,9 @@ export const mergeWaterfallChartOptions = (
         type: crosshair
           ? 'cross'
           : resolveAxisPointerType(
-            customPointer['type'],
-            resolveAxisPointerType(generatedPointer['type'], 'line'),
-          ),
+              customPointer['type'],
+              resolveAxisPointerType(generatedPointer['type'], 'line'),
+            ),
         snap: true,
       },
     },

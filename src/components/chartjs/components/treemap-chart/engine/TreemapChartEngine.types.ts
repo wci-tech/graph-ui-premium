@@ -16,6 +16,4 @@ export type TreemapChartResolvedConfig = {
   readonly options?: Partial<TreemapChartOptions>;
 };
 
-export type TreemapChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<TreemapChartProps>;
+export type TreemapChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<TreemapChartProps>;

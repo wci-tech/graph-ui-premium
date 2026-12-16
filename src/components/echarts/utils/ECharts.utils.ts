@@ -22,10 +22,7 @@ import type { StackedAreaChartDefinition } from '@/components/echarts/components
 import { getStackedAreaConfig } from '@/components/echarts/components/stacked-area-chart/stackedArea.config';
 import type { StackedBarChartDefinition } from '@/components/echarts/components/stacked-bar-chart/base/BaseStackedBarChart.utils';
 import { getStackedBarConfig } from '@/components/echarts/components/stacked-bar-chart/stackedBar.config';
-import type {
-  EChartsDefinition,
-  SupportedEChartType,
-} from '@/components/echarts/ECharts.types';
+import type { EChartsDefinition, SupportedEChartType } from '@/components/echarts/ECharts.types';
 
 import { getLineConfig } from '../components/line-chart/line.config';
 import { getNetworkConfig } from '../components/network-graph/network.config';
@@ -64,11 +61,8 @@ const SUPPORTED_ECHART_TYPES: readonly SupportedEChartType[] = [
  * @param type - Chart type to validate.
  * @returns Whether the value is a supported ECharts chart type.
  */
-const isSupportedEChartType = (
-  type: unknown,
-): type is SupportedEChartType =>
-  typeof type === 'string' &&
-  SUPPORTED_ECHART_TYPES.includes(type as SupportedEChartType);
+const isSupportedEChartType = (type: unknown): type is SupportedEChartType =>
+  typeof type === 'string' && SUPPORTED_ECHART_TYPES.includes(type as SupportedEChartType);
 
 /**
  * Checks whether the value contains a valid ECharts definition.
@@ -82,9 +76,7 @@ const isSupportedEChartType = (
  * @param definition - Definition to validate.
  * @returns Whether the value is a valid ECharts definition.
  */
-export const isEChartsDefinition = (
-  definition: unknown,
-): definition is EChartsDefinition => {
+export const isEChartsDefinition = (definition: unknown): definition is EChartsDefinition => {
   if (!isRecord(definition)) {
     return false;
   }
@@ -98,9 +90,7 @@ export const isEChartsDefinition = (
  * @param definition - ECharts definition to validate.
  * @returns Whether the definition is a Funnel Chart definition.
  */
-const isFunnelChartDefinition = (
-  definition: unknown,
-): definition is FunnelChartDefinition => {
+const isFunnelChartDefinition = (definition: unknown): definition is FunnelChartDefinition => {
   if (!isRecord(definition) || definition['type'] !== 'funnel') {
     return false;
   }
@@ -109,8 +99,7 @@ const isFunnelChartDefinition = (
     Array.isArray(definition['labels']) &&
     Array.isArray(definition['series']) &&
     typeof definition['funnelAlign'] === 'string' &&
-    (typeof definition['sort'] === 'string' ||
-      typeof definition['sort'] === 'function') &&
+    (typeof definition['sort'] === 'string' || typeof definition['sort'] === 'function') &&
     typeof definition['gap'] === 'number' &&
     typeof definition['minSize'] === 'string' &&
     typeof definition['maxSize'] === 'string' &&
@@ -127,17 +116,12 @@ const isFunnelChartDefinition = (
  * @param definition - ECharts definition to validate.
  * @returns Whether the definition is a Scatter Chart definition.
  */
-const isScatterChartDefinition = (
-  definition: unknown,
-): definition is ScatterChartDefinition => {
+const isScatterChartDefinition = (definition: unknown): definition is ScatterChartDefinition => {
   if (!isRecord(definition) || definition['type'] !== 'scatter') {
     return false;
   }
 
-  return (
-    Array.isArray(definition['series']) &&
-    isRecord(definition['scatterChartColors'])
-  );
+  return Array.isArray(definition['series']) && isRecord(definition['scatterChartColors']);
 };
 
 /**
@@ -153,10 +137,7 @@ const isScatterLineChartDefinition = (
     return false;
   }
 
-  return (
-    Array.isArray(definition['series']) &&
-    isRecord(definition['scatterLineChartColors'])
-  );
+  return Array.isArray(definition['series']) && isRecord(definition['scatterLineChartColors']);
 };
 
 /**
@@ -175,8 +156,7 @@ const isStackedAreaChartDefinition = (
   return (
     Array.isArray(definition['labels']) &&
     Array.isArray(definition['series']) &&
-    (definition['appearance'] === 'basic' ||
-      definition['appearance'] === 'smooth') &&
+    (definition['appearance'] === 'basic' || definition['appearance'] === 'smooth') &&
     isRecord(definition['stackedAreaChartColors'])
   );
 };
@@ -213,9 +193,7 @@ const isStackedBarChartDefinition = (
  * @param type - Supported ECharts chart type.
  * @returns Base ECharts configuration.
  */
-export const getBaseEChartsConfig = (
-  type: SupportedEChartType,
-): EChartsOption => {
+export const getBaseEChartsConfig = (type: SupportedEChartType): EChartsOption => {
   const isItemTooltip =
     type === 'pie' ||
     type === 'doughnut' ||
@@ -223,9 +201,7 @@ export const getBaseEChartsConfig = (
     type === 'scatter' ||
     type === 'funnel';
 
-  const isShadowPointer =
-    type === 'bar' ||
-    type === 'bar-line';
+  const isShadowPointer = type === 'bar' || type === 'bar-line';
 
   return {
     backgroundColor: 'transparent',
@@ -252,9 +228,7 @@ export const getBaseEChartsConfig = (
  * @param definition - Normalized ECharts chart definition.
  * @returns Chart-specific ECharts configuration.
  */
-export const getChartSpecificEChartsConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
+export const getChartSpecificEChartsConfig = (definition: EChartsDefinition): EChartsOption => {
   switch (definition.type) {
     case 'area':
       return getAreaConfig(definition);
@@ -275,9 +249,7 @@ export const getChartSpecificEChartsConfig = (
       return getDoughnutConfig(definition);
 
     case 'funnel':
-      return isFunnelChartDefinition(definition)
-        ? getFunnelConfig(definition)
-        : {};
+      return isFunnelChartDefinition(definition) ? getFunnelConfig(definition) : {};
 
     case 'gantt':
       return getGanttConfig(definition);
@@ -301,24 +273,16 @@ export const getChartSpecificEChartsConfig = (
       return getRadarConfig(definition);
 
     case 'scatter':
-      return isScatterChartDefinition(definition)
-        ? getScatterConfig(definition)
-        : {};
+      return isScatterChartDefinition(definition) ? getScatterConfig(definition) : {};
 
     case 'scatter-line':
-      return isScatterLineChartDefinition(definition)
-        ? getScatterLineConfig(definition)
-        : {};
+      return isScatterLineChartDefinition(definition) ? getScatterLineConfig(definition) : {};
 
     case 'stacked-area':
-      return isStackedAreaChartDefinition(definition)
-        ? getStackedAreaConfig(definition)
-        : {};
+      return isStackedAreaChartDefinition(definition) ? getStackedAreaConfig(definition) : {};
 
     case 'stacked-bar':
-      return isStackedBarChartDefinition(definition)
-        ? getStackedBarConfig(definition)
-        : {};
+      return isStackedBarChartDefinition(definition) ? getStackedBarConfig(definition) : {};
 
     case 'treemap':
       return getTreemapConfig(definition);
@@ -340,9 +304,7 @@ export const getChartSpecificEChartsConfig = (
  * @param definition - Chart definition to convert.
  * @returns Complete ECharts option configuration.
  */
-export const createEChartsOptions = (
-  definition: unknown,
-): EChartsOption => {
+export const createEChartsOptions = (definition: unknown): EChartsOption => {
   if (!isEChartsDefinition(definition)) {
     return {};
   }

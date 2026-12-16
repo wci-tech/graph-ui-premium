@@ -4,10 +4,7 @@ import { css } from '@emotion/react';
 
 import type { FunnelChartCrosshairPosition } from '../FunnelChart.types';
 
-const getHorizontalCrosshairStyles = (
-  top: number,
-  color: string | undefined,
-) => css`
+const getHorizontalCrosshairStyles = (top: number, color: string | undefined) => css`
   position: absolute;
   top: ${top}px;
   right: 0;
@@ -17,10 +14,7 @@ const getHorizontalCrosshairStyles = (
   pointer-events: none;
 `;
 
-const getVerticalCrosshairStyles = (
-  left: number,
-  color: string | undefined,
-) => css`
+const getVerticalCrosshairStyles = (left: number, color: string | undefined) => css`
   position: absolute;
   top: 0;
   bottom: 0;
@@ -36,26 +30,13 @@ const getWrapperStyles = () => css`
   height: 100%;
 `;
 
-export const useStyles = (
-  crosshair: FunnelChartCrosshairPosition,
-  crosshairColor?: string,
-) => {
+export const useStyles = (crosshair: FunnelChartCrosshairPosition, crosshairColor?: string) => {
   return useMemo(
     () => ({
       wrapper: getWrapperStyles(),
-      horizontalCrosshair: getHorizontalCrosshairStyles(
-        crosshair.y,
-        crosshairColor,
-      ),
-      verticalCrosshair: getVerticalCrosshairStyles(
-        crosshair.x,
-        crosshairColor,
-      ),
+      horizontalCrosshair: getHorizontalCrosshairStyles(crosshair.y, crosshairColor),
+      verticalCrosshair: getVerticalCrosshairStyles(crosshair.x, crosshairColor),
     }),
-    [
-      crosshair.x,
-      crosshair.y,
-      crosshairColor,
-    ],
+    [crosshair.x, crosshair.y, crosshairColor],
   );
 };

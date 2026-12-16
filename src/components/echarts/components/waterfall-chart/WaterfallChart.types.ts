@@ -85,6 +85,4 @@ export interface WaterfallChartHookReturn {
   readonly isReady: boolean;
 }
 
-export type WaterfallChartStyleProps = OptionalWithUndefined<
-  Pick<WaterfallChartProps, 'effect'>
->;
+export type WaterfallChartStyleProps = OptionalWithUndefined<Pick<WaterfallChartProps, 'effect'>>;

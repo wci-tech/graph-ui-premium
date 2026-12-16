@@ -5,7 +5,6 @@ import type { StackedAreaChartEffect } from '../StackedAreaChart.types';
 import { getComponent } from './__registry__';
 import type { StackedAreaChartResolvedConfig } from './StackedAreaChartEngine.types';
 
-
 export const resolveStackedAreaChartEffect = (
   effect: StackedAreaChartEffect | undefined,
 ): StackedAreaChartResolvedConfig | undefined => {
@@ -13,11 +12,7 @@ export const resolveStackedAreaChartEffect = (
     return undefined;
   }
 
-  const module = getComponent(
-    effect,
-  ) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule;
 
-  return module.resolve() as
-    | StackedAreaChartResolvedConfig
-    | undefined;
+  return module.resolve() as StackedAreaChartResolvedConfig | undefined;
 };

@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useBarLineChart } from '../hooks/useBarLineChart';
 
+import { useStyles } from './BaseBarLineChart.styles';
 import type { BaseBarLineChartProps } from './BaseBarLineChart.types';
 
 const BaseBarLineChart = ({
@@ -23,6 +25,8 @@ const BaseBarLineChart = ({
   className,
   testId = 'echarts-bar-line-chart-test-id',
 }: BaseBarLineChartProps) => {
+  const styles = useStyles(options);
+
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useBarLineChart(
     compactObject({
       data,
@@ -38,7 +42,8 @@ const BaseBarLineChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -50,7 +55,10 @@ const BaseBarLineChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

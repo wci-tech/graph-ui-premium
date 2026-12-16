@@ -2,16 +2,10 @@ import { createRegistry } from '@/registry';
 
 import type { GaugeMeterEffect } from '../GaugeMeter.types';
 
-import type {
-  GaugeMeterRegistryEntry,
-  GaugeMeterRegistryKey,
-} from './GaugeMeterEngine.types';
+import type { GaugeMeterRegistryEntry, GaugeMeterRegistryKey } from './GaugeMeterEngine.types';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<GaugeMeterEffect, 'none'>,
-    () => Promise<GaugeMeterRegistryEntry>
-  >
+  Record<Exclude<GaugeMeterEffect, 'none'>, () => Promise<GaugeMeterRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(
@@ -44,10 +38,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  GaugeMeterRegistryKey,
-  GaugeMeterRegistryEntry
->({
+export const getComponent = createRegistry<GaugeMeterRegistryKey, GaugeMeterRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

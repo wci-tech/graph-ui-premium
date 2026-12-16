@@ -1,8 +1,4 @@
-import type {
-  BarSeriesOption,
-  CandlestickSeriesOption,
-  EChartsOption,
-} from 'echarts';
+import type { BarSeriesOption, CandlestickSeriesOption, EChartsOption } from 'echarts';
 
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 
@@ -12,12 +8,7 @@ import type {
 } from './CandlestickChart.types';
 import { CANDLESTICK_CHART_CONFIG } from './base/BaseCandlestickChart.constants';
 
-type CandlestickValue = [
-  open: number,
-  close: number,
-  low: number,
-  high: number,
-];
+type CandlestickValue = [open: number, close: number, low: number, high: number];
 
 interface CandlestickDefinition {
   readonly labels: string[];
@@ -25,17 +16,14 @@ interface CandlestickDefinition {
   readonly candlestickChartColors: CandlestickChartResolvedColors;
 }
 
-const toNumber = (value: string | number): number =>
-  Number.parseFloat(String(value));
+const toNumber = (value: string | number): number => Number.parseFloat(String(value));
 
-const toCandlestickValue = (
-  point: CandlestickChartPoint,
-): CandlestickValue => [
-    toNumber(point.o),
-    toNumber(point.c),
-    toNumber(point.l),
-    toNumber(point.h),
-  ];
+const toCandlestickValue = (point: CandlestickChartPoint): CandlestickValue => [
+  toNumber(point.o),
+  toNumber(point.c),
+  toNumber(point.l),
+  toNumber(point.h),
+];
 
 const createCandlestickSeries = (
   data: readonly CandlestickChartPoint[],
@@ -68,28 +56,16 @@ const createVolumeSeries = (
     return {
       value: toNumber(point.v),
       itemStyle: {
-        color:
-          close > open
-            ? colors.volumeUp
-            : close < open
-              ? colors.volumeDown
-              : colors.unchanged,
+        color: close > open ? colors.volumeUp : close < open ? colors.volumeDown : colors.unchanged,
       },
     };
   }),
 });
 
-export const getCandlestickConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const resolvedDefinition =
-    definition as unknown as CandlestickDefinition;
+export const getCandlestickConfig = (definition: EChartsDefinition): EChartsOption => {
+  const resolvedDefinition = definition as unknown as CandlestickDefinition;
 
-  const {
-    labels,
-    series,
-    candlestickChartColors: colors,
-  } = resolvedDefinition;
+  const { labels, series, candlestickChartColors: colors } = resolvedDefinition;
 
   if (!colors || series.length === 0) {
     return {};
@@ -135,8 +111,7 @@ export const getCandlestickConfig = (
     axisPointer: {
       link: [{ xAxisIndex: 'all' }],
       label: {
-        backgroundColor:
-          colors.crosshairLabelBackground,
+        backgroundColor: colors.crosshairLabelBackground,
         color: colors.crosshairLabelText,
       },
     },
@@ -227,9 +202,6 @@ export const getCandlestickConfig = (
         },
       },
     ],
-    series: [
-      createCandlestickSeries(series, colors),
-      createVolumeSeries(series, colors),
-    ],
+    series: [createCandlestickSeries(series, colors), createVolumeSeries(series, colors)],
   };
 };

@@ -12,12 +12,7 @@ export const resolveLineChartEffect = (
     return undefined;
   }
 
-  const module =
-    getComponent(
-      effect,
-    ) as EChartsEffectStyleModule;
+  const module = getComponent(effect) as EChartsEffectStyleModule;
 
-  return module.resolve() as
-    | LineChartResolvedConfig
-    | undefined;
+  return module.resolve() as LineChartResolvedConfig | undefined;
 };

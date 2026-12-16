@@ -2,10 +2,7 @@ import { createRegistry } from '@/registry';
 
 import type { GaugeMeterEffect } from '../GaugeMeter.types';
 
-import type {
-  GaugeMeterRegistryEntry,
-  GaugeMeterRegistryKey,
-} from './GaugeMeterEngine.types';
+import type { GaugeMeterRegistryEntry, GaugeMeterRegistryKey } from './GaugeMeterEngine.types';
 
 const effectLoaders: Partial<
   Record<Exclude<GaugeMeterEffect, 'none'>, () => Promise<GaugeMeterRegistryEntry>>

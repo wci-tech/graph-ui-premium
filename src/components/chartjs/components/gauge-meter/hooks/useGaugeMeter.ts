@@ -1,157 +1,114 @@
-import {
-    useLayoutEffect,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
 import type { Plugin } from 'chart.js';
 
 import {
-    createGaugeMeterData,
-    createGaugeMeterOptions,
-    createGaugeMeterPlugins,
-    resolveGaugeMeterColors,
-    resolveGaugeMeterValue,
+  createGaugeMeterData,
+  createGaugeMeterOptions,
+  createGaugeMeterPlugins,
+  resolveGaugeMeterColors,
+  resolveGaugeMeterValue,
 } from '../base/BaseGaugeMeter.utils';
 import type {
-    GaugeMeterHookProps,
-    GaugeMeterHookReturn,
-    GaugeMeterResolvedColors,
+  GaugeMeterHookProps,
+  GaugeMeterHookReturn,
+  GaugeMeterResolvedColors,
 } from '../GaugeMeter.types';
 
 export const useGaugeMeter = ({
-    labels,
-    data,
-    value,
-    colors,
-    options,
-    effect,
-    customStyles,
-    rendererCustomStyles,
-    className,
-    testId = 'gauge-meter-test-id',
+  labels,
+  data,
+  value,
+  colors,
+  options,
+  effect,
+  customStyles,
+  rendererCustomStyles,
+  className,
+  testId = 'gauge-meter-test-id',
 }: GaugeMeterHookProps): GaugeMeterHookReturn => {
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
-    const [resolvedColors, setResolvedColors] = useState<GaugeMeterResolvedColors>();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const [resolvedColors, setResolvedColors] = useState<GaugeMeterResolvedColors>();
 
-    useLayoutEffect(() => {
-        setRootElement(wrapperRef.current);
-    }, [
-        customStyles?.wrapper,
-        rendererCustomStyles?.container,
-    ]);
+  useLayoutEffect(() => {
+    setRootElement(wrapperRef.current);
+  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
 
-    useLayoutEffect(() => {
-        if (!rootElement) {
-            return;
-        }
+  useLayoutEffect(() => {
+    if (!rootElement) {
+      return;
+    }
 
-        setResolvedColors(
-            resolveGaugeMeterColors(
-                rootElement,
-                colors,
-            ),
-        );
-    }, [
-        rootElement,
-        colors,
-    ]);
+    setResolvedColors(resolveGaugeMeterColors(rootElement, colors));
+  }, [rootElement, colors]);
 
-    const resolvedValue = useMemo(
-        () =>
-            resolveGaugeMeterValue(
-                data,
-                value,
-            ),
-        [
-            data,
-            value,
-        ],
-    );
+  const resolvedValue = useMemo(() => resolveGaugeMeterValue(data, value), [data, value]);
 
-    const processedData = useMemo(() => {
-        if (!resolvedColors) {
-            return {
-                labels: Array.from(labels),
-                datasets: [],
-            };
-        }
+  const processedData = useMemo(() => {
+    if (!resolvedColors) {
+      return {
+        labels: Array.from(labels),
+        datasets: [],
+      };
+    }
 
-        return createGaugeMeterData({
-            labels,
-            data,
-            colors: resolvedColors,
-        });
-    }, [
-        data,
-        labels,
-        resolvedColors,
-    ]);
+    return createGaugeMeterData({
+      labels,
+      data,
+      colors: resolvedColors,
+    });
+  }, [data, labels, resolvedColors]);
 
-    const gaugeOptions = useMemo(() => {
-        if (!resolvedColors) {
-            return undefined;
-        }
+  const gaugeOptions = useMemo(() => {
+    if (!resolvedColors) {
+      return undefined;
+    }
 
-        return createGaugeMeterOptions(
-            compactObject({
-                options,
-                colors: resolvedColors,
-            }),
-        );
-    }, [
+    return createGaugeMeterOptions(
+      compactObject({
         options,
-        resolvedColors,
-    ]);
-
-    const plugins = useMemo<Plugin<'doughnut'>[]>(() => {
-        if (!resolvedColors) {
-            return [];
-        }
-
-        return createGaugeMeterPlugins(
-            compactObject({
-                value: resolvedValue,
-                colors: resolvedColors,
-                options,
-            }),
-        );
-    }, [
-        options,
-        resolvedColors,
-        resolvedValue,
-    ]);
-
-    const wrapperProps = useMemo(
-        () =>
-            compactObject({
-                className,
-                'data-testid': testId,
-                'data-effect': effect,
-            }),
-        [
-            className,
-            effect,
-            testId,
-        ],
+        colors: resolvedColors,
+      }),
     );
+  }, [options, resolvedColors]);
 
-    const isReady =
-        rootElement !== null &&
-        resolvedColors !== undefined &&
-        gaugeOptions !== undefined;
+  const plugins = useMemo<Plugin<'doughnut'>[]>(() => {
+    if (!resolvedColors) {
+      return [];
+    }
 
-    return {
-        wrapperRef,
-        processedData,
-        gaugeOptions,
-        plugins,
-        wrapperProps,
-        resolvedColors,
-        resolvedValue,
-        isReady,
-    };
+    return createGaugeMeterPlugins(
+      compactObject({
+        value: resolvedValue,
+        colors: resolvedColors,
+        options,
+      }),
+    );
+  }, [options, resolvedColors, resolvedValue]);
+
+  const wrapperProps = useMemo(
+    () =>
+      compactObject({
+        className,
+        'data-testid': testId,
+        'data-effect': effect,
+      }),
+    [className, effect, testId],
+  );
+
+  const isReady =
+    rootElement !== null && resolvedColors !== undefined && gaugeOptions !== undefined;
+
+  return {
+    wrapperRef,
+    processedData,
+    gaugeOptions,
+    plugins,
+    wrapperProps,
+    resolvedColors,
+    resolvedValue,
+    isReady,
+  };
 };

@@ -7,9 +7,6 @@ export const registerNetworkGraphChart = () => {
   if (isRegistered) {
     return;
   }
-  ChartJSAuto.register(
-    ForceDirectedGraphController,
-    EdgeLine,
-  );
+  ChartJSAuto.register(ForceDirectedGraphController, EdgeLine);
   isRegistered = true;
 };

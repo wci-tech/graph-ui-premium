@@ -1,7 +1,4 @@
-import type {
-  BarSeriesOption,
-  EChartsOption,
-} from 'echarts';
+import type { BarSeriesOption, EChartsOption } from 'echarts';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
 
@@ -13,12 +10,9 @@ const createSeries = (
   index: number,
   definition: StackedBarChartDefinition,
 ): BarSeriesOption => {
-  const isTerminalSeries =
-    index === definition.series.length - 1;
+  const isTerminalSeries = index === definition.series.length - 1;
 
-  const borderRadius =
-    item.borderRadius ??
-    STACKED_BAR_CHART_CONFIG.borderRadius;
+  const borderRadius = item.borderRadius ?? STACKED_BAR_CHART_CONFIG.borderRadius;
 
   const resolvedBorderRadius = isTerminalSeries
     ? definition.horizontal
@@ -39,20 +33,17 @@ const createSeries = (
 
     ...(definition.barWidth !== undefined
       ? {
-        barWidth: definition.barWidth,
-      }
+          barWidth: definition.barWidth,
+        }
       : {}),
 
-    barMaxWidth:
-      definition.maxBarWidth,
+    barMaxWidth: definition.maxBarWidth,
 
     animation: true,
 
-    animationDuration:
-      STACKED_BAR_CHART_CONFIG.animationDuration,
+    animationDuration: STACKED_BAR_CHART_CONFIG.animationDuration,
 
-    animationDurationUpdate:
-      STACKED_BAR_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: STACKED_BAR_CHART_CONFIG.animationDuration,
 
     animationEasing: 'cubicOut',
 
@@ -88,9 +79,7 @@ const createSeries = (
   }) as BarSeriesOption;
 };
 
-export const getStackedBarConfig = (
-  definition: StackedBarChartDefinition,
-): EChartsOption => {
+export const getStackedBarConfig = (definition: StackedBarChartDefinition): EChartsOption => {
   const {
     labels,
     series,
@@ -105,14 +94,7 @@ export const getStackedBarConfig = (
     return {};
   }
 
-  const chartSeries = series.map(
-    (item, index) =>
-      createSeries(
-        item,
-        index,
-        definition,
-      ),
-  );
+  const chartSeries = series.map((item, index) => createSeries(item, index, definition));
 
   const grid = horizontal
     ? STACKED_BAR_CHART_CONFIG.grid.horizontal
@@ -131,9 +113,7 @@ export const getStackedBarConfig = (
       margin: 12,
       interval: 0,
       hideOverlap: false,
-      fontWeight: boldLabels
-        ? ('bold' as const)
-        : ('normal' as const),
+      fontWeight: boldLabels ? ('bold' as const) : ('normal' as const),
     },
 
     axisLine: {
@@ -165,9 +145,7 @@ export const getStackedBarConfig = (
       show: true,
       color: colors.axisText,
       margin: 10,
-      fontWeight: boldLabels
-        ? ('bold' as const)
-        : ('normal' as const),
+      fontWeight: boldLabels ? ('bold' as const) : ('normal' as const),
     },
 
     axisLine: {
@@ -201,11 +179,9 @@ export const getStackedBarConfig = (
 
     animationThreshold: 10000,
 
-    animationDuration:
-      STACKED_BAR_CHART_CONFIG.animationDuration,
+    animationDuration: STACKED_BAR_CHART_CONFIG.animationDuration,
 
-    animationDurationUpdate:
-      STACKED_BAR_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: STACKED_BAR_CHART_CONFIG.animationDuration,
 
     animationEasing: 'cubicOut',
 
@@ -214,11 +190,9 @@ export const getStackedBarConfig = (
     tooltip: {
       trigger: 'axis',
 
-      backgroundColor:
-        colors.tooltipBackground,
+      backgroundColor: colors.tooltipBackground,
 
-      borderColor:
-        colors.tooltipBorder,
+      borderColor: colors.tooltipBorder,
 
       textStyle: {
         color: colors.tooltipText,
@@ -240,36 +214,27 @@ export const getStackedBarConfig = (
     legend: {
       show: showLegend,
 
-      bottom:
-        STACKED_BAR_CHART_CONFIG.legend.bottom,
+      bottom: STACKED_BAR_CHART_CONFIG.legend.bottom,
 
       left: 'center',
 
       textStyle: {
         color: colors.axisText,
-        fontWeight: boldLegends
-          ? 'bold'
-          : 'normal',
+        fontWeight: boldLegends ? 'bold' : 'normal',
       },
     },
 
     grid: {
       ...grid,
 
-      bottom: showLegend
-        ? grid.bottom
-        : '6%',
+      bottom: showLegend ? grid.bottom : '6%',
 
       containLabel: true,
     },
 
-    xAxis: horizontal
-      ? valueAxis
-      : categoryAxis,
+    xAxis: horizontal ? valueAxis : categoryAxis,
 
-    yAxis: horizontal
-      ? categoryAxis
-      : valueAxis,
+    yAxis: horizontal ? categoryAxis : valueAxis,
 
     series: chartSeries,
   };

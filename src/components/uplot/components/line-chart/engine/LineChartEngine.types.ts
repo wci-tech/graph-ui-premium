@@ -2,11 +2,7 @@ import type { ComponentType } from 'react';
 
 import type { StyleModule } from '@wci-tech/core-ui-premium';
 
-import type {
-  LineChartCustomStyles,
-  LineChartEffect,
-  LineChartProps,
-} from '../LineChart.types';
+import type { LineChartCustomStyles, LineChartEffect, LineChartProps } from '../LineChart.types';
 
 export type LineChartRegistryKey = Exclude<LineChartEffect, 'none'>;
 

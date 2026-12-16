@@ -1,8 +1,7 @@
-
 export const AREA_CHART_CONFIG = {
   lineWidth: 3,
 
-  pointRadius: 10,
+  pointRadius: 6,
 
   pointHoverScale: 1.35,
 
@@ -26,7 +25,7 @@ export const AREA_CHART_CONFIG = {
   grid: {
     left: 8,
     right: 8,
-    top: 36,
+    top: 52,
     bottom: 0,
   },
 } as const;

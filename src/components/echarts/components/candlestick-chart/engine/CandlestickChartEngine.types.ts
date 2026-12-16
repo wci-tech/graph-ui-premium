@@ -10,8 +10,7 @@ import type {
   CandlestickChartProps,
 } from '../CandlestickChart.types';
 
-export type CandlestickChartRegistryKey =
-  Exclude<CandlestickChartEffect, 'none'>;
+export type CandlestickChartRegistryKey = Exclude<CandlestickChartEffect, 'none'>;
 
 export type CandlestickChartResolvedConfig = {
   readonly customStyles?: CandlestickChartCustomStyles;

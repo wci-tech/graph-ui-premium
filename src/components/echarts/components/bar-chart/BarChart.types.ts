@@ -53,6 +53,8 @@ export type BarChartOptions = EChartsOption & {
   readonly crosshair?: boolean;
   readonly showLegend?: boolean;
   readonly boldLabels?: boolean;
+  readonly boldLegends?: boolean;
+  readonly chartBackground?: string;
   readonly isBoxVisible?: boolean;
 };
 

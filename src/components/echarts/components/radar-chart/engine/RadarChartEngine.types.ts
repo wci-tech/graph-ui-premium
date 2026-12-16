@@ -10,14 +10,11 @@ import type {
   RadarChartProps,
 } from '../RadarChart.types';
 
-export type RadarChartRegistryKey =
-  Exclude<RadarChartEffect, 'none'>;
+export type RadarChartRegistryKey = Exclude<RadarChartEffect, 'none'>;
 
 export type RadarChartResolvedConfig = {
   readonly customStyles?: RadarChartCustomStyles;
   readonly options?: EChartsOption;
 };
 
-export type RadarChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<RadarChartProps>;
+export type RadarChartRegistryEntry = EChartsEffectStyleModule | ComponentType<RadarChartProps>;

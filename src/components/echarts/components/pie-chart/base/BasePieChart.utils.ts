@@ -179,8 +179,8 @@ export const mergePieChartOptions = (
     ...rest,
     ...(chartBackground
       ? {
-        backgroundColor: chartBackground,
-      }
+          backgroundColor: chartBackground,
+        }
       : {}),
     tooltip: {
       ...asTooltip(generatedOptions.tooltip),

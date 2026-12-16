@@ -8,14 +8,11 @@ import type {
   DoughnutChartProps,
 } from '../DoughnutChart.types';
 
-export type DoughnutChartRegistryKey =
-  Exclude<DoughnutChartEffect, 'none'>;
+export type DoughnutChartRegistryKey = Exclude<DoughnutChartEffect, 'none'>;
 
 export type DoughnutChartResolvedConfig = {
-  readonly customStyles?:
-  DoughnutChartCustomStyles;
-  readonly options?:
-  Partial<DoughnutChartOptions>;
+  readonly customStyles?: DoughnutChartCustomStyles;
+  readonly options?: Partial<DoughnutChartOptions>;
 };
 
 export type DoughnutChartRegistryEntry =

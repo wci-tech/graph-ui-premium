@@ -8,10 +8,7 @@ import type {
 } from './DoughnutChartEngine.types';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<DoughnutChartEffect, 'none'>,
-    () => Promise<DoughnutChartRegistryEntry>
-  >
+  Record<Exclude<DoughnutChartEffect, 'none'>, () => Promise<DoughnutChartRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(
@@ -39,10 +36,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  DoughnutChartRegistryKey,
-  DoughnutChartRegistryEntry
->({
+export const getComponent = createRegistry<DoughnutChartRegistryKey, DoughnutChartRegistryEntry>({
   eager: {},
   lazy: effectLoaders,
 });

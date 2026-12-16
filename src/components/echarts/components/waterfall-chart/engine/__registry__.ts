@@ -36,10 +36,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  WaterfallChartRegistryKey,
-  WaterfallChartRegistryEntry
->({
+export const getComponent = createRegistry<WaterfallChartRegistryKey, WaterfallChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

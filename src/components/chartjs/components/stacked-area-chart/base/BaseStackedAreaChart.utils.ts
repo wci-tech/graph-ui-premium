@@ -1,9 +1,6 @@
 import type { ScriptableContext, TooltipItem } from 'chart.js';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type {
   ChartJSData,
   ChartJSDataset,
@@ -18,9 +15,10 @@ import type {
   StackedAreaChartResolvedColors,
 } from '../StackedAreaChart.types';
 
-import { STACKED_AREA_CHART_CONFIG, STACKED_AREA_CHART_STACK_ID } from './BaseStackedAreaChart.constants';
-
-
+import {
+  STACKED_AREA_CHART_CONFIG,
+  STACKED_AREA_CHART_STACK_ID,
+} from './BaseStackedAreaChart.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
@@ -43,16 +41,11 @@ const getRecordConfig = (
  * @param variableName - CSS custom property name.
  * @returns Resolved CSS custom property value.
  */
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[StackedAreaChart] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[StackedAreaChart] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
@@ -67,10 +60,7 @@ const resolveCssVariable = (
  * @param color - Color value or CSS variable expression.
  * @returns Resolved Canvas-compatible color.
  */
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -96,19 +86,12 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[StackedAreaChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[StackedAreaChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
-    resolveColor(
-      styles,
-      resolveCssVariable(styles, variableName),
-    ),
+    resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
 /**
@@ -135,47 +118,35 @@ export const resolveStackedAreaChartColors = (
     series,
     axisText: resolveColor(
       styles,
-      colors?.axisText ??
-      resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
+      colors?.axisText ?? resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
     ),
     axisLine: resolveColor(
       styles,
-      colors?.axisLine ??
-      resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
+      colors?.axisLine ?? resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
     ),
     grid: resolveColor(
       styles,
-      colors?.grid ??
-      resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
+      colors?.grid ?? resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
     ),
     tooltipBackground: resolveColor(
       styles,
       colors?.tooltipBackground ??
-      resolveCssVariable(
-        styles,
-        CHART_TOKEN_VARIABLES.tooltipBackground,
-      ),
+        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
     ),
     tooltipText: resolveColor(
       styles,
-      colors?.tooltipText ??
-      resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
+      colors?.tooltipText ?? resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
     ),
     tooltipBorder: resolveColor(
       styles,
-      colors?.tooltipBorder ??
-      resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
+      colors?.tooltipBorder ?? resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
     ),
   };
 };
 
-const clampOpacity = (value: number): number =>
-  Math.min(1, Math.max(0, value));
+const clampOpacity = (value: number): number => Math.min(1, Math.max(0, value));
 
-const getAlphaColor = (
-  color: string,
-  opacity: number,
-): string => {
+const getAlphaColor = (color: string, opacity: number): string => {
   const resolvedOpacity = clampOpacity(opacity);
 
   if (color.startsWith('#') && color.length === 7) {
@@ -187,16 +158,11 @@ const getAlphaColor = (
   }
 
   if (color.startsWith('rgb(')) {
-    return color
-      .replace('rgb(', 'rgba(')
-      .replace(')', `, ${resolvedOpacity})`);
+    return color.replace('rgb(', 'rgba(').replace(')', `, ${resolvedOpacity})`);
   }
 
   if (color.startsWith('rgba(')) {
-    return color.replace(
-      /rgba\((.+),\s*[\d.]+\)/,
-      `rgba($1, ${resolvedOpacity})`,
-    );
+    return color.replace(/rgba\((.+),\s*[\d.]+\)/, `rgba($1, ${resolvedOpacity})`);
   }
 
   return color;
@@ -214,19 +180,13 @@ const resolveDatasetColor = ({
   readonly rootElement: HTMLElement;
 }): string => {
   const styles = getComputedStyle(rootElement);
-  const paletteColor =
-    colors.series[index % colors.series.length] ??
-    colors.series[0];
+  const paletteColor = colors.series[index % colors.series.length] ?? colors.series[0];
 
   if (!paletteColor) {
-    throw new Error(
-      '[StackedAreaChart] At least one series color is required.',
-    );
+    throw new Error('[StackedAreaChart] At least one series color is required.');
   }
 
-  return dataset.color
-    ? resolveColor(styles, dataset.color)
-    : paletteColor;
+  return dataset.color ? resolveColor(styles, dataset.color) : paletteColor;
 };
 
 const resolveDatasetPointColor = ({
@@ -242,10 +202,7 @@ const resolveDatasetPointColor = ({
     return lineColor;
   }
 
-  return resolveColor(
-    getComputedStyle(rootElement),
-    dataset.pointColor,
-  );
+  return resolveColor(getComputedStyle(rootElement), dataset.pointColor);
 };
 
 const resolveTension = (
@@ -273,25 +230,11 @@ const createStackedAreaGradient = ({
     return getAlphaColor(color, topOpacity);
   }
 
-  const gradient = ctx.createLinearGradient(
-    0,
-    chartArea.top,
-    0,
-    chartArea.bottom,
-  );
+  const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
 
-  gradient.addColorStop(
-    0,
-    getAlphaColor(color, topOpacity),
-  );
+  gradient.addColorStop(0, getAlphaColor(color, topOpacity));
 
-  gradient.addColorStop(
-    1,
-    getAlphaColor(
-      color,
-      STACKED_AREA_CHART_CONFIG.fillBottomOpacity,
-    ),
-  );
+  gradient.addColorStop(1, getAlphaColor(color, STACKED_AREA_CHART_CONFIG.fillBottomOpacity));
 
   return gradient;
 };
@@ -304,15 +247,10 @@ const getTooltipRawValue = (value: unknown): number => {
   if (Array.isArray(value)) {
     const lastValue = value[value.length - 1];
 
-    return typeof lastValue === 'number'
-      ? lastValue
-      : 0;
+    return typeof lastValue === 'number' ? lastValue : 0;
   }
 
-  if (
-    isRecord(value) &&
-    typeof value['y'] === 'number'
-  ) {
+  if (isRecord(value) && typeof value['y'] === 'number') {
     return value['y'];
   }
 
@@ -334,63 +272,48 @@ export const createStackedAreaChartData = ({
   readonly appearance: StackedAreaChartAppearance;
   readonly fillOpacity?: number;
 }): ChartJSData => {
-  const resolvedFillOpacity =
-    fillOpacity ??
-    STACKED_AREA_CHART_CONFIG.fillOpacity;
+  const resolvedFillOpacity = fillOpacity ?? STACKED_AREA_CHART_CONFIG.fillOpacity;
 
   return {
     labels: Array.from(labels),
-    datasets: data.map<ChartJSDataset>(
-      (dataset, index) => {
-        const lineColor = resolveDatasetColor({
-          dataset,
-          colors,
-          index,
-          rootElement,
-        });
+    datasets: data.map<ChartJSDataset>((dataset, index) => {
+      const lineColor = resolveDatasetColor({
+        dataset,
+        colors,
+        index,
+        rootElement,
+      });
 
-        const pointColor = resolveDatasetPointColor({
-          dataset,
-          lineColor,
-          rootElement,
-        });
+      const pointColor = resolveDatasetPointColor({
+        dataset,
+        lineColor,
+        rootElement,
+      });
 
-        return {
-          label: dataset.label,
-          data: Array.from(dataset.data),
-          stack: STACKED_AREA_CHART_STACK_ID,
-          fill: true,
-          tension: resolveTension(
-            dataset,
-            appearance,
-          ),
-          borderColor: lineColor,
-          borderWidth:
-            dataset.borderWidth ??
-            STACKED_AREA_CHART_CONFIG.borderWidth,
-          pointRadius:
-            dataset.pointRadius ??
-            STACKED_AREA_CHART_CONFIG.pointRadius,
-          pointHoverRadius:
-            dataset.pointHoverRadius ??
-            STACKED_AREA_CHART_CONFIG.pointHoverRadius,
-          pointBackgroundColor: pointColor,
-          pointHoverBackgroundColor: pointColor,
-          pointBorderColor: pointColor,
-          pointHoverBorderColor: pointColor,
-          pointBorderWidth: 0,
-          pointHoverBorderWidth: 0,
-          backgroundColor: (
-            context: ScriptableContext<'line'>,
-          ) =>
-            createStackedAreaGradient({
-              context,
-              color: lineColor,
-              topOpacity: resolvedFillOpacity,
-            }),
-        };
-      },
-    ),
+      return {
+        label: dataset.label,
+        data: Array.from(dataset.data),
+        stack: STACKED_AREA_CHART_STACK_ID,
+        fill: true,
+        tension: resolveTension(dataset, appearance),
+        borderColor: lineColor,
+        borderWidth: dataset.borderWidth ?? STACKED_AREA_CHART_CONFIG.borderWidth,
+        pointRadius: dataset.pointRadius ?? STACKED_AREA_CHART_CONFIG.pointRadius,
+        pointHoverRadius: dataset.pointHoverRadius ?? STACKED_AREA_CHART_CONFIG.pointHoverRadius,
+        pointBackgroundColor: pointColor,
+        pointHoverBackgroundColor: pointColor,
+        pointBorderColor: pointColor,
+        pointHoverBorderColor: pointColor,
+        pointBorderWidth: 0,
+        pointHoverBorderWidth: 0,
+        backgroundColor: (context: ScriptableContext<'line'>) =>
+          createStackedAreaGradient({
+            context,
+            color: lineColor,
+            topOpacity: resolvedFillOpacity,
+          }),
+      };
+    }),
   };
 };
 
@@ -401,117 +324,51 @@ export const createStackedAreaChartOptions = ({
   readonly options?: StackedAreaChartOptions;
   readonly colors: StackedAreaChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options)
-    ? options
-    : undefined;
+  const optionRecord = isRecord(options) ? options : undefined;
 
-  const scalesConfig = getRecordConfig(
-    optionRecord,
-    'scales',
-  );
+  const scalesConfig = getRecordConfig(optionRecord, 'scales');
 
-  const xScaleConfig = getRecordConfig(
-    scalesConfig,
-    'x',
-  );
+  const xScaleConfig = getRecordConfig(scalesConfig, 'x');
 
-  const yScaleConfig = getRecordConfig(
-    scalesConfig,
-    'y',
-  );
+  const yScaleConfig = getRecordConfig(scalesConfig, 'y');
 
-  const xBorderConfig = getRecordConfig(
-    xScaleConfig,
-    'border',
-  );
+  const xBorderConfig = getRecordConfig(xScaleConfig, 'border');
 
-  const yBorderConfig = getRecordConfig(
-    yScaleConfig,
-    'border',
-  );
+  const yBorderConfig = getRecordConfig(yScaleConfig, 'border');
 
-  const xGridConfig = getRecordConfig(
-    xScaleConfig,
-    'grid',
-  );
+  const xGridConfig = getRecordConfig(xScaleConfig, 'grid');
 
-  const yGridConfig = getRecordConfig(
-    yScaleConfig,
-    'grid',
-  );
+  const yGridConfig = getRecordConfig(yScaleConfig, 'grid');
 
-  const xTicksConfig = getRecordConfig(
-    xScaleConfig,
-    'ticks',
-  );
+  const xTicksConfig = getRecordConfig(xScaleConfig, 'ticks');
 
-  const yTicksConfig = getRecordConfig(
-    yScaleConfig,
-    'ticks',
-  );
+  const yTicksConfig = getRecordConfig(yScaleConfig, 'ticks');
 
-  const xTicksFontConfig = getRecordConfig(
-    xTicksConfig,
-    'font',
-  );
+  const xTicksFontConfig = getRecordConfig(xTicksConfig, 'font');
 
-  const yTicksFontConfig = getRecordConfig(
-    yTicksConfig,
-    'font',
-  );
+  const yTicksFontConfig = getRecordConfig(yTicksConfig, 'font');
 
-  const pluginOptions = getRecordConfig(
-    optionRecord,
-    'plugins',
-  );
+  const pluginOptions = getRecordConfig(optionRecord, 'plugins');
 
-  const legendConfig = getRecordConfig(
-    pluginOptions,
-    'legend',
-  );
+  const legendConfig = getRecordConfig(pluginOptions, 'legend');
 
-  const legendLabelsConfig = getRecordConfig(
-    legendConfig,
-    'labels',
-  );
+  const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
 
-  const legendLabelsFontConfig = getRecordConfig(
-    legendLabelsConfig,
-    'font',
-  );
+  const legendLabelsFontConfig = getRecordConfig(legendLabelsConfig, 'font');
 
-  const tooltipConfig = getRecordConfig(
-    pluginOptions,
-    'tooltip',
-  );
+  const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
 
-  const tooltipCallbacksConfig = getRecordConfig(
-    tooltipConfig,
-    'callbacks',
-  );
+  const tooltipCallbacksConfig = getRecordConfig(tooltipConfig, 'callbacks');
 
-  const crosshairConfig = getRecordConfig(
-    pluginOptions,
-    'crosshair',
-  );
+  const crosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
 
-  const candlestickCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'candlestickCrosshair',
-  );
+  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
 
-  const datalabelsConfig = getRecordConfig(
-    pluginOptions,
-    'datalabels',
-  );
+  const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
 
-  const interactionConfig = getRecordConfig(
-    optionRecord,
-    'interaction',
-  );
+  const interactionConfig = getRecordConfig(optionRecord, 'interaction');
 
-  const crosshairEnabled =
-    options?.crosshair ?? false;
+  const crosshairEnabled = options?.crosshair ?? false;
 
   const {
     crosshair: _crosshair,
@@ -553,9 +410,7 @@ export const createStackedAreaChartOptions = ({
           color: colors.axisText,
           ...xTicksConfig,
           font: {
-            weight: options?.boldLabels
-              ? 'bold'
-              : 'normal',
+            weight: options?.boldLabels ? 'bold' : 'normal',
             ...xTicksFontConfig,
           },
         },
@@ -576,9 +431,7 @@ export const createStackedAreaChartOptions = ({
           color: colors.axisText,
           ...yTicksConfig,
           font: {
-            weight: options?.boldLabels
-              ? 'bold'
-              : 'normal',
+            weight: options?.boldLabels ? 'bold' : 'normal',
             ...yTicksFontConfig,
           },
         },
@@ -603,9 +456,7 @@ export const createStackedAreaChartOptions = ({
           color: colors.axisText,
           ...legendLabelsConfig,
           font: {
-            weight: options?.boldLegends
-              ? 'bold'
-              : 'normal',
+            weight: options?.boldLegends ? 'bold' : 'normal',
             ...legendLabelsFontConfig,
           },
         },
@@ -614,8 +465,7 @@ export const createStackedAreaChartOptions = ({
         mode: 'index',
         intersect: false,
         position: 'nearest',
-        caretPadding:
-          STACKED_AREA_CHART_CONFIG.tooltipCaretPadding,
+        caretPadding: STACKED_AREA_CHART_CONFIG.tooltipCaretPadding,
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
@@ -623,15 +473,8 @@ export const createStackedAreaChartOptions = ({
         borderColor: colors.tooltipBorder,
         ...tooltipConfig,
         callbacks: {
-          footer: (
-            items: TooltipItem<'line'>[],
-          ) => {
-            const total = items.reduce(
-              (sum, item) =>
-                sum +
-                getTooltipRawValue(item.raw),
-              0,
-            );
+          footer: (items: TooltipItem<'line'>[]) => {
+            const total = items.reduce((sum, item) => sum + getTooltipRawValue(item.raw), 0);
 
             return `Total: ${total}`;
           },

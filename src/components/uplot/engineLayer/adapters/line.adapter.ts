@@ -34,23 +34,25 @@ const resolveOptions = (
   return {
     ...(typeof options.height === 'number'
       ? {
-        height: options.height,
-      }
+          height: options.height,
+        }
       : {}),
     ...(typeof options.fileName === 'string'
       ? {
-        fileName: options.fileName,
-      }
+          fileName: options.fileName,
+        }
       : {}),
     ...(typeof options.chartBackground === 'string'
       ? {
-        chartBackground: options.chartBackground,
-      }
+          chartBackground: options.chartBackground,
+        }
       : {}),
   };
 };
 
-const resolveSeriesData = (data: EngineRendererProps['data']['series'][number]['data']): number[] =>
+const resolveSeriesData = (
+  data: EngineRendererProps['data']['series'][number]['data'],
+): number[] =>
   Array.isArray(data) ? data.filter((value): value is number => typeof value === 'number') : [];
 
 export const adaptUPlotLineProps = ({
@@ -75,46 +77,46 @@ export const adaptUPlotLineProps = ({
         data: resolveSeriesData(seriesItem.data),
         ...(seriesItem.color
           ? {
-            color: seriesItem.color,
-          }
+              color: seriesItem.color,
+            }
           : {}),
       })),
     },
     ...(resolvedOptions
       ? {
-        options: resolvedOptions,
-      }
+          options: resolvedOptions,
+        }
       : {}),
     ...(resolvedAppearance
       ? {
-        appearance: resolvedAppearance,
-      }
+          appearance: resolvedAppearance,
+        }
       : {}),
     ...(showDownload !== undefined
       ? {
-        showDownload,
-      }
+          showDownload,
+        }
       : {}),
     ...(downloadPlacement
       ? {
-        downloadPlacement,
-      }
+          downloadPlacement,
+        }
       : {}),
     ...(customStyles
       ? {
-        rendererCustomStyles: customStyles,
-      }
+          rendererCustomStyles: customStyles,
+        }
       : {}),
     effect: resolveEffect(effect),
     ...(className
       ? {
-        className,
-      }
+          className,
+        }
       : {}),
     ...(testId
       ? {
-        testId,
-      }
+          testId,
+        }
       : {}),
   };
 };

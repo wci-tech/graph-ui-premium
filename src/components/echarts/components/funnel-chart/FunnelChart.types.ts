@@ -104,6 +104,4 @@ export interface FunnelChartHookReturn {
   readonly isReady: boolean;
 }
 
-export type FunnelChartStyleProps = OptionalWithUndefined<
-  Pick<FunnelChartProps, 'effect'>
->;
+export type FunnelChartStyleProps = OptionalWithUndefined<Pick<FunnelChartProps, 'effect'>>;

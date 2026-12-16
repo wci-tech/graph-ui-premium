@@ -3,32 +3,28 @@ import { compactObject } from '@wci-tech/core-ui-premium';
 import { toScatterPointSeriesData } from '@/common/utils/adaptersHelper.utils';
 import type { EChartsEffect } from '@/components/echarts/common-effects';
 import type {
-    ScatterLineChartAppearance,
-    ScatterLineChartColors,
-    ScatterLineChartData,
-    ScatterLineChartOptions,
-    ScatterLineChartProps,
-    ScatterLineChartSeries,
+  ScatterLineChartAppearance,
+  ScatterLineChartColors,
+  ScatterLineChartData,
+  ScatterLineChartOptions,
+  ScatterLineChartProps,
+  ScatterLineChartSeries,
 } from '@/components/echarts/components/scatter-line-chart/ScatterLineChart.types';
-import type {
-    ChartAppearance,
-    ChartEffect,
-    EngineRendererProps,
-} from '@/engines/engine.types';
+import type { ChartAppearance, ChartEffect, EngineRendererProps } from '@/engines/engine.types';
 
 const SCATTER_LINE_CHART_EFFECTS = [
-    'none',
-    'bounce',
-    'wobble',
-    'elastic',
-    'progressive-trace',
-    'elastic-glide',
-    'staggered-reveal',
+  'none',
+  'bounce',
+  'wobble',
+  'elastic',
+  'progressive-trace',
+  'elastic-glide',
+  'staggered-reveal',
 ] as const satisfies readonly EChartsEffect[];
 
 const SCATTER_LINE_CHART_APPEARANCES = [
-    'basic',
-    'smooth',
+  'basic',
+  'smooth',
 ] as const satisfies readonly ScatterLineChartAppearance[];
 
 /**
@@ -37,11 +33,8 @@ const SCATTER_LINE_CHART_APPEARANCES = [
  * @param effect - Shared chart effect.
  * @returns Whether the effect is supported by Scatter Line Chart.
  */
-const isScatterLineChartEffect = (
-    effect: ChartEffect | undefined,
-): effect is EChartsEffect =>
-    effect !== undefined &&
-    (SCATTER_LINE_CHART_EFFECTS as readonly ChartEffect[]).includes(effect);
+const isScatterLineChartEffect = (effect: ChartEffect | undefined): effect is EChartsEffect =>
+  effect !== undefined && (SCATTER_LINE_CHART_EFFECTS as readonly ChartEffect[]).includes(effect);
 
 /**
  * Resolves a shared chart effect into a Scatter Line Chart-supported effect.
@@ -52,10 +45,8 @@ const isScatterLineChartEffect = (
  * @param effect - Shared chart effect.
  * @returns Supported Scatter Line Chart effect or undefined.
  */
-const resolveEffect = (
-    effect: ChartEffect | undefined,
-): EChartsEffect | undefined =>
-    isScatterLineChartEffect(effect) ? effect : undefined;
+const resolveEffect = (effect: ChartEffect | undefined): EChartsEffect | undefined =>
+  isScatterLineChartEffect(effect) ? effect : undefined;
 
 /**
  * Checks whether the shared chart appearance is supported by Scatter Line Chart.
@@ -64,12 +55,10 @@ const resolveEffect = (
  * @returns Whether the appearance is supported by Scatter Line Chart.
  */
 const isScatterLineChartAppearance = (
-    appearance: ChartAppearance | undefined,
+  appearance: ChartAppearance | undefined,
 ): appearance is ScatterLineChartAppearance =>
-    appearance !== undefined &&
-    (SCATTER_LINE_CHART_APPEARANCES as readonly ChartAppearance[]).includes(
-        appearance,
-    );
+  appearance !== undefined &&
+  (SCATTER_LINE_CHART_APPEARANCES as readonly ChartAppearance[]).includes(appearance);
 
 /**
  * Resolves a shared chart appearance into a Scatter Line Chart-supported appearance.
@@ -81,9 +70,9 @@ const isScatterLineChartAppearance = (
  * @returns Supported Scatter Line Chart appearance or undefined.
  */
 const resolveAppearance = (
-    appearance: ChartAppearance | undefined,
+  appearance: ChartAppearance | undefined,
 ): ScatterLineChartAppearance | undefined =>
-    isScatterLineChartAppearance(appearance) ? appearance : undefined;
+  isScatterLineChartAppearance(appearance) ? appearance : undefined;
 
 /**
  * Resolves normalized engine colors into Scatter Line Chart-specific colors.
@@ -92,19 +81,19 @@ const resolveAppearance = (
  * @returns Scatter Line Chart color configuration.
  */
 const resolveColors = (
-    colors: EngineRendererProps['colors'],
+  colors: EngineRendererProps['colors'],
 ): ScatterLineChartColors | undefined => {
-    if (!colors) return undefined;
+  if (!colors) return undefined;
 
-    return compactObject({
-        series: colors.series,
-        axisText: colors.axisText,
-        axisLine: colors.axisLine,
-        grid: colors.grid,
-        tooltipBackground: colors.tooltipBackground,
-        tooltipText: colors.tooltipText,
-        tooltipBorder: colors.tooltipBorder,
-    });
+  return compactObject({
+    series: colors.series,
+    axisText: colors.axisText,
+    axisLine: colors.axisLine,
+    grid: colors.grid,
+    tooltipBackground: colors.tooltipBackground,
+    tooltipText: colors.tooltipText,
+    tooltipBorder: colors.tooltipBorder,
+  });
 };
 
 /**
@@ -120,9 +109,9 @@ const resolveColors = (
  * @returns ECharts Scatter Line tuple points.
  */
 const resolveSeriesData = (
-    data: EngineRendererProps['data']['series'][number]['data'],
+  data: EngineRendererProps['data']['series'][number]['data'],
 ): ScatterLineChartSeries['data'] =>
-    toScatterPointSeriesData(data).map(({ x, y }) => [x, y] as const);
+  toScatterPointSeriesData(data).map(({ x, y }) => [x, y] as const);
 
 /**
  * Resolves normalized engine series into ECharts Scatter Line Chart series.
@@ -133,23 +122,15 @@ const resolveSeriesData = (
  * @param data - Normalized engine chart data.
  * @returns ECharts Scatter Line Chart data.
  */
-const resolveData = (
-    data: EngineRendererProps['data'],
-): ScatterLineChartData => ({
-    series: data.series.map<ScatterLineChartSeries>((series) => ({
-        label: series.label,
-        data: resolveSeriesData(series.data),
-        ...(series.color !== undefined ? { color: series.color } : {}),
-        ...(series.pointColor !== undefined
-            ? { pointColor: series.pointColor }
-            : {}),
-        ...(series.pointRadius !== undefined
-            ? { pointRadius: series.pointRadius }
-            : {}),
-        ...(series.borderWidth !== undefined
-            ? { borderWidth: series.borderWidth }
-            : {}),
-    })),
+const resolveData = (data: EngineRendererProps['data']): ScatterLineChartData => ({
+  series: data.series.map<ScatterLineChartSeries>((series) => ({
+    label: series.label,
+    data: resolveSeriesData(series.data),
+    ...(series.color !== undefined ? { color: series.color } : {}),
+    ...(series.pointColor !== undefined ? { pointColor: series.pointColor } : {}),
+    ...(series.pointRadius !== undefined ? { pointRadius: series.pointRadius } : {}),
+    ...(series.borderWidth !== undefined ? { borderWidth: series.borderWidth } : {}),
+  })),
 });
 
 /**
@@ -162,32 +143,30 @@ const resolveData = (
  * @param props - Normalized engine renderer props.
  * @returns Props accepted by the ECharts Scatter Line Chart.
  */
-export const adaptEChartsScatterLineProps = (
-    props: EngineRendererProps,
-): ScatterLineChartProps => {
-    const {
-        data,
-        colors,
-        appearance,
-        effect,
-        options,
-        showDownload,
-        downloadPlacement,
-        customStyles,
-        className,
-        testId,
-    } = props;
+export const adaptEChartsScatterLineProps = (props: EngineRendererProps): ScatterLineChartProps => {
+  const {
+    data,
+    colors,
+    appearance,
+    effect,
+    options,
+    showDownload,
+    downloadPlacement,
+    customStyles,
+    className,
+    testId,
+  } = props;
 
-    return compactObject({
-        data: resolveData(data),
-        colors: resolveColors(colors),
-        appearance: resolveAppearance(appearance),
-        effect: resolveEffect(effect),
-        options: options as ScatterLineChartOptions | undefined,
-        showDownload,
-        downloadPlacement,
-        rendererCustomStyles: customStyles,
-        className,
-        testId,
-    });
+  return compactObject({
+    data: resolveData(data),
+    colors: resolveColors(colors),
+    appearance: resolveAppearance(appearance),
+    effect: resolveEffect(effect),
+    options: options as ScatterLineChartOptions | undefined,
+    showDownload,
+    downloadPlacement,
+    rendererCustomStyles: customStyles,
+    className,
+    testId,
+  });
 };

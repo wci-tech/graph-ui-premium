@@ -16,6 +16,4 @@ export type BubbleChartResolvedConfig = {
   readonly options?: Partial<BubbleChartOptions>;
 };
 
-export type BubbleChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<BubbleChartProps>;
+export type BubbleChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<BubbleChartProps>;

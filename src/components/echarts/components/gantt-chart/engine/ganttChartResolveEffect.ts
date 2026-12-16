@@ -8,18 +8,11 @@ import type { GanttChartResolvedConfig } from './GanttChartEngine.types';
 export const resolveGanttChartEffect = (
   effect: GanttChartEffect | undefined,
 ): GanttChartResolvedConfig | undefined => {
-  if (
-    !effect ||
-    effect === 'none'
-  ) {
+  if (!effect || effect === 'none') {
     return undefined;
   }
 
-  const module = getComponent(
-    effect,
-  ) as
-    | EChartsEffectStyleModule
-    | undefined;
+  const module = getComponent(effect) as EChartsEffectStyleModule | undefined;
 
   return module?.resolve();
 };

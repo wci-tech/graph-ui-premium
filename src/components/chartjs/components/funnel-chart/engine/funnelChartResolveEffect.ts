@@ -12,10 +12,7 @@ export const resolveFunnelChartEffect = (
     return undefined;
   }
 
-  const module =
-    getComponent(effect) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule;
 
-  return module.resolve() as
-    | FunnelChartResolvedConfig
-    | undefined;
+  return module.resolve() as FunnelChartResolvedConfig | undefined;
 };

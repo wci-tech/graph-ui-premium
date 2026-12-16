@@ -23,10 +23,7 @@ type UseEChartsParams = Pick<EChartsProps, 'chartId' | 'options'>;
  * @param params - ECharts renderer configuration.
  * @returns Chart container reference and download handler.
  */
-export const useECharts = ({
-  options,
-  chartId,
-}: UseEChartsParams) => {
+export const useECharts = ({ options, chartId }: UseEChartsParams) => {
   const chartRef = useRef<HTMLDivElement>(null);
 
   const instanceRef = useRef<ECharts | null>(null);
@@ -47,19 +44,14 @@ export const useECharts = ({
 
   const resizeFrameRef = useRef<number | null>(null);
 
-  const animationGuardTimeoutRef =
-    useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animationGuardTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const nativeOptions = useMemo(() => {
     if (!options) {
       return undefined;
     }
 
-    const {
-      height: _height,
-      chartBackground: _chartBackground,
-      ...resolvedOptions
-    } = options;
+    const { height: _height, chartBackground: _chartBackground, ...resolvedOptions } = options;
 
     return resolvedOptions;
   }, [options]);
@@ -107,10 +99,7 @@ export const useECharts = ({
     }
   }, []);
 
-  const {
-    resizeChart,
-    resizeChartNow,
-  } = useEChartsResize({
+  const { resizeChart, resizeChartNow } = useEChartsResize({
     chartRef,
     instanceRef,
     isPreparingAnimationRef,

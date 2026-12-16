@@ -1,11 +1,8 @@
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
-import type {
-  ChartJSData,
-  ChartJSOptions,
-} from '@/components/chartjs/ChartJS.types';
+
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
+
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
+import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
 
 import type {
   DoughnutChartColors,
@@ -15,8 +12,7 @@ import type {
 
 import { DOUGHNUT_CHART_CONFIG } from './BaseDoughnutChart.constants';
 
-const CSS_VARIABLE_PATTERN =
-  /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
 type DoughnutChartDataset = {
   readonly label: string;
@@ -27,108 +23,56 @@ type DoughnutChartDataset = {
   readonly hoverOffset: number;
 };
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
-
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
-  const value = styles
-    .getPropertyValue(variableName)
-    .trim();
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
-    throw new Error(
-      `[DoughnutChart] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[DoughnutChart] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
-  const normalizedColor = color.trim();
-  const match = normalizedColor.match(
-    CSS_VARIABLE_PATTERN,
-  );
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
+  const normalizedColor = safeTrim(color);
+  const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
-  if (!match) {
-    return normalizedColor;
-  }
+  if (!match) return normalizedColor;
 
   const variableName = match[1];
+  if (!variableName) return normalizedColor;
 
-  if (!variableName) {
-    return normalizedColor;
-  }
-
-  const resolvedColor = styles
-    .getPropertyValue(variableName)
-    .trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
-    return resolveColor(
-      styles,
-      resolvedColor,
-    );
+    return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
-    return resolveColor(
-      styles,
-      fallback,
-    );
+    return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[DoughnutChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[DoughnutChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): string[] =>
-  CHART_COLOR_VARIABLES.map(
-    (variableName) =>
-      resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          variableName,
-        ),
-      ),
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
+  CHART_COLOR_VARIABLES.map((variableName) =>
+    resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
-const resolveSeriesColors = (
-  styles: CSSStyleDeclaration,
-  colors?: string[],
-): string[] =>
+const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: string[]): string[] =>
   colors?.length
-    ? colors.map((color) =>
-      resolveColor(
-        styles,
-        color,
-      ),
-    )
+    ? colors.map((color) => resolveColor(styles, color))
     : resolveDefaultSeriesColors(styles);
 
 const resolveTokenColor = (
@@ -137,17 +81,8 @@ const resolveTokenColor = (
   variableName: string,
 ): string =>
   color
-    ? resolveColor(
-      styles,
-      color,
-    )
-    : resolveColor(
-      styles,
-      resolveCssVariable(
-        styles,
-        variableName,
-      ),
-    );
+    ? resolveColor(styles, color)
+    : resolveColor(styles, resolveCssVariable(styles, variableName));
 
 export const resolveDoughnutChartColors = (
   element: HTMLElement,
@@ -162,27 +97,11 @@ export const resolveDoughnutChartColors = (
   );
 
   return {
-    series: resolveSeriesColors(
-      styles,
-      colors?.series,
-    ),
-    border: colors?.border
-      ? resolveColor(
-        styles,
-        colors.border,
-      )
-      : tooltipBackground,
-    legendText: resolveTokenColor(
-      styles,
-      colors?.legendText,
-      CHART_TOKEN_VARIABLES.axisText,
-    ),
+    series: resolveSeriesColors(styles, colors?.series),
+    border: colors?.border ? resolveColor(styles, colors.border) : tooltipBackground,
+    legendText: resolveTokenColor(styles, colors?.legendText, CHART_TOKEN_VARIABLES.axisText),
     tooltipBackground,
-    tooltipText: resolveTokenColor(
-      styles,
-      colors?.tooltipText,
-      CHART_TOKEN_VARIABLES.tooltipText,
-    ),
+    tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
       colors?.tooltipBorder,
@@ -201,37 +120,24 @@ export const createDoughnutChartData = ({
   readonly colors: DoughnutChartResolvedColors;
 }): ChartJSData => {
   if (colors.series.length === 0) {
-    throw new Error(
-      '[DoughnutChart] At least one series color is required.',
-    );
+    throw new Error('[DoughnutChart] At least one series color is required.');
   }
 
   const dataset: DoughnutChartDataset = {
     label: 'Doughnut',
     data,
-    backgroundColor: data.map(
-      (_, index) => {
-        const color =
-          colors.series[
-          index % colors.series.length
-          ];
+    backgroundColor: data.map((_, index) => {
+      const color = colors.series[index % colors.series.length];
 
-        if (!color) {
-          throw new Error(
-            '[DoughnutChart] Unable to resolve series color.',
-          );
-        }
+      if (!color) {
+        throw new Error('[DoughnutChart] Unable to resolve series color.');
+      }
 
-        return color;
-      },
-    ),
-    borderColor: data.map(
-      () => colors.border,
-    ),
-    borderWidth:
-      DOUGHNUT_CHART_CONFIG.borderWidth,
-    hoverOffset:
-      DOUGHNUT_CHART_CONFIG.hoverOffset,
+      return color;
+    }),
+    borderColor: data.map(() => colors.border),
+    borderWidth: DOUGHNUT_CHART_CONFIG.borderWidth,
+    hoverOffset: DOUGHNUT_CHART_CONFIG.hoverOffset,
   };
 
   return {
@@ -247,42 +153,18 @@ export const createDoughnutChartOptions = ({
   readonly options?: DoughnutChartOptions;
   readonly colors: DoughnutChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options)
-    ? options
-    : undefined;
-
-  const pluginOptions = getRecordConfig(
-    optionRecord,
-    'plugins',
-  );
-
-  const legendConfig = getRecordConfig(
-    pluginOptions,
-    'legend',
-  );
-
-  const legendLabelsConfig = getRecordConfig(
-    legendConfig,
-    'labels',
-  );
-
-  const tooltipConfig = getRecordConfig(
-    pluginOptions,
-    'tooltip',
-  );
-
-  const datalabelsConfig = getRecordConfig(
-    pluginOptions,
-    'datalabels',
-  );
+  const optionRecord = isObject(options) ? options : undefined;
+  const pluginOptions = getRecordConfig(optionRecord, 'plugins');
+  const legendConfig = getRecordConfig(pluginOptions, 'legend');
+  const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
+  const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
+  const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
 
   return {
     ...options,
     responsive: true,
     maintainAspectRatio: false,
-    cutout:
-      options?.innerRadius ??
-      DOUGHNUT_CHART_CONFIG.innerRadius,
+    cutout: options?.innerRadius ?? DOUGHNUT_CHART_CONFIG.innerRadius,
     scales: {
       x: {
         display: false,
@@ -317,28 +199,20 @@ export const createDoughnutChartOptions = ({
       ...pluginOptions,
       legend: {
         ...legendConfig,
-        position:
-          legendConfig['position'] ??
-          DOUGHNUT_CHART_CONFIG.legendPosition,
+        position: legendConfig['position'] ?? DOUGHNUT_CHART_CONFIG.legendPosition,
         labels: {
           color: colors.legendText,
           font: {
-            weight: options?.boldLegends
-              ? 'bold'
-              : 'normal',
+            weight: options?.boldLegends ? 'bold' : 'normal',
           },
           ...legendLabelsConfig,
         },
       },
       tooltip: {
-        backgroundColor:
-          colors.tooltipBackground,
-        titleColor:
-          colors.tooltipText,
-        bodyColor:
-          colors.tooltipText,
-        borderColor:
-          colors.tooltipBorder,
+        backgroundColor: colors.tooltipBackground,
+        titleColor: colors.tooltipText,
+        bodyColor: colors.tooltipText,
+        borderColor: colors.tooltipBorder,
         ...tooltipConfig,
       },
       datalabels: {

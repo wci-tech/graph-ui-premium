@@ -1,9 +1,6 @@
 import type { EChartsOption } from 'echarts';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 
 import type {
   FunnelChartColors,
@@ -34,46 +31,26 @@ export interface FunnelChartDefinition {
   readonly funnelChartColors: FunnelChartResolvedColors;
 }
 
-const CSS_VARIABLE_PATTERN =
-  /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const asRecord = (
-  value: unknown,
-): Record<string, unknown> =>
-  isRecord(value) ? value : {};
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
-  const value = styles
-    .getPropertyValue(variableName)
-    .trim();
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
+  const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[FunnelChart] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[FunnelChart] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
-  const match = normalizedColor.match(
-    CSS_VARIABLE_PATTERN,
-  );
+  const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
 
@@ -81,15 +58,10 @@ const resolveColor = (
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles
-    .getPropertyValue(variableName)
-    .trim();
+  const resolvedColor = styles.getPropertyValue(variableName).trim();
 
   if (resolvedColor) {
-    return resolveColor(
-      styles,
-      resolvedColor,
-    );
+    return resolveColor(styles, resolvedColor);
   }
 
   const fallback = match[2]?.trim();
@@ -98,23 +70,12 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[FunnelChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[FunnelChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): string[] =>
-  CHART_COLOR_VARIABLES.map(
-    (variableName) =>
-      resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          variableName,
-        ),
-      ),
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
+  CHART_COLOR_VARIABLES.map((variableName) =>
+    resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
 export const resolveFunnelChartColors = (
@@ -125,76 +86,27 @@ export const resolveFunnelChartColors = (
 
   return {
     series:
-      colors?.series &&
-        colors.series.length > 0
-        ? colors.series.map((color) =>
-          resolveColor(styles, color),
-        )
+      colors?.series && colors.series.length > 0
+        ? colors.series.map((color) => resolveColor(styles, color))
         : resolveDefaultSeriesColors(styles),
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.axisText,
-        ),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.axisLine,
-        ),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.grid,
-        ),
-      ),
-    tooltipBackground:
-      colors?.tooltipBackground
-        ? resolveColor(
-          styles,
-          colors.tooltipBackground,
-        )
-        : resolveColor(
-          styles,
-          resolveCssVariable(
-            styles,
-            CHART_TOKEN_VARIABLES.tooltipBackground,
-          ),
-        ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
+    tooltipBackground: colors?.tooltipBackground
+      ? resolveColor(styles, colors.tooltipBackground)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
-      ? resolveColor(
-        styles,
-        colors.tooltipText,
-      )
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.tooltipText,
-        ),
-      ),
+      ? resolveColor(styles, colors.tooltipText)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
-      ? resolveColor(
-        styles,
-        colors.tooltipBorder,
-      )
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.tooltipBorder,
-        ),
-      ),
+      ? resolveColor(styles, colors.tooltipBorder)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -204,25 +116,16 @@ const getSeriesColor = (
   colors: FunnelChartResolvedColors,
   styles: CSSStyleDeclaration,
 ): string => {
-  const customColor =
-    item.colors?.[colorIndex];
+  const customColor = item.colors?.[colorIndex];
 
   if (customColor) {
-    return resolveColor(
-      styles,
-      customColor,
-    );
+    return resolveColor(styles, customColor);
   }
 
-  const color =
-    colors.series[
-    colorIndex % colors.series.length
-    ];
+  const color = colors.series[colorIndex % colors.series.length];
 
   if (!color) {
-    throw new Error(
-      '[FunnelChart] At least one series color is required.',
-    );
+    throw new Error('[FunnelChart] At least one series color is required.');
   }
 
   return color;
@@ -238,15 +141,7 @@ const resolveSeries = (
   return series.map((item) => ({
     ...item,
     data: Array.from(item.data),
-    colors: item.data.map(
-      (_, colorIndex) =>
-        getSeriesColor(
-          item,
-          colorIndex,
-          colors,
-          styles,
-        ),
-    ),
+    colors: item.data.map((_, colorIndex) => getSeriesColor(item, colorIndex, colors, styles)),
   }));
 };
 
@@ -263,41 +158,20 @@ export const createFunnelChartDefinition = ({
 }): FunnelChartDefinition => ({
   type: 'funnel',
   labels: Array.from(data.labels),
-  series: resolveSeries(
-    element,
-    data.series,
-    colors,
-  ),
-  funnelAlign:
-    options?.funnelAlign ??
-    FUNNEL_CHART_CONFIG.funnelAlign,
-  sort:
-    options?.sort ??
-    FUNNEL_CHART_CONFIG.sort,
-  gap:
-    options?.gap ??
-    FUNNEL_CHART_CONFIG.gap,
-  minSize:
-    options?.minSize ??
-    FUNNEL_CHART_CONFIG.minSize,
-  maxSize:
-    options?.maxSize ??
-    FUNNEL_CHART_CONFIG.maxSize,
-  showLegend:
-    options?.showLegend ?? true,
-  boldLabels:
-    options?.boldLabels ?? false,
-  boldLegends:
-    options?.boldLegends ?? false,
+  series: resolveSeries(element, data.series, colors),
+  funnelAlign: options?.funnelAlign ?? FUNNEL_CHART_CONFIG.funnelAlign,
+  sort: options?.sort ?? FUNNEL_CHART_CONFIG.sort,
+  gap: options?.gap ?? FUNNEL_CHART_CONFIG.gap,
+  minSize: options?.minSize ?? FUNNEL_CHART_CONFIG.minSize,
+  maxSize: options?.maxSize ?? FUNNEL_CHART_CONFIG.maxSize,
+  showLegend: options?.showLegend ?? true,
+  boldLabels: options?.boldLabels ?? false,
+  boldLegends: options?.boldLegends ?? false,
   funnelChartColors: colors,
 });
 
-const getSeriesArray = (
-  value: unknown,
-): Record<string, unknown>[] =>
-  Array.isArray(value)
-    ? value.filter(isRecord)
-    : [];
+const getSeriesArray = (value: unknown): Record<string, unknown>[] =>
+  Array.isArray(value) ? value.filter(isRecord) : [];
 
 const mergeSeriesItem = (
   generatedItem: Record<string, unknown>,
@@ -310,28 +184,16 @@ const mergeSeriesItem = (
     ...asRecord(customItem['label']),
   },
   labelLine: {
-    ...asRecord(
-      generatedItem['labelLine'],
-    ),
-    ...asRecord(
-      customItem['labelLine'],
-    ),
+    ...asRecord(generatedItem['labelLine']),
+    ...asRecord(customItem['labelLine']),
   },
   itemStyle: {
-    ...asRecord(
-      generatedItem['itemStyle'],
-    ),
-    ...asRecord(
-      customItem['itemStyle'],
-    ),
+    ...asRecord(generatedItem['itemStyle']),
+    ...asRecord(customItem['itemStyle']),
   },
   emphasis: {
-    ...asRecord(
-      generatedItem['emphasis'],
-    ),
-    ...asRecord(
-      customItem['emphasis'],
-    ),
+    ...asRecord(generatedItem['emphasis']),
+    ...asRecord(customItem['emphasis']),
   },
   ...(customItem['data'] !== undefined
     ? { data: customItem['data'] }
@@ -340,32 +202,19 @@ const mergeSeriesItem = (
       : {}),
 });
 
-const mergeSeries = (
-  generatedValue: unknown,
-  customValue: unknown,
-): Record<string, unknown>[] => {
-  const generatedSeries =
-    getSeriesArray(generatedValue);
-  const customSeries =
-    getSeriesArray(customValue);
+const mergeSeries = (generatedValue: unknown, customValue: unknown): Record<string, unknown>[] => {
+  const generatedSeries = getSeriesArray(generatedValue);
+  const customSeries = getSeriesArray(customValue);
 
   if (customSeries.length === 0) {
     return generatedSeries;
   }
 
-  return generatedSeries.map(
-    (generatedItem, index) => {
-      const customItem =
-        customSeries[index];
+  return generatedSeries.map((generatedItem, index) => {
+    const customItem = customSeries[index];
 
-      return customItem
-        ? mergeSeriesItem(
-          generatedItem,
-          customItem,
-        )
-        : generatedItem;
-    },
-  );
+    return customItem ? mergeSeriesItem(generatedItem, customItem) : generatedItem;
+  });
 };
 
 export const mergeFunnelChartOptions = (
@@ -395,23 +244,14 @@ export const mergeFunnelChartOptions = (
     ...generatedOptions,
     ...rest,
     tooltip: {
-      ...asRecord(
-        generatedOptions.tooltip,
-      ),
+      ...asRecord(generatedOptions.tooltip),
       ...asRecord(tooltip),
     },
     legend: {
-      ...asRecord(
-        generatedOptions.legend,
-      ),
-      ...(showLegend !== undefined
-        ? { show: showLegend }
-        : {}),
+      ...asRecord(generatedOptions.legend),
+      ...(showLegend !== undefined ? { show: showLegend } : {}),
       ...asRecord(legend),
     },
-    series: mergeSeries(
-      generatedOptions.series,
-      series,
-    ),
+    series: mergeSeries(generatedOptions.series, series),
   };
 };

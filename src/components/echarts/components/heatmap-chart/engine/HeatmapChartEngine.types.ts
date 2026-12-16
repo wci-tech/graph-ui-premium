@@ -17,6 +17,4 @@ export type HeatmapChartResolvedConfig = {
   readonly options?: EChartsOption;
 };
 
-export type HeatmapChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<HeatmapChartProps>;
+export type HeatmapChartRegistryEntry = EChartsEffectStyleModule | ComponentType<HeatmapChartProps>;

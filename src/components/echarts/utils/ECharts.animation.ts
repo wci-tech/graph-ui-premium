@@ -17,16 +17,10 @@ const DEFAULT_ANIMATION_DURATION_UPDATE = 1800;
 const DEFAULT_ANIMATION_EASING = 'cubicOut';
 const ANIMATION_GUARD_BUFFER = 150;
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const getOptionValue = <
-  TKey extends keyof EChartsAnimationOptions,
->(
+const getOptionValue = <TKey extends keyof EChartsAnimationOptions>(
   options: unknown,
   key: TKey,
 ): EChartsAnimationOptions[TKey] | undefined => {
@@ -34,9 +28,7 @@ const getOptionValue = <
     return undefined;
   }
 
-  return options[key] as
-    | EChartsAnimationOptions[TKey]
-    | undefined;
+  return options[key] as EChartsAnimationOptions[TKey] | undefined;
 };
 
 /**
@@ -53,70 +45,43 @@ export const applyEChartsSeriesAnimation = (
   chartOptions: EChartsOption,
   options: unknown,
 ): EChartsOption => {
-  const animation =
-    getOptionValue(options, 'animation') ?? true;
+  const animation = getOptionValue(options, 'animation') ?? true;
 
   const animationDuration =
-    getOptionValue(
-      options,
-      'animationDuration',
-    ) ?? DEFAULT_ANIMATION_DURATION;
+    getOptionValue(options, 'animationDuration') ?? DEFAULT_ANIMATION_DURATION;
 
   const animationDurationUpdate =
-    getOptionValue(
-      options,
-      'animationDurationUpdate',
-    ) ?? DEFAULT_ANIMATION_DURATION_UPDATE;
+    getOptionValue(options, 'animationDurationUpdate') ?? DEFAULT_ANIMATION_DURATION_UPDATE;
 
-  const animationDelay = getOptionValue(
-    options,
-    'animationDelay',
-  );
+  const animationDelay = getOptionValue(options, 'animationDelay');
 
-  const animationDelayUpdate =
-    getOptionValue(
-      options,
-      'animationDelayUpdate',
-    );
+  const animationDelayUpdate = getOptionValue(options, 'animationDelayUpdate');
 
-  const animationEasing =
-    getOptionValue(
-      options,
-      'animationEasing',
-    ) ?? DEFAULT_ANIMATION_EASING;
+  const animationEasing = getOptionValue(options, 'animationEasing') ?? DEFAULT_ANIMATION_EASING;
 
   const animationEasingUpdate =
-    getOptionValue(
-      options,
-      'animationEasingUpdate',
-    ) ?? DEFAULT_ANIMATION_EASING;
+    getOptionValue(options, 'animationEasingUpdate') ?? DEFAULT_ANIMATION_EASING;
 
-  const currentSeries = Array.isArray(
-    chartOptions.series,
-  )
-    ? chartOptions.series
-    : [];
+  const currentSeries = Array.isArray(chartOptions.series) ? chartOptions.series : [];
 
-  const animatedSeries = currentSeries.map(
-    (seriesItem) => {
-      const series = seriesItem as SeriesOption;
+  const animatedSeries = currentSeries.map((seriesItem) => {
+    const series = seriesItem as SeriesOption;
 
-      return compactObject({
-        ...series,
+    return compactObject({
+      ...series,
 
-        animation,
+      animation,
 
-        animationDuration,
-        animationDurationUpdate,
+      animationDuration,
+      animationDurationUpdate,
 
-        animationDelay,
-        animationDelayUpdate,
+      animationDelay,
+      animationDelayUpdate,
 
-        animationEasing,
-        animationEasingUpdate,
-      });
-    },
-  );
+      animationEasing,
+      animationEasingUpdate,
+    });
+  });
 
   return compactObject({
     ...chartOptions,
@@ -147,9 +112,7 @@ export const applyEChartsSeriesAnimation = (
  * @param value - Original series data.
  * @returns Series data with numeric values replaced by zero.
  */
-const getZeroValue = (
-  value: unknown,
-): unknown => {
+const getZeroValue = (value: unknown): unknown => {
   if (typeof value === 'number') {
     return 0;
   }
@@ -161,20 +124,13 @@ const getZeroValue = (
       }
 
       if (Array.isArray(item)) {
-        return item.map((nestedItem) =>
-          typeof nestedItem === 'number'
-            ? 0
-            : nestedItem,
-        );
+        return item.map((nestedItem) => (typeof nestedItem === 'number' ? 0 : nestedItem));
       }
 
       if (isRecord(item)) {
         return {
           ...item,
-          value:
-            typeof item['value'] === 'number'
-              ? 0
-              : item['value'],
+          value: typeof item['value'] === 'number' ? 0 : item['value'],
         };
       }
 
@@ -195,18 +151,13 @@ const getZeroValue = (
  * @param series - Original ECharts series configuration.
  * @returns Zero-state series configuration.
  */
-const createInitialSeries = (
-  series: SeriesOption,
-): SeriesOption => {
-  const seriesRecord =
-    series as Record<string, unknown>;
+const createInitialSeries = (series: SeriesOption): SeriesOption => {
+  const seriesRecord = series as Record<string, unknown>;
 
   return {
     ...series,
     animation: false,
-    data: getZeroValue(
-      seriesRecord['data'],
-    ),
+    data: getZeroValue(seriesRecord['data']),
   } as SeriesOption;
 };
 
@@ -217,21 +168,13 @@ const createInitialSeries = (
  * @param options - Final ECharts configuration.
  * @returns ECharts configuration containing zero-state series values.
  */
-export const createInitialLoadOptions = (
-  options: EChartsOption,
-): EChartsOption => {
-  const currentSeries = Array.isArray(
-    options.series,
-  )
-    ? options.series
-    : [];
+export const createInitialLoadOptions = (options: EChartsOption): EChartsOption => {
+  const currentSeries = Array.isArray(options.series) ? options.series : [];
 
   return {
     ...options,
     animation: false,
-    series: currentSeries.map(
-      createInitialSeries,
-    ),
+    series: currentSeries.map(createInitialSeries),
   };
 };
 
@@ -245,44 +188,23 @@ export const createInitialLoadOptions = (
  * @param options - Current ECharts configuration.
  * @returns Animation guard duration in milliseconds.
  */
-export const getAnimationGuardDuration = (
-  options: EChartsOption,
-): number => {
+export const getAnimationGuardDuration = (options: EChartsOption): number => {
   const updateDuration =
-    typeof options.animationDurationUpdate ===
-      'number'
+    typeof options.animationDurationUpdate === 'number'
       ? options.animationDurationUpdate
       : undefined;
 
   const initialDuration =
-    typeof options.animationDuration === 'number'
-      ? options.animationDuration
-      : undefined;
+    typeof options.animationDuration === 'number' ? options.animationDuration : undefined;
 
-  const duration =
-    updateDuration ??
-    initialDuration ??
-    DEFAULT_ANIMATION_DURATION;
+  const duration = updateDuration ?? initialDuration ?? DEFAULT_ANIMATION_DURATION;
 
   const updateDelay =
-    typeof options.animationDelayUpdate ===
-      'number'
-      ? options.animationDelayUpdate
-      : 0;
+    typeof options.animationDelayUpdate === 'number' ? options.animationDelayUpdate : 0;
 
-  const initialDelay =
-    typeof options.animationDelay === 'number'
-      ? options.animationDelay
-      : 0;
+  const initialDelay = typeof options.animationDelay === 'number' ? options.animationDelay : 0;
 
-  const delay = Math.max(
-    updateDelay,
-    initialDelay,
-  );
+  const delay = Math.max(updateDelay, initialDelay);
 
-  return (
-    duration +
-    delay +
-    ANIMATION_GUARD_BUFFER
-  );
+  return duration + delay + ANIMATION_GUARD_BUFFER;
 };

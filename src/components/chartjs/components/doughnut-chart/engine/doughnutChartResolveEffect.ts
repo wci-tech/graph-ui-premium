@@ -6,20 +6,13 @@ import { getComponent } from './__registry__';
 import type { DoughnutChartResolvedConfig } from './DoughnutChartEngine.types';
 
 export const resolveDoughnutChartEffect = (
-  effect:
-    | DoughnutChartEffect
-    | undefined,
+  effect: DoughnutChartEffect | undefined,
 ): DoughnutChartResolvedConfig | undefined => {
   if (!effect || effect === 'none') {
     return undefined;
   }
 
-  const module =
-    getComponent(
-      effect,
-    ) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule;
 
-  return module.resolve() as
-    | DoughnutChartResolvedConfig
-    | undefined;
+  return module.resolve() as DoughnutChartResolvedConfig | undefined;
 };

@@ -9,14 +9,11 @@ import type {
   ScatterChartProps,
 } from '../ScatterChart.types';
 
-export type ScatterChartRegistryKey =
-  Exclude<ScatterChartEffect, 'none'>;
+export type ScatterChartRegistryKey = Exclude<ScatterChartEffect, 'none'>;
 
 export type ScatterChartResolvedConfig = {
   readonly customStyles?: ScatterChartCustomStyles;
   readonly options?: Partial<ScatterChartOptions>;
 };
 
-export type ScatterChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<ScatterChartProps>;
+export type ScatterChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<ScatterChartProps>;

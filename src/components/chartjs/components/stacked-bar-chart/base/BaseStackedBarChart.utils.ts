@@ -60,9 +60,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   throw new Error(`[StackedBarChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -90,10 +88,7 @@ export const resolveStackedBarChartColors = (
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
@@ -181,19 +176,18 @@ export const createStackedBarChartData = ({
         ...(barWidth !== undefined
           ? { barThickness: barWidth }
           : {
-            maxBarThickness:
-              maxBarWidth ?? STACKED_BAR_CHART_CONFIG.maxBarWidth,
-          }),
+              maxBarThickness: maxBarWidth ?? STACKED_BAR_CHART_CONFIG.maxBarWidth,
+            }),
         borderRadius: isTerminalDataset
           ? horizontal
             ? {
-              topRight: borderRadius,
-              bottomRight: borderRadius,
-            }
+                topRight: borderRadius,
+                bottomRight: borderRadius,
+              }
             : {
-              topLeft: borderRadius,
-              topRight: borderRadius,
-            }
+                topLeft: borderRadius,
+                topRight: borderRadius,
+              }
           : 0,
       };
     }),
@@ -347,10 +341,7 @@ export const createStackedBarChartOptions = ({
             return `${datasetLabel}: ${getTooltipRawValue(context.raw)}`;
           },
           footer: (items: TooltipItem<'bar'>[]) => {
-            const total = items.reduce(
-              (sum, item) => sum + getTooltipRawValue(item.raw),
-              0,
-            );
+            const total = items.reduce((sum, item) => sum + getTooltipRawValue(item.raw), 0);
 
             return `Total: ${total}`;
           },

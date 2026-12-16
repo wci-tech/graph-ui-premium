@@ -227,6 +227,33 @@ const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): Axis
     ? value
     : fallback;
 
+const mergeAxisLabels = (generated: unknown, custom: unknown, bold: boolean) => {
+  const merge = (base: unknown, override: unknown) => ({
+    ...asRecord(base),
+    ...asRecord(override),
+    axisLabel: {
+      ...asRecord(asRecord(base)['axisLabel']),
+      fontWeight: bold ? 'bold' : 'normal',
+      ...asRecord(asRecord(override)['axisLabel']),
+    },
+  });
+
+  if (Array.isArray(custom)) {
+    return custom.map((axis, index) =>
+      merge(
+        Array.isArray(generated) ? generated[index] : index === 0 ? generated : undefined,
+        axis,
+      ),
+    );
+  }
+
+  if (Array.isArray(generated)) {
+    return generated.map((axis, index) => merge(axis, index === 0 ? custom : undefined));
+  }
+
+  return merge(generated, custom);
+};
+
 export const mergeAreaChartOptions = (
   generatedOptions: EChartsOption,
   options?: AreaChartOptions,
@@ -238,9 +265,11 @@ export const mergeAreaChartOptions = (
   const {
     crosshair = false,
     showLegend,
-    boldLabels: _boldLabels,
+    boldLabels,
     isBoxVisible: _isBoxVisible,
     tooltip,
+    xAxis,
+    yAxis,
     legend,
     grid,
     ...rest
@@ -261,6 +290,17 @@ export const mergeAreaChartOptions = (
 
     ...rest,
 
+    ...(boldLabels !== undefined
+      ? {
+          xAxis: mergeAxisLabels(generatedOptions.xAxis, xAxis, boldLabels) as NonNullable<
+            EChartsOption['xAxis']
+          >,
+          yAxis: mergeAxisLabels(generatedOptions.yAxis, yAxis, boldLabels) as NonNullable<
+            EChartsOption['yAxis']
+          >,
+        }
+      : { ...(xAxis !== undefined ? { xAxis } : {}), ...(yAxis !== undefined ? { yAxis } : {}) }),
+
     grid: {
       ...asRecord(generatedOptions.grid),
 
@@ -272,8 +312,8 @@ export const mergeAreaChartOptions = (
 
       ...(showLegend !== undefined
         ? {
-          show: showLegend,
-        }
+            show: showLegend,
+          }
         : {}),
 
       ...asRecord(legend),
@@ -287,9 +327,9 @@ export const mergeAreaChartOptions = (
       trigger: crosshair
         ? 'axis'
         : resolveTooltipTrigger(
-          customTooltip.trigger,
-          resolveTooltipTrigger(generatedTooltip.trigger, 'item'),
-        ),
+            customTooltip.trigger,
+            resolveTooltipTrigger(generatedTooltip.trigger, 'item'),
+          ),
 
       axisPointer: {
         ...generatedPointer,
@@ -301,9 +341,9 @@ export const mergeAreaChartOptions = (
         type: crosshair
           ? 'cross'
           : resolveAxisPointerType(
-            customPointer.type,
-            resolveAxisPointerType(generatedPointer.type, 'line'),
-          ),
+              customPointer.type,
+              resolveAxisPointerType(generatedPointer.type, 'line'),
+            ),
 
         snap: true,
       },

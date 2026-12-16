@@ -6,10 +6,7 @@ import type { FunnelChartEffect } from '@/components/echarts/components/funnel-c
 import { createRegistry } from '@/registry';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<FunnelChartEffect, 'none'>,
-    () => Promise<FunnelChartRegistryEntry>
-  >
+  Record<Exclude<FunnelChartEffect, 'none'>, () => Promise<FunnelChartRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(
@@ -37,10 +34,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  FunnelChartRegistryKey,
-  FunnelChartRegistryEntry
->({
+export const getComponent = createRegistry<FunnelChartRegistryKey, FunnelChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

@@ -1,9 +1,7 @@
-import type {
-  BarSeriesOption,
-  EChartsOption,
-  LineSeriesOption,
-} from 'echarts';
+
+import type { BarSeriesOption, EChartsOption, LineSeriesOption } from 'echarts';
 import * as echarts from 'echarts';
+import { isFinite } from '@wci-tech/core-ui-premium';
 
 import { getEChartsAlphaColor } from '@/components/echarts/utils/EChartsPointHalo.utils';
 import type {
@@ -11,10 +9,7 @@ import type {
   EChartsSeriesDefinition,
 } from '@/components/echarts/ECharts.types';
 
-import type {
-  BarLineChartAppearance,
-  BarLineChartResolvedColors,
-} from './BarLineChart.types';
+import type { BarLineChartAppearance, BarLineChartResolvedColors } from './BarLineChart.types';
 import { BAR_LINE_CHART_CONFIG } from './base/BaseBarLineChart.constants';
 
 type BarLineSeriesOption = BarSeriesOption | LineSeriesOption;
@@ -25,51 +20,32 @@ interface BarLineDefinitionConfig {
   readonly showTrendPoints: boolean;
   readonly barWidth: number;
   readonly touchBarTop: boolean;
+  readonly boldLabels: boolean;
+  readonly boldLegends: boolean;
   readonly colors: BarLineChartResolvedColors;
 }
 
-const createBarBorderRadius = (): BorderRadius => [
-  BAR_LINE_CHART_CONFIG.barBorderRadius,
-  BAR_LINE_CHART_CONFIG.barBorderRadius,
-  0,
-  0,
-];
+const createBarBorderRadius = (radius: number): BorderRadius => [radius, radius, 0, 0];
 
-const createLineGradient = (
-  color: string,
-): echarts.graphic.LinearGradient =>
+const createLineGradient = (color: string): echarts.graphic.LinearGradient =>
   new echarts.graphic.LinearGradient(0, 0, 0, 1, [
     {
       offset: 0,
-      color: getEChartsAlphaColor(
-        color,
-        BAR_LINE_CHART_CONFIG.gradientStartOpacity,
-      ),
+      color: getEChartsAlphaColor(color, BAR_LINE_CHART_CONFIG.gradientStartOpacity),
     },
     {
       offset: 1,
-      color: getEChartsAlphaColor(
-        color,
-        BAR_LINE_CHART_CONFIG.gradientEndOpacity,
-      ),
+      color: getEChartsAlphaColor(color, BAR_LINE_CHART_CONFIG.gradientEndOpacity),
     },
   ]);
 
-const getNumericData = (
-  data: EChartsSeriesDefinition['data'],
-): number[] =>
-  Array.isArray(data)
-    ? data.map((value) => (typeof value === 'number' ? value : 0))
-    : [];
+const getNumericData = (data: EChartsSeriesDefinition['data']): number[] =>
+  Array.isArray(data) ? data.map((value) => (isFinite(value) ? value : 0)) : [];
 
-const getPrimaryBarValues = (
-  series: readonly EChartsSeriesDefinition[],
-): number[] => {
+const getPrimaryBarValues = (series: readonly EChartsSeriesDefinition[]): number[] => {
   const primaryBarSeries = series.find((item) => item.type !== 'line');
 
-  return primaryBarSeries
-    ? getNumericData(primaryBarSeries.data)
-    : [];
+  return primaryBarSeries ? getNumericData(primaryBarSeries.data) : [];
 };
 
 const resolveLineData = (
@@ -81,9 +57,7 @@ const resolveLineData = (
     return lineData;
   }
 
-  return lineData.map(
-    (lineValue, index) => barData[index] ?? lineValue,
-  );
+  return lineData.map((lineValue, index) => barData[index] ?? lineValue);
 };
 
 const getTrendPointColors = (
@@ -110,11 +84,7 @@ const getTrendPointColors = (
 
 const getSeriesNumber = (
   item: EChartsSeriesDefinition,
-  property:
-    | 'barWidth'
-    | 'borderWidth'
-    | 'pointRadius'
-    | 'yAxisIndex',
+  property: 'barWidth' | 'borderWidth' | 'borderRadius' | 'pointRadius' | 'yAxisIndex',
 ): number | undefined => {
   const value = item[property];
 
@@ -130,16 +100,15 @@ const createBarSeries = ({
   readonly color: string;
   readonly barWidth: number;
 }): BarSeriesOption => {
-  const resolvedBarWidth =
-    getSeriesNumber(item, 'barWidth') ?? barWidth;
+  const resolvedBarWidth = getSeriesNumber(item, 'barWidth') ?? barWidth;
 
-  const borderWidth =
-    getSeriesNumber(item, 'borderWidth') ?? 0;
+  const borderWidth = getSeriesNumber(item, 'borderWidth') ?? BAR_LINE_CHART_CONFIG.barBorderWidth;
 
-  const yAxisIndex =
-    getSeriesNumber(item, 'yAxisIndex');
+  const yAxisIndex = getSeriesNumber(item, 'yAxisIndex');
 
-  const borderRadius = createBarBorderRadius();
+  const borderRadius = createBarBorderRadius(
+    getSeriesNumber(item, 'borderRadius') ?? BAR_LINE_CHART_CONFIG.barBorderRadius,
+  );
 
   return {
     id: `bar-line-bar-${item.label ?? item.name ?? 'series'}`,
@@ -149,6 +118,7 @@ const createBarSeries = ({
       }
       : {}),
     type: 'bar',
+    z: 2,
     data: item.data,
     ...(yAxisIndex !== undefined
       ? {
@@ -158,10 +128,8 @@ const createBarSeries = ({
     barWidth: resolvedBarWidth,
     barMaxWidth: resolvedBarWidth,
     animation: true,
-    animationDuration:
-      BAR_LINE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      BAR_LINE_CHART_CONFIG.animationDuration,
+    animationDuration: BAR_LINE_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: BAR_LINE_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     itemStyle: {
@@ -174,7 +142,7 @@ const createBarSeries = ({
       focus: 'none',
       itemStyle: {
         color,
-        borderRadius: createBarBorderRadius(),
+        borderRadius,
       },
     },
     blur: {
@@ -203,51 +171,38 @@ const createLineSeries = ({
   readonly showTrendPoints: boolean;
   readonly colors: BarLineChartResolvedColors;
 }): LineSeriesOption => {
-  const pointRadius =
-    getSeriesNumber(item, 'pointRadius') ??
-    BAR_LINE_CHART_CONFIG.pointRadius;
+  const pointRadius = getSeriesNumber(item, 'pointRadius') ?? BAR_LINE_CHART_CONFIG.pointRadius;
 
-  const borderWidth =
-    getSeriesNumber(item, 'borderWidth') ??
-    BAR_LINE_CHART_CONFIG.lineWidth;
+  const borderWidth = getSeriesNumber(item, 'borderWidth') ?? BAR_LINE_CHART_CONFIG.lineWidth;
 
-  const yAxisIndex =
-    getSeriesNumber(item, 'yAxisIndex');
+  const yAxisIndex = getSeriesNumber(item, 'yAxisIndex');
 
   const shouldFill = item['fill'] === true;
 
-  const pointColors = showTrendPoints
-    ? getTrendPointColors(data, colors)
-    : data.map(() => color);
+  const pointColors = showTrendPoints ? getTrendPointColors(data, colors) : data.map(() => color);
 
-  const resolvedData: LineSeriesOption['data'] = data.map(
-    (value, index) => {
-      const pointColor = pointColors[index] ?? color;
+  const resolvedData: LineSeriesOption['data'] = data.map((value, index) => {
+    const pointColor = pointColors[index] ?? color;
 
-      return {
-        value,
-        symbol: 'circle',
-        symbolSize: pointRadius,
+    return {
+      value,
+      symbol: 'circle',
+      symbolSize: pointRadius * 2,
+      itemStyle: {
+        color: pointColor,
+        borderColor: pointColor,
+        borderWidth: 0,
+      },
+      emphasis: {
         itemStyle: {
           color: pointColor,
-          borderColor: pointColor,
-          borderWidth: 0,
+          borderColor: getEChartsAlphaColor(pointColor, BAR_LINE_CHART_CONFIG.haloOpacity),
+          borderWidth: showTrendPoints ? BAR_LINE_CHART_CONFIG.haloRadius : 0,
+          borderType: 'solid',
         },
-        emphasis: {
-          itemStyle: {
-            color: pointColor,
-            borderColor: getEChartsAlphaColor(
-              pointColor,
-              BAR_LINE_CHART_CONFIG.haloOpacity,
-            ),
-            borderWidth:
-              BAR_LINE_CHART_CONFIG.haloRadius,
-            borderType: 'solid',
-          },
-        },
-      };
-    },
-  );
+      },
+    };
+  });
 
   return {
     id: `bar-line-line-${item.label ?? item.name ?? 'series'}`,
@@ -257,6 +212,7 @@ const createLineSeries = ({
       }
       : {}),
     type: 'line',
+    z: 3,
     data: resolvedData,
     ...(yAxisIndex !== undefined
       ? {
@@ -267,12 +223,10 @@ const createLineSeries = ({
     showSymbol: true,
     showAllSymbol: true,
     symbol: 'circle',
-    symbolSize: pointRadius,
+    symbolSize: pointRadius * 2,
     animation: true,
-    animationDuration:
-      BAR_LINE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      BAR_LINE_CHART_CONFIG.animationDuration,
+    animationDuration: BAR_LINE_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: BAR_LINE_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     lineStyle: {
@@ -289,12 +243,8 @@ const createLineSeries = ({
       scale: BAR_LINE_CHART_CONFIG.pointHoverScale,
       itemStyle: {
         color,
-        borderColor: getEChartsAlphaColor(
-          color,
-          BAR_LINE_CHART_CONFIG.haloOpacity,
-        ),
-        borderWidth:
-          BAR_LINE_CHART_CONFIG.haloRadius,
+        borderColor: getEChartsAlphaColor(color, BAR_LINE_CHART_CONFIG.haloOpacity),
+        borderWidth: showTrendPoints ? BAR_LINE_CHART_CONFIG.haloRadius : 0,
         borderType: 'solid',
       },
     },
@@ -326,9 +276,7 @@ const createLineSeries = ({
 const getDefinitionConfig = (
   definition: EChartsDefinition,
 ): BarLineDefinitionConfig | undefined => {
-  const colors = definition['barLineChartColors'] as
-    | BarLineChartResolvedColors
-    | undefined;
+  const colors = definition['barLineChartColors'] as BarLineChartResolvedColors | undefined;
 
   if (!colors || colors.series.length === 0) {
     return undefined;
@@ -336,24 +284,19 @@ const getDefinitionConfig = (
 
   return {
     colors,
-    appearance:
-      definition['appearance'] === 'basic'
-        ? 'basic'
-        : 'smooth',
-    showTrendPoints:
-      definition['showTrendPoints'] !== false,
+    appearance: definition['appearance'] === 'basic' ? 'basic' : 'smooth',
+    showTrendPoints: definition['showTrendPoints'] !== false,
     barWidth:
       typeof definition['barWidth'] === 'number'
         ? definition['barWidth']
         : BAR_LINE_CHART_CONFIG.barWidth,
-    touchBarTop:
-      definition['touchBarTop'] !== false,
+    touchBarTop: definition['touchBarTop'] !== false,
+    boldLabels: definition['boldLabels'] === true,
+    boldLegends: definition['boldLegends'] === true,
   };
 };
 
-export const getBarLineConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
+export const getBarLineConfig = (definition: EChartsDefinition): EChartsOption => {
   const config = getDefinitionConfig(definition);
 
   if (!config) {
@@ -361,67 +304,55 @@ export const getBarLineConfig = (
   }
 
   const series = definition.series ?? [];
-  const primaryBarValues =
-    getPrimaryBarValues(series);
+  const primaryBarValues = getPrimaryBarValues(series);
 
-  const resolvedSeries = series.map<BarLineSeriesOption>(
-    (item, index) => {
-      const color =
-        typeof item.color === 'string'
-          ? item.color
-          : config.colors.series[
-          index % config.colors.series.length
-          ];
+  const resolvedSeries = series.map<BarLineSeriesOption>((item, index) => {
+    const color =
+      typeof item.color === 'string'
+        ? item.color
+        : config.colors.series[index % config.colors.series.length];
 
-      if (!color) {
-        throw new Error(
-          '[BarLineChart] Unable to resolve series color.',
-        );
-      }
+    if (!color) {
+      throw new Error('[BarLineChart] Unable to resolve series color.');
+    }
 
-      if (item.type === 'line') {
-        const lineData = resolveLineData(
-          getNumericData(item.data),
-          primaryBarValues,
-          config.touchBarTop,
-        );
+    if (item.type === 'line') {
+      const lineData = resolveLineData(
+        getNumericData(item.data),
+        primaryBarValues,
+        config.touchBarTop,
+      );
 
-        return createLineSeries({
-          item,
-          color,
-          data: lineData,
-          appearance: config.appearance,
-          showTrendPoints:
-            config.showTrendPoints,
-          colors: config.colors,
-        });
-      }
-
-      return createBarSeries({
+      return createLineSeries({
         item,
         color,
-        barWidth: config.barWidth,
+        data: lineData,
+        appearance: config.appearance,
+        showTrendPoints: config.showTrendPoints,
+        colors: config.colors,
       });
-    },
-  );
+    }
+
+    return createBarSeries({
+      item,
+      color,
+      barWidth: config.barWidth,
+    });
+  });
 
   return {
     animation: true,
     animationThreshold: 10000,
-    animationDuration:
-      BAR_LINE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      BAR_LINE_CHART_CONFIG.animationDuration,
+    animationDuration: BAR_LINE_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: BAR_LINE_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     tooltip: {
       show: true,
       trigger: 'axis',
       confine: true,
-      backgroundColor:
-        config.colors.tooltipBackground,
-      borderColor:
-        config.colors.tooltipBorder,
+      backgroundColor: config.colors.tooltipBackground,
+      borderColor: config.colors.tooltipBorder,
       textStyle: {
         color: config.colors.tooltipText,
       },
@@ -440,15 +371,13 @@ export const getBarLineConfig = (
       show: true,
       top: BAR_LINE_CHART_CONFIG.legend.top,
       left: 'center',
-      itemWidth:
-        BAR_LINE_CHART_CONFIG.legend.itemWidth,
-      itemHeight:
-        BAR_LINE_CHART_CONFIG.legend.itemHeight,
-      itemGap:
-        BAR_LINE_CHART_CONFIG.legend.itemGap,
+      itemWidth: BAR_LINE_CHART_CONFIG.legend.itemWidth,
+      itemHeight: BAR_LINE_CHART_CONFIG.legend.itemHeight,
+      itemGap: BAR_LINE_CHART_CONFIG.legend.itemGap,
       icon: 'circle',
       textStyle: {
         color: config.colors.axisText,
+        fontWeight: config.boldLegends ? 'bold' : 'normal',
       },
     },
     grid: {
@@ -465,6 +394,7 @@ export const getBarLineConfig = (
       axisLabel: {
         show: true,
         color: config.colors.axisText,
+        fontWeight: config.boldLabels ? 'bold' : 'normal',
         margin: 12,
         interval: 0,
         hideOverlap: false,
@@ -487,9 +417,11 @@ export const getBarLineConfig = (
     },
     yAxis: {
       type: 'value',
+      scale: false,
       axisLabel: {
         show: true,
         color: config.colors.axisText,
+        fontWeight: config.boldLabels ? 'bold' : 'normal',
       },
       axisLine: {
         show: true,

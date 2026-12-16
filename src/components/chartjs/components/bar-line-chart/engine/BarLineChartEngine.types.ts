@@ -9,20 +9,12 @@ import type {
   BarLineChartProps,
 } from '../BarLineChart.types';
 
-export type BarLineChartRegistryKey =
-  Exclude<
-    BarLineChartEffect,
-    'none'
-  >;
+export type BarLineChartRegistryKey = Exclude<BarLineChartEffect, 'none'>;
 
 export type BarLineChartResolvedConfig = {
-  readonly customStyles?:
-  BarLineChartCustomStyles;
+  readonly customStyles?: BarLineChartCustomStyles;
 
-  readonly options?:
-  Partial<BarLineChartOptions>;
+  readonly options?: Partial<BarLineChartOptions>;
 };
 
-export type BarLineChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<BarLineChartProps>;
+export type BarLineChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<BarLineChartProps>;

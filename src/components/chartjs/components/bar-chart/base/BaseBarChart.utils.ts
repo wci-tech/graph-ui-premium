@@ -116,11 +116,7 @@ export const resolveBarChartColors = (
       colors?.tooltipBackground,
       CHART_TOKEN_VARIABLES.tooltipBackground,
     ),
-    tooltipText: resolveTokenColor(
-      styles,
-      colors?.tooltipText,
-      CHART_TOKEN_VARIABLES.tooltipText,
-    ),
+    tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
       colors?.tooltipBorder,
@@ -166,17 +162,17 @@ const getSeriesColor = (
 const getBarBorderRadius = (radius: number, horizontal: boolean) =>
   horizontal
     ? {
-      topLeft: 0,
-      topRight: radius,
-      bottomLeft: 0,
-      bottomRight: radius,
-    }
+        topLeft: 0,
+        topRight: radius,
+        bottomLeft: 0,
+        bottomRight: radius,
+      }
     : {
-      topLeft: radius,
-      topRight: radius,
-      bottomLeft: 0,
-      bottomRight: 0,
-    };
+        topLeft: radius,
+        topRight: radius,
+        bottomLeft: 0,
+        bottomRight: 0,
+      };
 
 /**
  * Creates the final Chart.js BarChart dataset configuration.
@@ -283,6 +279,7 @@ export const createBarChartOptions = ({
     scales: {
       ...scalesConfig,
       x: {
+        ...(options?.horizontal ? { beginAtZero: true } : {}),
         ...xScaleConfig,
         grid: {
           color: colors.grid,
@@ -303,8 +300,8 @@ export const createBarChartOptions = ({
         },
       },
       y: {
+        ...(!options?.horizontal ? { beginAtZero: true } : {}),
         ...yScaleConfig,
-        beginAtZero: true,
         grid: {
           color: colors.grid,
           drawBorder: false,

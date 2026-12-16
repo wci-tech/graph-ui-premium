@@ -31,10 +31,7 @@ const getRecordConfig = (
   return isRecord(value) ? value : {};
 };
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -44,10 +41,7 @@ const resolveCssVariable = (
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -65,14 +59,10 @@ const resolveColor = (
 
   if (fallback) return resolveColor(styles, fallback);
 
-  throw new Error(
-    `[ScatterLineChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[ScatterLineChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -98,43 +88,22 @@ export const resolveScatterLineChartColors = (
     series,
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.tooltipBackground,
-        ),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -186,9 +155,7 @@ export const createScatterLineChartData = ({
   return {
     datasets: data.map<ChartJSDataset>((dataset, index) => {
       const lineColor = getSeriesColor(dataset, index, colors, styles);
-      const pointColor = dataset.pointColor
-        ? resolveColor(styles, dataset.pointColor)
-        : lineColor;
+      const pointColor = dataset.pointColor ? resolveColor(styles, dataset.pointColor) : lineColor;
 
       return {
         label: dataset.label,
@@ -203,17 +170,12 @@ export const createScatterLineChartData = ({
         pointHoverBorderColor: pointColor,
         borderColor: lineColor,
         borderWidth:
-          dataset.borderWidth ??
-          options?.borderWidth ??
-          SCATTER_LINE_CHART_CONFIG.borderWidth,
+          dataset.borderWidth ?? options?.borderWidth ?? SCATTER_LINE_CHART_CONFIG.borderWidth,
         tension: dataset.tension ?? appearanceTension,
-        cubicInterpolationMode:
-          appearance === 'smooth' ? 'monotone' : 'default',
+        cubicInterpolationMode: appearance === 'smooth' ? 'monotone' : 'default',
         stepped: false,
         pointRadius:
-          dataset.pointRadius ??
-          options?.pointRadius ??
-          SCATTER_LINE_CHART_CONFIG.pointRadius,
+          dataset.pointRadius ?? options?.pointRadius ?? SCATTER_LINE_CHART_CONFIG.pointRadius,
         pointHoverRadius:
           dataset.pointHoverRadius ??
           options?.pointHoverRadius ??
@@ -266,10 +228,7 @@ export const createScatterLineChartOptions = ({
 
   const crosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
 
-  const candlestickCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'candlestickCrosshair',
-  );
+  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
 
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
 

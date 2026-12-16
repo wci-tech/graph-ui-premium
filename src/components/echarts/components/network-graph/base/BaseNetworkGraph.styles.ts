@@ -4,10 +4,7 @@ import { css } from '@emotion/react';
 import type { ITheme } from '@wci-tech/core-ui-premium';
 import { useTheme } from '@wci-tech/core-ui-premium';
 
-import type {
-  NetworkGraphCrosshair,
-  NetworkGraphOptions,
-} from '../NetworkGraph.types';
+import type { NetworkGraphCrosshair, NetworkGraphOptions } from '../NetworkGraph.types';
 
 import { NETWORK_GRAPH_CONFIG } from './BaseNetworkGraph.constants';
 

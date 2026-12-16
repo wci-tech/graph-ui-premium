@@ -16,10 +16,7 @@ const getHeight = (height?: number | string): string => {
   return height ?? `${HEATMAP_CHART_CONFIG.defaultHeight}px`;
 };
 
-const getWrapperStyles = (
-  theme: ITheme,
-  options?: HeatmapChartOptions,
-) => css`
+const getWrapperStyles = (theme: ITheme, options?: HeatmapChartOptions) => css`
   position: relative;
   width: 100%;
   height: ${getHeight(options?.height)};

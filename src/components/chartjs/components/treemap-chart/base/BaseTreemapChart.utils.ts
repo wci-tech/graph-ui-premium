@@ -147,11 +147,15 @@ export const resolveTreemapChartColors = (
 const getAlphaColor = (color: string, alpha: number): string => {
   const normalizedColor = color.trim();
   if (/^#[0-9a-fA-F]{6}$/.test(normalizedColor)) {
-    const alphaHex = Math.round(alpha * 255).toString(16).padStart(2, '0');
+    const alphaHex = Math.round(alpha * 255)
+      .toString(16)
+      .padStart(2, '0');
     return `${normalizedColor}${alphaHex}`;
   }
   if (/^#[0-9a-fA-F]{8}$/.test(normalizedColor)) {
-    const alphaHex = Math.round(alpha * 255).toString(16).padStart(2, '0');
+    const alphaHex = Math.round(alpha * 255)
+      .toString(16)
+      .padStart(2, '0');
     return `${normalizedColor.slice(0, 7)}${alphaHex}`;
   }
   if (normalizedColor.startsWith('rgb(')) {
@@ -182,9 +186,7 @@ const getSourceRecord = (rawValue: unknown): Record<string, unknown> | undefined
   return undefined;
 };
 
-const toTreemapSourceItem = (
-  source: Record<string, unknown>,
-): TreemapSourceItem | undefined => {
+const toTreemapSourceItem = (source: Record<string, unknown>): TreemapSourceItem | undefined => {
   const label = source['label'];
   const value = source['value'];
   const group = source['group'];

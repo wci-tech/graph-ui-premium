@@ -44,14 +44,12 @@ export const BarLineChartEngine = (props: BarLineChartProps) => {
 
   const mergedOptions = useMemo<BarLineChartOptions>(
     () => ({
+      ...effectConfig?.options,
       ...options,
 
-      ...effectConfig?.options,
-
       animation: {
-        ...options?.animation,
-
         ...effectConfig?.options?.animation,
+        ...options?.animation,
       },
     }),
     [options, effectConfig?.options],

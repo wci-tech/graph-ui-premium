@@ -1,7 +1,4 @@
-import type {
-  BarSeriesOption,
-  EChartsOption,
-} from 'echarts';
+import type { BarSeriesOption, EChartsOption } from 'echarts';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
 
@@ -27,18 +24,12 @@ const getSeriesColor = (
   index: number,
   colors: BarChartColors,
 ): string =>
-  typeof item.color === 'string'
-    ? item.color
-    : colors.series[index % colors.series.length]!;
+  typeof item.color === 'string' ? item.color : colors.series[index % colors.series.length]!;
 
-const getSeriesStack = (
-  item: EChartsSeriesDefinition,
-): string | undefined => {
+const getSeriesStack = (item: EChartsSeriesDefinition): string | undefined => {
   const stack = item['stack'];
 
-  return typeof stack === 'string'
-    ? stack
-    : undefined;
+  return typeof stack === 'string' ? stack : undefined;
 };
 
 const getSeriesNumber = (
@@ -47,9 +38,7 @@ const getSeriesNumber = (
 ): number | undefined => {
   const value = item[property];
 
-  return typeof value === 'number'
-    ? value
-    : undefined;
+  return typeof value === 'number' ? value : undefined;
 };
 
 const createSeries = ({
@@ -65,21 +54,13 @@ const createSeries = ({
   readonly barWidth: number;
   readonly colors: BarChartColors;
 }): BarSeriesOption => {
-  const color = getSeriesColor(
-    item,
-    index,
-    colors,
-  );
+  const color = getSeriesColor(item, index, colors);
 
   const stack = getSeriesStack(item);
 
-  const resolvedBarWidth =
-    getSeriesNumber(item, 'barWidth') ??
-    barWidth;
+  const resolvedBarWidth = getSeriesNumber(item, 'barWidth') ?? barWidth;
 
-  const borderRadius =
-    getSeriesNumber(item, 'borderRadius') ??
-    BAR_CHART_CONFIG.borderRadius;
+  const borderRadius = getSeriesNumber(item, 'borderRadius') ?? BAR_CHART_CONFIG.borderRadius;
 
   const resolvedBorderRadius = horizontal
     ? [0, borderRadius, borderRadius, 0]
@@ -102,11 +83,9 @@ const createSeries = ({
 
     animation: true,
 
-    animationDuration:
-      BAR_CHART_CONFIG.animationDuration,
+    animationDuration: BAR_CHART_CONFIG.animationDuration,
 
-    animationDurationUpdate:
-      BAR_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: BAR_CHART_CONFIG.animationDuration,
 
     animationEasing: 'cubicOut',
 
@@ -142,44 +121,32 @@ const createSeries = ({
   }) as BarSeriesOption;
 };
 
-export const getBarConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const colors =
-    definition['barChartColors'] as
-    | BarChartColors
-    | undefined;
+export const getBarConfig = (definition: EChartsDefinition): EChartsOption => {
+  const colors = definition['barChartColors'] as BarChartColors | undefined;
 
   if (!colors || colors.series.length === 0) {
     return {};
   }
 
-  const horizontal =
-    definition['horizontal'] === true;
+  const horizontal = definition['horizontal'] === true;
 
-  const definitionBarWidth =
-    definition['barWidth'];
+  const definitionBarWidth = definition['barWidth'];
 
   const barWidth =
-    typeof definitionBarWidth === 'number'
-      ? definitionBarWidth
-      : BAR_CHART_CONFIG.barWidth;
+    typeof definitionBarWidth === 'number' ? definitionBarWidth : BAR_CHART_CONFIG.barWidth;
 
-  const labels =
-    definition.labels ?? [];
+  const labels = definition.labels ?? [];
 
-  const series =
-    definition.series ?? [];
+  const series = definition.series ?? [];
 
-  const chartSeries = series.map(
-    (item, index) =>
-      createSeries({
-        item,
-        index,
-        horizontal,
-        barWidth,
-        colors,
-      }),
+  const chartSeries = series.map((item, index) =>
+    createSeries({
+      item,
+      index,
+      horizontal,
+      barWidth,
+      colors,
+    }),
   );
 
   const categoryAxis = {
@@ -192,6 +159,7 @@ export const getBarConfig = (
     axisLabel: {
       show: true,
       color: colors.axisText,
+      fontWeight: definition['boldLabels'] === true ? ('bold' as const) : ('normal' as const),
       margin: 12,
       interval: 0,
       hideOverlap: false,
@@ -221,6 +189,7 @@ export const getBarConfig = (
     axisLabel: {
       show: true,
       color: colors.axisText,
+      fontWeight: definition['boldLabels'] === true ? ('bold' as const) : ('normal' as const),
       margin: 10,
     },
 
@@ -255,11 +224,9 @@ export const getBarConfig = (
 
     animationThreshold: 10000,
 
-    animationDuration:
-      BAR_CHART_CONFIG.animationDuration,
+    animationDuration: BAR_CHART_CONFIG.animationDuration,
 
-    animationDurationUpdate:
-      BAR_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: BAR_CHART_CONFIG.animationDuration,
 
     animationEasing: 'cubicOut',
 
@@ -268,11 +235,9 @@ export const getBarConfig = (
     tooltip: {
       trigger: 'item',
 
-      backgroundColor:
-        colors.tooltipBackground,
+      backgroundColor: colors.tooltipBackground,
 
-      borderColor:
-        colors.tooltipBorder,
+      borderColor: colors.tooltipBorder,
 
       textStyle: {
         color: colors.tooltipText,
@@ -290,50 +255,39 @@ export const getBarConfig = (
     },
 
     legend: {
-      show: chartSeries.length > 1,
+      show: true,
 
-      top:
-        BAR_CHART_CONFIG.legend.top,
+      top: BAR_CHART_CONFIG.legend.top,
 
       left: 'center',
 
-      itemWidth:
-        BAR_CHART_CONFIG.legend.itemWidth,
+      itemWidth: BAR_CHART_CONFIG.legend.itemWidth,
 
-      itemHeight:
-        BAR_CHART_CONFIG.legend.itemHeight,
+      itemHeight: BAR_CHART_CONFIG.legend.itemHeight,
 
-      itemGap:
-        BAR_CHART_CONFIG.legend.itemGap,
+      itemGap: BAR_CHART_CONFIG.legend.itemGap,
 
       textStyle: {
         color: colors.axisText,
+        fontWeight: definition['boldLegends'] === true ? 'bold' : 'normal',
       },
     },
 
     grid: {
-      left:
-        BAR_CHART_CONFIG.grid.left,
+      left: BAR_CHART_CONFIG.grid.left,
 
-      right:
-        BAR_CHART_CONFIG.grid.right,
+      right: BAR_CHART_CONFIG.grid.right,
 
-      top:
-        BAR_CHART_CONFIG.grid.top,
+      top: BAR_CHART_CONFIG.grid.top,
 
-      bottom:
-        BAR_CHART_CONFIG.grid.bottom,
+      bottom: BAR_CHART_CONFIG.grid.bottom,
 
       containLabel: true,
     },
 
-    xAxis: horizontal
-      ? valueAxis
-      : categoryAxis,
+    xAxis: horizontal ? valueAxis : categoryAxis,
 
-    yAxis: horizontal
-      ? categoryAxis
-      : valueAxis,
+    yAxis: horizontal ? categoryAxis : valueAxis,
 
     series: chartSeries,
   };

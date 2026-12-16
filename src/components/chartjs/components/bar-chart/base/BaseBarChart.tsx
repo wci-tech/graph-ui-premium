@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -39,7 +40,7 @@ export const BaseBarChart = ({
     }),
   );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -52,7 +53,10 @@ export const BaseBarChart = ({
     plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererCustomStyles,
+      chart: css([customStyles?.chart, rendererCustomStyles?.chart]),
+    },
   });
 
   return (

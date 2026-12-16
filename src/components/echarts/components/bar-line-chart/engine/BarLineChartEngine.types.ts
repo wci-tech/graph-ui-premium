@@ -10,14 +10,11 @@ import type {
   BarLineChartProps,
 } from '../BarLineChart.types';
 
-export type BarLineChartRegistryKey =
-  Exclude<BarLineChartEffect, 'none'>;
+export type BarLineChartRegistryKey = Exclude<BarLineChartEffect, 'none'>;
 
 export type BarLineChartResolvedConfig = {
   readonly customStyles?: BarLineChartCustomStyles;
   readonly options?: EChartsOption;
 };
 
-export type BarLineChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<BarLineChartProps>;
+export type BarLineChartRegistryEntry = EChartsEffectStyleModule | ComponentType<BarLineChartProps>;

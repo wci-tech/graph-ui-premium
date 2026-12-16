@@ -15,10 +15,7 @@ import type {
   LineChartResolvedColors,
 } from '../LineChart.types';
 
-import {
-  LINE_CHART_APPEARANCE_CONFIG,
-  LINE_CHART_CONFIG,
-} from './BaseLineChart.constants';
+import { LINE_CHART_APPEARANCE_CONFIG, LINE_CHART_CONFIG } from './BaseLineChart.constants';
 
 interface LineCrosshairOptions {
   readonly enabled?: boolean;
@@ -43,10 +40,7 @@ const getRecordConfig = (
   return isRecord(value) ? value : {};
 };
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -56,10 +50,7 @@ const resolveCssVariable = (
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -84,9 +75,7 @@ const resolveColor = (
   throw new Error(`[LineChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -99,46 +88,27 @@ export const resolveLineChartColors = (
   const defaultSeries = resolveDefaultSeriesColors(styles);
 
   return {
-    series:
-      colors?.series?.length
-        ? colors.series.map((color) => resolveColor(styles, color))
-        : defaultSeries,
+    series: colors?.series?.length
+      ? colors.series.map((color) => resolveColor(styles, color))
+      : defaultSeries,
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -148,10 +118,7 @@ const resolveDatasetColor = (
   fallback: string,
 ): string => (color ? resolveColor(styles, color) : fallback);
 
-const getSeriesColor = (
-  colors: LineChartResolvedColors,
-  index: number,
-): string => {
+const getSeriesColor = (colors: LineChartResolvedColors, index: number): string => {
   const color = colors.series[index % colors.series.length];
 
   if (!color) {
@@ -164,13 +131,8 @@ const getSeriesColor = (
 const lineCrosshairPlugin: Plugin<'line'> = {
   id: 'lineCrosshair',
   afterDatasetsDraw: (chart) => {
-    const plugins = isRecord(chart.options.plugins)
-      ? chart.options.plugins
-      : undefined;
-    const config = getRecordConfig(
-      plugins,
-      'lineCrosshair',
-    ) as LineCrosshairOptions;
+    const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
+    const config = getRecordConfig(plugins, 'lineCrosshair') as LineCrosshairOptions;
 
     if (config.enabled !== true) return;
 
@@ -185,9 +147,7 @@ const lineCrosshairPlugin: Plugin<'line'> = {
     ctx.save();
     ctx.strokeStyle = config.color ?? '#000000';
     ctx.lineWidth = config.width ?? LINE_CHART_CONFIG.crosshairWidth;
-    ctx.setLineDash([
-      ...(config.dash ?? LINE_CHART_CONFIG.crosshairDash),
-    ]);
+    ctx.setLineDash([...(config.dash ?? LINE_CHART_CONFIG.crosshairDash)]);
 
     if (config.showHorizontal !== false) {
       ctx.beginPath();
@@ -228,18 +188,9 @@ export const createLineChartData = ({
     labels: Array.from(labels),
     datasets: data.map<ChartJSDataset>((dataset, index) => {
       const fallbackColor = getSeriesColor(colors, index);
-      const lineColor = resolveDatasetColor(
-        styles,
-        dataset.color,
-        fallbackColor,
-      );
-      const pointColor = resolveDatasetColor(
-        styles,
-        dataset.pointColor,
-        lineColor,
-      );
-      const resolvedAppearance =
-        LINE_CHART_APPEARANCE_CONFIG[dataset.appearance ?? appearance];
+      const lineColor = resolveDatasetColor(styles, dataset.color, fallbackColor);
+      const pointColor = resolveDatasetColor(styles, dataset.pointColor, lineColor);
+      const resolvedAppearance = LINE_CHART_APPEARANCE_CONFIG[dataset.appearance ?? appearance];
 
       return {
         label: dataset.label,
@@ -249,21 +200,16 @@ export const createLineChartData = ({
         tension: dataset.tension ?? resolvedAppearance.tension,
         borderColor: lineColor,
         backgroundColor: lineColor,
-        borderWidth:
-          dataset.borderWidth ?? LINE_CHART_CONFIG.borderWidth,
+        borderWidth: dataset.borderWidth ?? LINE_CHART_CONFIG.borderWidth,
         fill: false,
-        pointRadius:
-          dataset.pointRadius ?? LINE_CHART_CONFIG.pointRadius,
-        pointHoverRadius:
-          dataset.pointHoverRadius ??
-          LINE_CHART_CONFIG.pointHoverRadius,
+        pointRadius: dataset.pointRadius ?? LINE_CHART_CONFIG.pointRadius,
+        pointHoverRadius: dataset.pointHoverRadius ?? LINE_CHART_CONFIG.pointHoverRadius,
         pointBackgroundColor: pointColor,
         pointHoverBackgroundColor: pointColor,
         pointBorderColor: pointColor,
         pointHoverBorderColor: pointColor,
         pointBorderWidth: LINE_CHART_CONFIG.pointBorderWidth,
-        pointHoverBorderWidth:
-          LINE_CHART_CONFIG.pointHoverBorderWidth,
+        pointHoverBorderWidth: LINE_CHART_CONFIG.pointHoverBorderWidth,
       };
     }),
   };
@@ -290,30 +236,12 @@ export const createLineChartOptions = ({
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
   const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
-  const tooltipCallbacksConfig = getRecordConfig(
-    tooltipConfig,
-    'callbacks',
-  );
-  const datalabelsConfig = getRecordConfig(
-    pluginOptions,
-    'datalabels',
-  );
-  const genericCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'crosshair',
-  );
-  const candlestickCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'candlestickCrosshair',
-  );
-  const lineCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'lineCrosshair',
-  );
-  const interactionConfig = getRecordConfig(
-    optionRecord,
-    'interaction',
-  );
+  const tooltipCallbacksConfig = getRecordConfig(tooltipConfig, 'callbacks');
+  const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
+  const genericCrosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
+  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
+  const lineCrosshairConfig = getRecordConfig(pluginOptions, 'lineCrosshair');
+  const interactionConfig = getRecordConfig(optionRecord, 'interaction');
   const crosshairEnabled = options?.crosshair === true;
 
   const {

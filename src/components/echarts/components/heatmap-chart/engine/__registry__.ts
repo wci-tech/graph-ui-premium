@@ -11,11 +11,17 @@ const effectLoaders: Partial<
   Record<Exclude<HeatmapChartEffect, 'none'>, () => Promise<HeatmapChartRegistryEntry>>
 > = {
   bounce: () =>
-    import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then((module) => module.default),
+    import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(
+      (module) => module.default,
+    ),
   wobble: () =>
-    import('@/components/echarts/common-effects/WobbleEChartsEffect.styles').then((module) => module.default),
+    import('@/components/echarts/common-effects/WobbleEChartsEffect.styles').then(
+      (module) => module.default,
+    ),
   elastic: () =>
-    import('@/components/echarts/common-effects/ElasticEChartsEffect.styles').then((module) => module.default),
+    import('@/components/echarts/common-effects/ElasticEChartsEffect.styles').then(
+      (module) => module.default,
+    ),
   'progressive-trace': () =>
     import('@/components/echarts/common-effects/ProgressiveTraceEChartsEffect.styles').then(
       (module) => module.default,
@@ -30,10 +36,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  HeatmapChartRegistryKey,
-  HeatmapChartRegistryEntry
->({
+export const getComponent = createRegistry<HeatmapChartRegistryKey, HeatmapChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

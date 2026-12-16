@@ -36,10 +36,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  ScatterChartRegistryKey,
-  ScatterChartRegistryEntry
->({
+export const getComponent = createRegistry<ScatterChartRegistryKey, ScatterChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

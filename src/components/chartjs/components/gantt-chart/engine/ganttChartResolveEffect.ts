@@ -12,11 +12,7 @@ export const resolveGanttChartEffect = (
     return undefined;
   }
 
-  const module = getComponent(
-    effect,
-  ) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule;
 
-  return module.resolve() as
-    | GanttChartResolvedConfig
-    | undefined;
+  return module.resolve() as GanttChartResolvedConfig | undefined;
 };

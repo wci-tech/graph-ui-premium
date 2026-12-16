@@ -8,10 +8,7 @@ import type {
 } from './ScatterLineChartEngine.types';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<ScatterLineChartEffect, 'none'>,
-    () => Promise<ScatterLineChartRegistryEntry>
-  >
+  Record<Exclude<ScatterLineChartEffect, 'none'>, () => Promise<ScatterLineChartRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/chartjs/common-effects/BounceChartJSEffect.styles').then(

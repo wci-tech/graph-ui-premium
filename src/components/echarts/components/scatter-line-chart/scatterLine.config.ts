@@ -9,13 +9,9 @@ import type {
   ScatterLineChartResolvedSeries,
 } from './base/BaseScatterLineChart.utils';
 
-type ScatterLineTooltipValue =
-  | readonly [number, number]
-  | readonly [string, string];
+type ScatterLineTooltipValue = readonly [number, number] | readonly [string, string];
 
-const isScatterLineTooltipValue = (
-  value: unknown,
-): value is ScatterLineTooltipValue =>
+const isScatterLineTooltipValue = (value: unknown): value is ScatterLineTooltipValue =>
   Array.isArray(value) && value.length >= 2;
 
 const getPointRadius = (item: ScatterLineChartResolvedSeries): number =>
@@ -28,9 +24,7 @@ const getLineWidth = (item: ScatterLineChartResolvedSeries): number =>
     ? item.borderWidth
     : SCATTER_LINE_CHART_CONFIG.lineWidth;
 
-const getSmoothness = (
-  definition: ScatterLineChartDefinition,
-): boolean | number =>
+const getSmoothness = (definition: ScatterLineChartDefinition): boolean | number =>
   definition.appearance === 'basic'
     ? SCATTER_LINE_CHART_CONFIG.basicSmoothness
     : SCATTER_LINE_CHART_CONFIG.smoothSmoothness;
@@ -82,10 +76,7 @@ const createScatterLineSeries = ({
       scale: SCATTER_LINE_CHART_CONFIG.pointHoverScale,
       itemStyle: {
         color: item.pointColor,
-        borderColor: getEChartsAlphaColor(
-          item.pointColor,
-          SCATTER_LINE_CHART_CONFIG.haloOpacity,
-        ),
+        borderColor: getEChartsAlphaColor(item.pointColor, SCATTER_LINE_CHART_CONFIG.haloOpacity),
         borderWidth: SCATTER_LINE_CHART_CONFIG.haloRadius,
         borderType: 'solid',
         shadowBlur: 0,
@@ -119,17 +110,14 @@ const formatTooltip = (params: TopLevelFormatterParams): string => {
   return items
     .map((item) => {
       const value = isScatterLineTooltipValue(item.value) ? item.value : [];
-      const seriesName =
-        typeof item.seriesName === 'string' ? item.seriesName : 'Data';
+      const seriesName = typeof item.seriesName === 'string' ? item.seriesName : 'Data';
 
       return `${seriesName}: <b>[${value[0] ?? '-'}, ${value[1] ?? '-'}]</b>`;
     })
     .join('<br/>');
 };
 
-export const getScatterLineConfig = (
-  definition: ScatterLineChartDefinition,
-): EChartsOption => {
+export const getScatterLineConfig = (definition: ScatterLineChartDefinition): EChartsOption => {
   const { series, appearance, scatterLineChartColors: colors } = definition;
 
   return {

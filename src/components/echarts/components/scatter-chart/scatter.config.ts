@@ -13,19 +13,13 @@ type ScatterTooltipValue = readonly [number, number] | readonly [string, string]
 
 const isFormatterParam = (
   params: TopLevelFormatterParams,
-): params is Exclude<TopLevelFormatterParams, TopLevelFormatterParams[]> =>
-  !Array.isArray(params);
+): params is Exclude<TopLevelFormatterParams, TopLevelFormatterParams[]> => !Array.isArray(params);
 
 const isScatterTooltipValue = (value: unknown): value is ScatterTooltipValue =>
   Array.isArray(value) && value.length >= 2;
 
-const getPointRadius = (
-  item: ScatterChartResolvedSeries,
-  defaultPointRadius: number,
-): number =>
-  item.pointRadius !== undefined && item.pointRadius > 0
-    ? item.pointRadius
-    : defaultPointRadius;
+const getPointRadius = (item: ScatterChartResolvedSeries, defaultPointRadius: number): number =>
+  item.pointRadius !== undefined && item.pointRadius > 0 ? item.pointRadius : defaultPointRadius;
 
 /**
  * Creates an ECharts Scatter series from a normalized Scatter Chart series.
@@ -66,10 +60,7 @@ const createScatterSeries = (
       itemStyle: {
         color: item.color,
         opacity: 1,
-        borderColor: getEChartsAlphaColor(
-          item.color,
-          SCATTER_CHART_CONFIG.haloOpacity,
-        ),
+        borderColor: getEChartsAlphaColor(item.color, SCATTER_CHART_CONFIG.haloOpacity),
         borderWidth: SCATTER_CHART_CONFIG.haloRadius,
         borderType: 'solid',
       },
@@ -95,8 +86,7 @@ const formatTooltip = (params: TopLevelFormatterParams): string => {
   if (!isFormatterParam(params)) return '';
 
   const value = isScatterTooltipValue(params.value) ? params.value : [];
-  const seriesName =
-    typeof params.seriesName === 'string' ? params.seriesName : 'Data';
+  const seriesName = typeof params.seriesName === 'string' ? params.seriesName : 'Data';
 
   return `${seriesName}<br/>Data: <b>[${value[0] ?? '-'}, ${value[1] ?? '-'}]</b>`;
 };
@@ -107,19 +97,13 @@ const formatTooltip = (params: TopLevelFormatterParams): string => {
  * @param definition - Normalized Scatter Chart definition.
  * @returns ECharts Scatter configuration.
  */
-export const getScatterConfig = (
-  definition: ScatterChartDefinition,
-): EChartsOption => {
+export const getScatterConfig = (definition: ScatterChartDefinition): EChartsOption => {
   const { series, scatterChartColors: colors } = definition;
 
   if (colors.series.length === 0) return {};
 
   const scatterSeries = series.map((item, index) =>
-    createScatterSeries(
-      item,
-      index,
-      SCATTER_CHART_CONFIG.pointRadius,
-    ),
+    createScatterSeries(item, index, SCATTER_CHART_CONFIG.pointRadius),
   );
 
   return {

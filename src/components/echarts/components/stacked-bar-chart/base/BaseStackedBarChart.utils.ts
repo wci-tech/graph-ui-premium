@@ -43,8 +43,7 @@ const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  isRecord(value) ? value : {};
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
   isRecord(value) ? (value as TooltipComponentOption) : {};
@@ -52,10 +51,7 @@ const asTooltip = (value: unknown): TooltipComponentOption =>
 const asAxisPointer = (value: unknown): AxisPointerComponentOption =>
   isRecord(value) ? (value as AxisPointerComponentOption) : {};
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -65,10 +61,7 @@ const resolveCssVariable = (
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -86,14 +79,10 @@ const resolveColor = (
 
   if (fallback) return resolveColor(styles, fallback);
 
-  throw new Error(
-    `[StackedBarChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[StackedBarChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -216,10 +205,7 @@ const mergeSeriesItem = (
   };
 };
 
-const mergeSeries = (
-  generatedValue: unknown,
-  customValue: unknown,
-): BarSeriesOption[] => {
+const mergeSeries = (generatedValue: unknown, customValue: unknown): BarSeriesOption[] => {
   const generatedSeries = getSeriesArray(generatedValue);
   const customSeries = getSeriesArray(customValue);
 
@@ -228,28 +214,15 @@ const mergeSeries = (
   return generatedSeries.map((generatedItem, index) => {
     const customItem = customSeries[index];
 
-    return customItem
-      ? mergeSeriesItem(generatedItem, customItem)
-      : generatedItem;
+    return customItem ? mergeSeriesItem(generatedItem, customItem) : generatedItem;
   });
 };
 
-const resolveTooltipTrigger = (
-  value: unknown,
-  fallback: TooltipTrigger,
-): TooltipTrigger =>
-  value === 'item' || value === 'axis' || value === 'none'
-    ? value
-    : fallback;
+const resolveTooltipTrigger = (value: unknown, fallback: TooltipTrigger): TooltipTrigger =>
+  value === 'item' || value === 'axis' || value === 'none' ? value : fallback;
 
-const resolveAxisPointerType = (
-  value: unknown,
-  fallback: AxisPointerType,
-): AxisPointerType =>
-  value === 'line' ||
-    value === 'shadow' ||
-    value === 'none' ||
-    value === 'cross'
+const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): AxisPointerType =>
+  value === 'line' || value === 'shadow' || value === 'none' || value === 'cross'
     ? value
     : fallback;
 
@@ -300,9 +273,9 @@ export const mergeStackedBarChartOptions = (
       trigger: crosshair
         ? 'axis'
         : resolveTooltipTrigger(
-          customTooltip.trigger,
-          resolveTooltipTrigger(generatedTooltip.trigger, 'axis'),
-        ),
+            customTooltip.trigger,
+            resolveTooltipTrigger(generatedTooltip.trigger, 'axis'),
+          ),
       axisPointer: {
         ...generatedPointer,
         ...customPointer,
@@ -310,9 +283,9 @@ export const mergeStackedBarChartOptions = (
         type: crosshair
           ? 'cross'
           : resolveAxisPointerType(
-            customPointer.type,
-            resolveAxisPointerType(generatedPointer.type, 'line'),
-          ),
+              customPointer.type,
+              resolveAxisPointerType(generatedPointer.type, 'line'),
+            ),
         snap: true,
       },
     },
