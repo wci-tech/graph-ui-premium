@@ -16,6 +16,4 @@ export type LineChartResolvedConfig = {
   readonly options?: Partial<LineChartOptions>;
 };
 
-export type LineChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<LineChartProps>;
+export type LineChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<LineChartProps>;

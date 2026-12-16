@@ -10,14 +10,11 @@ import type {
   BubbleChartProps,
 } from '../BubbleChart.types';
 
-export type BubbleChartRegistryKey =
-  Exclude<BubbleChartEffect, 'none'>;
+export type BubbleChartRegistryKey = Exclude<BubbleChartEffect, 'none'>;
 
 export type BubbleChartResolvedConfig = {
   readonly customStyles?: BubbleChartCustomStyles;
   readonly options?: EChartsOption;
 };
 
-export type BubbleChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<BubbleChartProps>;
+export type BubbleChartRegistryEntry = EChartsEffectStyleModule | ComponentType<BubbleChartProps>;

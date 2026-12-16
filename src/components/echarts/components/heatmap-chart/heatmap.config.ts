@@ -48,15 +48,10 @@ const getValueRange = (data: readonly MutableHeatmapPoint[]) => {
 };
 
 const getCellSizeRatio = (value: number, minSizeRatio: number): number => {
-  const safeMinRatio = Math.min(
-    Math.max(minSizeRatio, HEATMAP_CHART_CONFIG.minCellSizeRatio),
-    1,
-  );
+  const safeMinRatio = Math.min(Math.max(minSizeRatio, HEATMAP_CHART_CONFIG.minCellSizeRatio), 1);
   const safeValue =
-    Math.min(
-      Math.max(value, HEATMAP_CHART_CONFIG.minValue),
-      HEATMAP_CHART_CONFIG.maxValue,
-    ) / HEATMAP_CHART_CONFIG.maxValue;
+    Math.min(Math.max(value, HEATMAP_CHART_CONFIG.minValue), HEATMAP_CHART_CONFIG.maxValue) /
+    HEATMAP_CHART_CONFIG.maxValue;
 
   return safeMinRatio + safeValue * (1 - safeMinRatio);
 };
@@ -94,8 +89,9 @@ const formatTooltip = ({
   const yIndex = Number(value[1]);
   const heatValue = Number(value[2]);
 
-  return `${seriesName}<br />${xLabels[xIndex] ?? xIndex} × ${yLabels[yIndex] ?? yIndex
-    }: <b>${heatValue}</b>`;
+  return `${seriesName}<br />${xLabels[xIndex] ?? xIndex} × ${
+    yLabels[yIndex] ?? yIndex
+  }: <b>${heatValue}</b>`;
 };
 
 const createAxis = ({
@@ -113,10 +109,7 @@ const createAxis = ({
   splitArea: {
     show: true,
     areaStyle: {
-      color: [
-        getEChartsAlphaColor(colors.grid, 0.02),
-        getEChartsAlphaColor(colors.grid, 0.05),
-      ],
+      color: [getEChartsAlphaColor(colors.grid, 0.02), getEChartsAlphaColor(colors.grid, 0.05)],
     },
   },
   axisLine: {

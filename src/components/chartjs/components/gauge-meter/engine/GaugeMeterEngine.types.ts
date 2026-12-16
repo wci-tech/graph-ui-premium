@@ -8,17 +8,11 @@ import type {
   GaugeMeterProps,
 } from '../GaugeMeter.types';
 
-export type GaugeMeterRegistryKey =
-  Exclude<
-    GaugeMeterEffect,
-    'none'
-  >;
+export type GaugeMeterRegistryKey = Exclude<GaugeMeterEffect, 'none'>;
 
 export type GaugeMeterResolvedConfig = {
   readonly customStyles?: GaugeMeterCustomStyles;
   readonly options?: Partial<GaugeMeterOptions>;
 };
 
-export type GaugeMeterRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<GaugeMeterProps>;
+export type GaugeMeterRegistryEntry = ChartJSEffectStyleModule | ComponentType<GaugeMeterProps>;

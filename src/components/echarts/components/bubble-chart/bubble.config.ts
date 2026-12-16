@@ -1,7 +1,4 @@
-import type {
-  EChartsOption,
-  ScatterSeriesOption,
-} from 'echarts';
+import type { EChartsOption, ScatterSeriesOption } from 'echarts';
 import type { CallbackDataParams } from 'echarts/types/dist/shared';
 
 import type {
@@ -22,9 +19,7 @@ interface BubbleChartColors {
   readonly tooltipBorder: string;
 }
 
-const isBubbleDataPoint = (
-  value: unknown,
-): value is BubblePoint =>
+const isBubbleDataPoint = (value: unknown): value is BubblePoint =>
   Array.isArray(value) &&
   value.length >= 3 &&
   typeof value[0] === 'number' &&
@@ -36,33 +31,20 @@ const getSeriesColor = (
   index: number,
   colors: BubbleChartColors,
 ): string | undefined =>
-  typeof item.color === 'string'
-    ? item.color
-    : colors.series[index % colors.series.length];
+  typeof item.color === 'string' ? item.color : colors.series[index % colors.series.length];
 
-const getSizeMultiplier = (
-  definition: EChartsDefinition,
-): number => {
+const getSizeMultiplier = (definition: EChartsDefinition): number => {
   const value = definition['sizeMultiplier'];
 
-  return typeof value === 'number'
-    ? value
-    : BUBBLE_CHART_CONFIG.sizeMultiplier;
+  return typeof value === 'number' ? value : BUBBLE_CHART_CONFIG.sizeMultiplier;
 };
 
-const getBubbleSeriesData = (
-  item: EChartsSeriesDefinition,
-): BubblePoint[] =>
+const getBubbleSeriesData = (item: EChartsSeriesDefinition): BubblePoint[] =>
   item.data.filter(isBubbleDataPoint);
 
 const getTooltipParam = (
-  params:
-    | CallbackDataParams
-    | CallbackDataParams[],
-): CallbackDataParams | undefined =>
-  Array.isArray(params)
-    ? params[0]
-    : params;
+  params: CallbackDataParams | CallbackDataParams[],
+): CallbackDataParams | undefined => (Array.isArray(params) ? params[0] : params);
 
 const createBubbleSeries = ({
   item,
@@ -76,24 +58,20 @@ const createBubbleSeries = ({
   readonly sizeMultiplier: number;
 }): ScatterSeriesOption => ({
   id: `bubble-series-${index}`,
-  ...(item.label ?? item.name
+  ...((item.label ?? item.name)
     ? {
-      name: item.label ?? item.name,
-    }
+        name: item.label ?? item.name,
+      }
     : {}),
   type: 'scatter',
   data: getBubbleSeriesData(item),
   symbolSize: (value: unknown) =>
     isBubbleDataPoint(value)
-      ? Math.sqrt(
-        Math.max(value[2], 0),
-      ) * sizeMultiplier
+      ? Math.sqrt(Math.max(value[2], 0)) * sizeMultiplier
       : BUBBLE_CHART_CONFIG.defaultSymbolSize,
   animation: true,
-  animationDuration:
-    BUBBLE_CHART_CONFIG.animationDuration,
-  animationDurationUpdate:
-    BUBBLE_CHART_CONFIG.animationDuration,
+  animationDuration: BUBBLE_CHART_CONFIG.animationDuration,
+  animationDurationUpdate: BUBBLE_CHART_CONFIG.animationDuration,
   animationEasing: 'cubicOut',
   animationEasingUpdate: 'cubicOut',
   emphasis: {
@@ -107,70 +85,48 @@ const createBubbleSeries = ({
   itemStyle: {
     color,
     opacity: BUBBLE_CHART_CONFIG.opacity,
-    borderWidth:
-      BUBBLE_CHART_CONFIG.borderWidth,
+    borderWidth: BUBBLE_CHART_CONFIG.borderWidth,
   },
 });
 
-export const getBubbleConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const colors =
-    definition[
-    'bubbleChartColors'
-    ] as BubbleChartColors | undefined;
+export const getBubbleConfig = (definition: EChartsDefinition): EChartsOption => {
+  const colors = definition['bubbleChartColors'] as BubbleChartColors | undefined;
 
-  if (
-    !colors ||
-    colors.series.length === 0
-  ) {
+  if (!colors || colors.series.length === 0) {
     return {};
   }
 
-  const sizeMultiplier =
-    getSizeMultiplier(definition);
+  const sizeMultiplier = getSizeMultiplier(definition);
 
-  const series = (
-    definition.series ?? []
-  ).reduce<ScatterSeriesOption[]>(
-    (result, item, index) => {
-      const color = getSeriesColor(
+  const series = (definition.series ?? []).reduce<ScatterSeriesOption[]>((result, item, index) => {
+    const color = getSeriesColor(item, index, colors);
+
+    if (!color) {
+      return result;
+    }
+
+    result.push(
+      createBubbleSeries({
         item,
         index,
-        colors,
-      );
+        color,
+        sizeMultiplier,
+      }),
+    );
 
-      if (!color) {
-        return result;
-      }
-
-      result.push(
-        createBubbleSeries({
-          item,
-          index,
-          color,
-          sizeMultiplier,
-        }),
-      );
-
-      return result;
-    },
-    [],
-  );
+    return result;
+  }, []);
 
   return {
     animation: true,
     animationThreshold: 10000,
-    animationDuration:
-      BUBBLE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      BUBBLE_CHART_CONFIG.animationDuration,
+    animationDuration: BUBBLE_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: BUBBLE_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     tooltip: {
       trigger: 'item',
-      backgroundColor:
-        colors.tooltipBackground,
+      backgroundColor: colors.tooltipBackground,
       borderColor: colors.tooltipBorder,
       textStyle: {
         color: colors.tooltipText,
@@ -178,13 +134,8 @@ export const getBubbleConfig = (
       axisPointer: {
         show: false,
       },
-      formatter: (
-        params:
-          | CallbackDataParams
-          | CallbackDataParams[],
-      ) => {
-        const param =
-          getTooltipParam(params);
+      formatter: (params: CallbackDataParams | CallbackDataParams[]) => {
+        const param = getTooltipParam(params);
 
         if (!param) {
           return '';
@@ -206,21 +157,16 @@ export const getBubbleConfig = (
     },
     legend: {
       show: true,
-      bottom:
-        BUBBLE_CHART_CONFIG.legend.bottom,
+      bottom: BUBBLE_CHART_CONFIG.legend.bottom,
       textStyle: {
         color: colors.axisText,
       },
     },
     grid: {
-      left:
-        BUBBLE_CHART_CONFIG.grid.left,
-      right:
-        BUBBLE_CHART_CONFIG.grid.right,
-      bottom:
-        BUBBLE_CHART_CONFIG.grid.bottom,
-      top:
-        BUBBLE_CHART_CONFIG.grid.top,
+      left: BUBBLE_CHART_CONFIG.grid.left,
+      right: BUBBLE_CHART_CONFIG.grid.right,
+      bottom: BUBBLE_CHART_CONFIG.grid.bottom,
+      top: BUBBLE_CHART_CONFIG.grid.top,
       containLabel: true,
     },
     xAxis: {

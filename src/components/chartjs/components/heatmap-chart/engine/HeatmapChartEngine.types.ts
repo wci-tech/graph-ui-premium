@@ -8,14 +8,11 @@ import type {
   HeatmapChartProps,
 } from '../HeatmapChart.types';
 
-export type HeatmapChartRegistryKey =
-  Exclude<HeatmapChartEffect, 'none'>;
+export type HeatmapChartRegistryKey = Exclude<HeatmapChartEffect, 'none'>;
 
 export interface HeatmapChartResolvedConfig {
   readonly customStyles?: HeatmapChartCustomStyles;
   readonly options?: Partial<HeatmapChartOptions>;
 }
 
-export type HeatmapChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<HeatmapChartProps>;
+export type HeatmapChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<HeatmapChartProps>;

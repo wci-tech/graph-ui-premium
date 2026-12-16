@@ -26,9 +26,7 @@ const createValueData = (points: WaterfallChartPoint[]): WaterfallSeriesData =>
     },
   }));
 
-const createHelperSeries = (
-  definition: WaterfallChartDefinition,
-): BarSeriesOption => ({
+const createHelperSeries = (definition: WaterfallChartDefinition): BarSeriesOption => ({
   id: 'waterfall-helper-series',
   name: 'Waterfall Helper',
   type: 'bar',
@@ -49,9 +47,7 @@ const createHelperSeries = (
   animation: false,
 });
 
-const createValueSeries = (
-  definition: WaterfallChartDefinition,
-): BarSeriesOption => ({
+const createValueSeries = (definition: WaterfallChartDefinition): BarSeriesOption => ({
   id: 'waterfall-value-series',
   name: 'Waterfall',
   type: 'bar',
@@ -84,9 +80,7 @@ const createValueSeries = (
   animationEasingUpdate: 'cubicOut',
 });
 
-export const getWaterfallConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
+export const getWaterfallConfig = (definition: EChartsDefinition): EChartsOption => {
   const waterfallDefinition = definition as unknown as WaterfallChartDefinition;
   const colors = waterfallDefinition.waterfallChartColors;
 
@@ -201,9 +195,6 @@ export const getWaterfallConfig = (
         },
       },
     },
-    series: [
-      createHelperSeries(waterfallDefinition),
-      createValueSeries(waterfallDefinition),
-    ],
+    series: [createHelperSeries(waterfallDefinition), createValueSeries(waterfallDefinition)],
   };
 };

@@ -104,6 +104,4 @@ export interface HeatmapChartHookReturn {
 /* Style Types                                                                */
 /* -------------------------------------------------------------------------- */
 
-export type HeatmapChartStyleProps = OptionalWithUndefined<
-  Pick<HeatmapChartProps, 'effect'>
->;
+export type HeatmapChartStyleProps = OptionalWithUndefined<Pick<HeatmapChartProps, 'effect'>>;

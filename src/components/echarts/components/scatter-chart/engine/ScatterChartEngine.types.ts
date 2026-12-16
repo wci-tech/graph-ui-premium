@@ -17,6 +17,4 @@ export type ScatterChartResolvedConfig = {
   readonly options?: EChartsOption;
 };
 
-export type ScatterChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<ScatterChartProps>;
+export type ScatterChartRegistryEntry = EChartsEffectStyleModule | ComponentType<ScatterChartProps>;

@@ -1,15 +1,9 @@
-import type {
-  EChartsOption,
-  GaugeSeriesOption,
-} from 'echarts';
+import type { EChartsOption, GaugeSeriesOption } from 'echarts';
 
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 
 import { GAUGE_METER_CONFIG } from './base/BaseGaugeMeter.constants';
-import type {
-  GaugeMeterOptions,
-  GaugeMeterResolvedColors,
-} from './GaugeMeter.types';
+import type { GaugeMeterOptions, GaugeMeterResolvedColors } from './GaugeMeter.types';
 
 interface GaugeDefinition {
   readonly labels: string[];
@@ -19,12 +13,8 @@ interface GaugeDefinition {
   readonly options?: GaugeMeterOptions;
 }
 
-const resolveGaugeDefinition = (
-  definition: EChartsDefinition,
-): GaugeDefinition | undefined => {
-  const colors = definition['gaugeMeterColors'] as
-    | GaugeMeterResolvedColors
-    | undefined;
+const resolveGaugeDefinition = (definition: EChartsDefinition): GaugeDefinition | undefined => {
+  const colors = definition['gaugeMeterColors'] as GaugeMeterResolvedColors | undefined;
 
   if (!colors || colors.series.length === 0) {
     return undefined;
@@ -32,12 +22,9 @@ const resolveGaugeDefinition = (
 
   const labels = definition.labels ?? [];
   const data = (definition['data'] as number[] | undefined) ?? [];
-  const value =
-    typeof definition['value'] === 'number' ? definition['value'] : 0;
+  const value = typeof definition['value'] === 'number' ? definition['value'] : 0;
 
-  const options = definition['gaugeMeterOptions'] as
-    | GaugeMeterOptions
-    | undefined;
+  const options = definition['gaugeMeterOptions'] as GaugeMeterOptions | undefined;
 
   return {
     labels,
@@ -66,13 +53,9 @@ const createAxisColors = (
   return data.map((value, index): [number, string] => {
     cumulativeValue += Math.max(0, value);
 
-    const color =
-      colors.series[index % colors.series.length] ?? colors.axisLine;
+    const color = colors.series[index % colors.series.length] ?? colors.axisLine;
 
-    return [
-      Math.min(cumulativeValue / total, 1),
-      color,
-    ];
+    return [Math.min(cumulativeValue / total, 1), color];
   });
 };
 
@@ -114,21 +97,15 @@ const createGaugeSeries = ({
     axisLine: {
       roundCap: false,
       lineStyle: {
-        width:
-          options?.axisLineWidth ??
-          GAUGE_METER_CONFIG.axisLineWidth,
+        width: options?.axisLineWidth ?? GAUGE_METER_CONFIG.axisLineWidth,
         color: createAxisColors(data, colors),
       },
     },
 
     pointer: {
       show: true,
-      length:
-        options?.pointerLength ??
-        GAUGE_METER_CONFIG.pointerLength,
-      width:
-        options?.pointerWidth ??
-        GAUGE_METER_CONFIG.pointerWidth,
+      length: options?.pointerLength ?? GAUGE_METER_CONFIG.pointerLength,
+      width: options?.pointerWidth ?? GAUGE_METER_CONFIG.pointerWidth,
       itemStyle: {
         color: colors.needle,
       },
@@ -194,9 +171,7 @@ const createGaugeSeries = ({
   return series;
 };
 
-export const getGaugeConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
+export const getGaugeConfig = (definition: EChartsDefinition): EChartsOption => {
   const gaugeDefinition = resolveGaugeDefinition(definition);
 
   if (!gaugeDefinition) {
@@ -230,8 +205,6 @@ export const getGaugeConfig = (
       },
     },
 
-    series: [
-      createGaugeSeries(gaugeDefinition),
-    ],
+    series: [createGaugeSeries(gaugeDefinition)],
   };
 };

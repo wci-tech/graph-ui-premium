@@ -29,9 +29,7 @@ const getBooleanOption = (
   return typeof value === 'boolean' ? value : fallback;
 };
 
-const getEdgeLength = (
-  options: Record<string, unknown> | undefined,
-): number | [number, number] => {
+const getEdgeLength = (options: Record<string, unknown> | undefined): number | [number, number] => {
   const value = options?.['edgeLength'];
   if (typeof value === 'number') return value;
   if (
@@ -50,8 +48,7 @@ export const getNetworkConfig = (definition: EChartsDefinition): EChartsOption =
   const colors = networkDefinition.networkGraphColors;
   const options = isRecord(definition['options']) ? definition['options'] : undefined;
   const series: GraphSeriesOption[] = networkDefinition.series.map((item, seriesIndex) => {
-    const edgeColor =
-      colors.series[(seriesIndex + 1) % colors.series.length] ?? colors.axisLine;
+    const edgeColor = colors.series[(seriesIndex + 1) % colors.series.length] ?? colors.axisLine;
     return {
       id: `network-series-${seriesIndex}`,
       name: item.label ?? `Network ${seriesIndex + 1}`,

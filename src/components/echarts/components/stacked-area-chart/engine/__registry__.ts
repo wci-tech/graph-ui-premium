@@ -6,10 +6,7 @@ import type { StackedAreaChartEffect } from '@/components/echarts/components/sta
 import { createRegistry } from '@/registry';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<StackedAreaChartEffect, 'none'>,
-    () => Promise<StackedAreaChartRegistryEntry>
-  >
+  Record<Exclude<StackedAreaChartEffect, 'none'>, () => Promise<StackedAreaChartRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(

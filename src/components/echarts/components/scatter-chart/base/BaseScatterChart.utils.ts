@@ -294,9 +294,7 @@ export const mergeScatterChartOptions = (
       ...customLegend,
       textStyle: {
         ...generatedLegendTextStyle,
-        ...(boldLegends !== undefined
-          ? { fontWeight: boldLegends ? 'bold' : 'normal' }
-          : {}),
+        ...(boldLegends !== undefined ? { fontWeight: boldLegends ? 'bold' : 'normal' } : {}),
         ...customLegendTextStyle,
       },
     },
@@ -305,9 +303,7 @@ export const mergeScatterChartOptions = (
       ...customXAxis,
       axisLabel: {
         ...generatedXAxisLabel,
-        ...(boldLabels !== undefined
-          ? { fontWeight: boldLabels ? 'bold' : 'normal' }
-          : {}),
+        ...(boldLabels !== undefined ? { fontWeight: boldLabels ? 'bold' : 'normal' } : {}),
         ...customXAxisLabel,
       },
     },
@@ -316,9 +312,7 @@ export const mergeScatterChartOptions = (
       ...customYAxis,
       axisLabel: {
         ...generatedYAxisLabel,
-        ...(boldLabels !== undefined
-          ? { fontWeight: boldLabels ? 'bold' : 'normal' }
-          : {}),
+        ...(boldLabels !== undefined ? { fontWeight: boldLabels ? 'bold' : 'normal' } : {}),
         ...customYAxisLabel,
       },
     },
@@ -328,9 +322,9 @@ export const mergeScatterChartOptions = (
       trigger: crosshair
         ? 'axis'
         : resolveTooltipTrigger(
-          customTooltip.trigger,
-          resolveTooltipTrigger(generatedTooltip.trigger, 'item'),
-        ),
+            customTooltip.trigger,
+            resolveTooltipTrigger(generatedTooltip.trigger, 'item'),
+          ),
       axisPointer: {
         ...generatedPointer,
         ...customPointer,
@@ -338,9 +332,9 @@ export const mergeScatterChartOptions = (
         type: crosshair
           ? 'cross'
           : resolveAxisPointerType(
-            customPointer.type,
-            resolveAxisPointerType(generatedPointer.type, 'line'),
-          ),
+              customPointer.type,
+              resolveAxisPointerType(generatedPointer.type, 'line'),
+            ),
         snap: crosshair,
       },
     },

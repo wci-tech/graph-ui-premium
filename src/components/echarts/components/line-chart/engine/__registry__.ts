@@ -2,16 +2,10 @@ import { createRegistry } from '@/registry';
 
 import type { LineChartEffect } from '../LineChart.types';
 
-import type {
-  LineChartRegistryEntry,
-  LineChartRegistryKey,
-} from './LineChartEngine.types';
+import type { LineChartRegistryEntry, LineChartRegistryKey } from './LineChartEngine.types';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<LineChartEffect, 'none'>,
-    () => Promise<LineChartRegistryEntry>
-  >
+  Record<Exclude<LineChartEffect, 'none'>, () => Promise<LineChartRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(
@@ -39,10 +33,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  LineChartRegistryKey,
-  LineChartRegistryEntry
->({
+export const getComponent = createRegistry<LineChartRegistryKey, LineChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

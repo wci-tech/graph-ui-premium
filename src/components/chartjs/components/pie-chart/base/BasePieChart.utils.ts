@@ -3,11 +3,7 @@ import type { TooltipItem } from 'chart.js';
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
 
-import type {
-  PieChartColors,
-  PieChartOptions,
-  PieChartResolvedColors,
-} from '../PieChart.types';
+import type { PieChartColors, PieChartOptions, PieChartResolvedColors } from '../PieChart.types';
 
 import { PIE_CHART_CONFIG } from './BasePieChart.constants';
 
@@ -98,15 +94,9 @@ export const resolvePieChartColors = (
       ? colors.series.map((color) => resolveColor(styles, color))
       : resolveDefaultSeriesColors(styles);
 
-  const axisText = resolveColor(
-    styles,
-    resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
-  );
+  const axisText = resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText));
 
-  const axisLine = resolveColor(
-    styles,
-    resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
-  );
+  const axisLine = resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine));
 
   return {
     series,
@@ -115,10 +105,7 @@ export const resolvePieChartColors = (
     crosshair: colors?.crosshair ? resolveColor(styles, colors.crosshair) : axisLine,
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),

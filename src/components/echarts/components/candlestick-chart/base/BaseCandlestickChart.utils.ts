@@ -1,10 +1,7 @@
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import type { AxisPointerOption } from 'echarts/types/dist/shared';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 
 import type {
   CandlestickChartColors,
@@ -29,8 +26,7 @@ const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  isRecord(value) ? value : {};
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
   isRecord(value) ? (value as TooltipComponentOption) : {};
@@ -38,25 +34,17 @@ const asTooltip = (value: unknown): TooltipComponentOption =>
 const asAxisPointer = (value: unknown): AxisPointerOption =>
   isRecord(value) ? (value as AxisPointerOption) : {};
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[CandlestickChart] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[CandlestickChart] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -82,20 +70,14 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[CandlestickChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[CandlestickChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
 const resolveTokenColor = (
   styles: CSSStyleDeclaration,
   variableName: string,
   override?: string,
-): string =>
-  resolveColor(
-    styles,
-    override ?? resolveCssVariable(styles, variableName),
-  );
+): string => resolveColor(styles, override ?? resolveCssVariable(styles, variableName));
 
 export const resolveCandlestickChartColors = (
   element: HTMLElement,
@@ -103,54 +85,22 @@ export const resolveCandlestickChartColors = (
 ): CandlestickChartResolvedColors => {
   const styles = getComputedStyle(element);
 
-  const up = resolveTokenColor(
-    styles,
-    CHART_COLOR_VARIABLES[2],
-    colors?.up,
-  );
+  const up = resolveTokenColor(styles, CHART_COLOR_VARIABLES[2], colors?.up);
 
-  const down = resolveTokenColor(
-    styles,
-    CHART_COLOR_VARIABLES[4],
-    colors?.down,
-  );
+  const down = resolveTokenColor(styles, CHART_COLOR_VARIABLES[4], colors?.down);
 
-  const unchanged = resolveTokenColor(
-    styles,
-    CHART_TOKEN_VARIABLES.axisText,
-    colors?.unchanged,
-  );
+  const unchanged = resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisText, colors?.unchanged);
 
   return {
     up,
     down,
     unchanged,
-    volumeUp: colors?.volumeUp
-      ? resolveColor(styles, colors.volumeUp)
-      : up,
-    volumeDown: colors?.volumeDown
-      ? resolveColor(styles, colors.volumeDown)
-      : down,
-    axisText: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.axisText,
-      colors?.axisText,
-    ),
-    axisLine: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.axisLine,
-      colors?.axisLine,
-    ),
-    grid: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.grid,
-      colors?.grid,
-    ),
-    crosshair: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.axisText,
-      colors?.crosshair,
-    ),
+    volumeUp: colors?.volumeUp ? resolveColor(styles, colors.volumeUp) : up,
+    volumeDown: colors?.volumeDown ? resolveColor(styles, colors.volumeDown) : down,
+    axisText: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisText, colors?.axisText),
+    axisLine: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisLine, colors?.axisLine),
+    grid: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.grid, colors?.grid),
+    crosshair: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisText, colors?.crosshair),
     crosshairLabelBackground: resolveTokenColor(
       styles,
       CHART_TOKEN_VARIABLES.tooltipBackground,
@@ -166,11 +116,7 @@ export const resolveCandlestickChartColors = (
       CHART_TOKEN_VARIABLES.tooltipBackground,
       colors?.tooltipBackground,
     ),
-    tooltipText: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.tooltipText,
-      colors?.tooltipText,
-    ),
+    tooltipText: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.tooltipText, colors?.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
       CHART_TOKEN_VARIABLES.tooltipBorder,
@@ -192,24 +138,11 @@ export const createCandlestickChartDefinition = ({
   candlestickChartColors: colors,
 });
 
-const resolveTooltipTrigger = (
-  value: unknown,
-  fallback: TooltipTrigger,
-): TooltipTrigger =>
-  value === 'item' ||
-    value === 'axis' ||
-    value === 'none'
-    ? value
-    : fallback;
+const resolveTooltipTrigger = (value: unknown, fallback: TooltipTrigger): TooltipTrigger =>
+  value === 'item' || value === 'axis' || value === 'none' ? value : fallback;
 
-const resolveAxisPointerType = (
-  value: unknown,
-  fallback: AxisPointerType,
-): AxisPointerType =>
-  value === 'line' ||
-    value === 'shadow' ||
-    value === 'none' ||
-    value === 'cross'
+const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): AxisPointerType =>
+  value === 'line' || value === 'shadow' || value === 'none' || value === 'cross'
     ? value
     : fallback;
 
@@ -234,15 +167,9 @@ export const mergeCandlestickChartOptions = (
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
   const customTooltip = asTooltip(tooltip);
-  const generatedTooltipPointer = asAxisPointer(
-    generatedTooltip.axisPointer,
-  );
-  const customTooltipPointer = asAxisPointer(
-    customTooltip.axisPointer,
-  );
-  const generatedAxisPointer = asRecord(
-    generatedOptions.axisPointer,
-  );
+  const generatedTooltipPointer = asAxisPointer(generatedTooltip.axisPointer);
+  const customTooltipPointer = asAxisPointer(customTooltip.axisPointer);
+  const generatedAxisPointer = asRecord(generatedOptions.axisPointer);
   const customAxisPointer = asRecord(axisPointer);
   const generatedLegend = asRecord(generatedOptions.legend);
 
@@ -251,9 +178,7 @@ export const mergeCandlestickChartOptions = (
     ...rest,
     legend: {
       ...generatedLegend,
-      ...(showLegend !== undefined
-        ? { show: showLegend }
-        : {}),
+      ...(showLegend !== undefined ? { show: showLegend } : {}),
       ...asRecord(legend),
     },
     tooltip: {
@@ -262,24 +187,18 @@ export const mergeCandlestickChartOptions = (
       trigger: crosshair
         ? 'axis'
         : resolveTooltipTrigger(
-          customTooltip.trigger,
-          resolveTooltipTrigger(
-            generatedTooltip.trigger,
-            'axis',
+            customTooltip.trigger,
+            resolveTooltipTrigger(generatedTooltip.trigger, 'axis'),
           ),
-        ),
       axisPointer: {
         ...generatedTooltipPointer,
         ...customTooltipPointer,
         type: crosshair
           ? 'cross'
           : resolveAxisPointerType(
-            customTooltipPointer.type,
-            resolveAxisPointerType(
-              generatedTooltipPointer.type,
-              'line',
+              customTooltipPointer.type,
+              resolveAxisPointerType(generatedTooltipPointer.type, 'line'),
             ),
-          ),
       },
     },
     axisPointer: {

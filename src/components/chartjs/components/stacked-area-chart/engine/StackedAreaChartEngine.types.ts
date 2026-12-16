@@ -9,8 +9,7 @@ import type {
   StackedAreaChartProps,
 } from '../StackedAreaChart.types';
 
-export type StackedAreaChartRegistryKey =
-  Exclude<StackedAreaChartEffect, 'none'>;
+export type StackedAreaChartRegistryKey = Exclude<StackedAreaChartEffect, 'none'>;
 
 export interface StackedAreaChartResolvedConfig {
   readonly customStyles?: StackedAreaChartCustomStyles;

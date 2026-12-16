@@ -46,10 +46,7 @@ const getRecordConfig = (
  * @param variableName - CSS variable name.
  * @returns Resolved CSS variable value.
  */
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -66,10 +63,7 @@ const resolveCssVariable = (
  * @param color - Color or CSS variable expression.
  * @returns Resolved color.
  */
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -91,14 +85,10 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[ScatterChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[ScatterChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -128,43 +118,22 @@ export const resolveScatterChartColors = (
     series,
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          CHART_TOKEN_VARIABLES.tooltipBackground,
-        ),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -206,14 +175,9 @@ export const scatterCrosshairPlugin: Plugin<'scatter'> = {
   id: 'scatterCrosshair',
 
   afterDatasetsDraw: (chart) => {
-    const plugins = isRecord(chart.options.plugins)
-      ? chart.options.plugins
-      : undefined;
+    const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
 
-    const config = getRecordConfig(
-      plugins,
-      'scatterCrosshair',
-    ) as ScatterCrosshairOptions;
+    const config = getRecordConfig(plugins, 'scatterCrosshair') as ScatterCrosshairOptions;
 
     if (config.enabled !== true) return;
 
@@ -229,9 +193,7 @@ export const scatterCrosshairPlugin: Plugin<'scatter'> = {
 
     ctx.strokeStyle = config.color ?? '';
     ctx.lineWidth = config.width ?? SCATTER_CHART_CONFIG.crosshairWidth;
-    ctx.setLineDash([
-      ...(config.dash ?? SCATTER_CHART_CONFIG.crosshairDash),
-    ]);
+    ctx.setLineDash([...(config.dash ?? SCATTER_CHART_CONFIG.crosshairDash)]);
 
     if (config.showHorizontal !== false) {
       ctx.beginPath();
@@ -275,12 +237,7 @@ export const createScatterChartData = ({
 
   return {
     datasets: data.map<ChartJSDataset>((dataset, index) => {
-      const color = getSeriesColor(
-        dataset,
-        index,
-        colors,
-        styles,
-      );
+      const color = getSeriesColor(dataset, index, colors, styles);
 
       return {
         label: dataset.label,
@@ -292,20 +249,14 @@ export const createScatterChartData = ({
         pointBorderColor: color,
         pointHoverBorderColor: color,
         pointBorderWidth: SCATTER_CHART_CONFIG.pointBorderWidth,
-        pointHoverBorderWidth:
-          SCATTER_CHART_CONFIG.pointHoverBorderWidth,
+        pointHoverBorderWidth: SCATTER_CHART_CONFIG.pointHoverBorderWidth,
         pointRadius:
-          dataset.pointRadius ??
-          options?.pointRadius ??
-          SCATTER_CHART_CONFIG.pointRadius,
+          dataset.pointRadius ?? options?.pointRadius ?? SCATTER_CHART_CONFIG.pointRadius,
         pointHoverRadius:
           dataset.pointHoverRadius ??
           options?.pointHoverRadius ??
           SCATTER_CHART_CONFIG.pointHoverRadius,
-        pointStyle:
-          dataset.pointStyle ??
-          options?.pointStyle ??
-          'circle',
+        pointStyle: dataset.pointStyle ?? options?.pointStyle ?? 'circle',
       };
     }),
   };
@@ -354,40 +305,19 @@ export const createScatterChartOptions = ({
   const legendFontConfig = getRecordConfig(legendLabelsConfig, 'font');
 
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
-  const tooltipCallbacksConfig = getRecordConfig(
-    tooltipConfig,
-    'callbacks',
-  );
+  const tooltipCallbacksConfig = getRecordConfig(tooltipConfig, 'callbacks');
 
-  const datalabelsConfig = getRecordConfig(
-    pluginOptions,
-    'datalabels',
-  );
+  const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
 
-  const genericCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'crosshair',
-  );
+  const genericCrosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
 
-  const candlestickCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'candlestickCrosshair',
-  );
+  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
 
-  const lineCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'lineCrosshair',
-  );
+  const lineCrosshairConfig = getRecordConfig(pluginOptions, 'lineCrosshair');
 
-  const scatterCrosshairConfig = getRecordConfig(
-    pluginOptions,
-    'scatterCrosshair',
-  );
+  const scatterCrosshairConfig = getRecordConfig(pluginOptions, 'scatterCrosshair');
 
-  const interactionConfig = getRecordConfig(
-    optionRecord,
-    'interaction',
-  );
+  const interactionConfig = getRecordConfig(optionRecord, 'interaction');
 
   const crosshairEnabled = options?.crosshair ?? false;
 
@@ -516,8 +446,7 @@ export const createScatterChartOptions = ({
         ...tooltipConfig,
 
         callbacks: {
-          label: (context: TooltipItem<'scatter'>) =>
-            `(${context.parsed.x}, ${context.parsed.y})`,
+          label: (context: TooltipItem<'scatter'>) => `(${context.parsed.x}, ${context.parsed.y})`,
           ...tooltipCallbacksConfig,
         },
       },

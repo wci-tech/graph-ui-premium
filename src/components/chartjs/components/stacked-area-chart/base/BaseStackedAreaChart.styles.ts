@@ -6,8 +6,6 @@ import { useTheme } from '@wci-tech/core-ui-premium';
 
 import type { StackedAreaChartOptions } from '../StackedAreaChart.types';
 
-
-
 const getHeight = (height?: number | string): string => {
   if (typeof height === 'number') {
     return `${height}px`;
@@ -16,10 +14,7 @@ const getHeight = (height?: number | string): string => {
   return height ?? 'var(--stacked-area-chart-height, 400px)';
 };
 
-const getWrapperStyles = (
-  theme: ITheme,
-  options?: StackedAreaChartOptions,
-) => css`
+const getWrapperStyles = (theme: ITheme, options?: StackedAreaChartOptions) => css`
   position: relative;
   width: 100%;
   height: ${getHeight(options?.height)};

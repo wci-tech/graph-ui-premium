@@ -88,10 +88,7 @@ export const resolveWaterfallChartColors = (
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
@@ -181,13 +178,13 @@ export const createWaterfallChartData = ({
     borderSkipped: false,
     ...(options?.barWidth !== undefined
       ? {
-        barThickness: options.barWidth,
-      }
+          barThickness: options.barWidth,
+        }
       : {
-        maxBarThickness: options?.barMaxWidth ?? WATERFALL_CHART_CONFIG.defaultBarMaxWidth,
-        barPercentage: WATERFALL_CHART_CONFIG.barPercentage,
-        categoryPercentage: WATERFALL_CHART_CONFIG.categoryPercentage,
-      }),
+          maxBarThickness: options?.barMaxWidth ?? WATERFALL_CHART_CONFIG.defaultBarMaxWidth,
+          barPercentage: WATERFALL_CHART_CONFIG.barPercentage,
+          categoryPercentage: WATERFALL_CHART_CONFIG.categoryPercentage,
+        }),
   };
 
   return {

@@ -10,14 +10,11 @@ import type {
   GanttChartProps,
 } from '../GanttChart.types';
 
-export type GanttChartRegistryKey =
-  Exclude<GanttChartEffect, 'none'>;
+export type GanttChartRegistryKey = Exclude<GanttChartEffect, 'none'>;
 
 export type GanttChartResolvedConfig = {
   readonly customStyles?: GanttChartCustomStyles;
   readonly options?: EChartsOption;
 };
 
-export type GanttChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<GanttChartProps>;
+export type GanttChartRegistryEntry = EChartsEffectStyleModule | ComponentType<GanttChartProps>;

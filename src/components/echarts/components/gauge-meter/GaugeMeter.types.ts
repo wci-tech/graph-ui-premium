@@ -4,10 +4,7 @@ import type { StyleType } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import type { EChartsEffect } from '@/components/echarts/common-effects';
-import type {
-  ChartCustomStyles,
-  DownloadPlacement,
-} from '@/engines/engine.types';
+import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.types';
 
 import type { GaugeMeterDefinition } from './base/BaseGaugeMeter.utils';
 

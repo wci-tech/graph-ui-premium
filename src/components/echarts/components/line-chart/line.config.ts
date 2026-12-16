@@ -14,10 +14,7 @@ import type {
 } from '@/components/echarts/ECharts.types';
 
 import { LINE_CHART_CONFIG } from './base/BaseLineChart.constants';
-import type {
-  LineChartAppearance,
-  LineChartResolvedColors,
-} from './LineChart.types';
+import type { LineChartAppearance, LineChartResolvedColors } from './LineChart.types';
 
 const getSeriesColor = (
   item: EChartsSeriesDefinition,
@@ -29,15 +26,10 @@ const getSeriesColor = (
   return colors.series[index % colors.series.length]!;
 };
 
-const getPointColor = (
-  item: EChartsSeriesDefinition,
-  lineColor: string,
-): string => {
+const getPointColor = (item: EChartsSeriesDefinition, lineColor: string): string => {
   const pointColor = item['pointColor'];
 
-  return typeof pointColor === 'string'
-    ? pointColor
-    : lineColor;
+  return typeof pointColor === 'string' ? pointColor : lineColor;
 };
 
 const getSeriesNumber = (
@@ -46,14 +38,10 @@ const getSeriesNumber = (
 ): number | undefined => {
   const value = item[property];
 
-  return typeof value === 'number'
-    ? value
-    : undefined;
+  return typeof value === 'number' ? value : undefined;
 };
 
-const getLineStyleType = (
-  appearance: LineChartAppearance,
-): 'solid' | 'dashed' | 'dotted' => {
+const getLineStyleType = (appearance: LineChartAppearance): 'solid' | 'dashed' | 'dotted' => {
   if (appearance === 'dashed') return 'dashed';
   if (appearance === 'dotted') return 'dotted';
 
@@ -73,14 +61,8 @@ const createSeries = ({
 }): LineSeriesOption => {
   const color = getSeriesColor(item, index, colors);
   const pointColor = getPointColor(item, color);
-  const pointRadius = getSeriesNumber(
-    item,
-    'pointRadius',
-  );
-  const borderWidth = getSeriesNumber(
-    item,
-    'borderWidth',
-  );
+  const pointRadius = getSeriesNumber(item, 'pointRadius');
+  const borderWidth = getSeriesNumber(item, 'borderWidth');
 
   return compactObject({
     id: `line-series-${index}`,
@@ -88,21 +70,14 @@ const createSeries = ({
     type: 'line',
     data: item.data,
     smooth: appearance === 'smooth',
-    step:
-      appearance === 'stepped'
-        ? ('middle' as const)
-        : undefined,
+    step: appearance === 'stepped' ? ('middle' as const) : undefined,
     showSymbol: true,
     showAllSymbol: true,
     symbol: 'circle',
-    symbolSize:
-      pointRadius ??
-      LINE_CHART_CONFIG.pointRadius,
+    symbolSize: pointRadius ?? LINE_CHART_CONFIG.pointRadius,
     animation: true,
-    animationDuration:
-      LINE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      LINE_CHART_CONFIG.animationDuration,
+    animationDuration: LINE_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: LINE_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     itemStyle: {
@@ -112,16 +87,11 @@ const createSeries = ({
     },
     emphasis: {
       focus: 'none',
-      scale:
-        LINE_CHART_CONFIG.pointHoverScale,
+      scale: LINE_CHART_CONFIG.pointHoverScale,
       itemStyle: {
         color: pointColor,
-        borderColor: getEChartsAlphaColor(
-          pointColor,
-          LINE_CHART_CONFIG.haloOpacity,
-        ),
-        borderWidth:
-          LINE_CHART_CONFIG.haloRadius,
+        borderColor: getEChartsAlphaColor(pointColor, LINE_CHART_CONFIG.haloOpacity),
+        borderWidth: LINE_CHART_CONFIG.haloRadius,
         borderType: 'solid',
       },
     },
@@ -145,48 +115,33 @@ const createSeries = ({
       },
     },
     lineStyle: {
-      width:
-        borderWidth ??
-        LINE_CHART_CONFIG.lineWidth,
+      width: borderWidth ?? LINE_CHART_CONFIG.lineWidth,
       color,
       type: getLineStyleType(appearance),
     },
   }) as LineSeriesOption;
 };
 
-export const getLineConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const colors =
-    definition['lineChartColors'] as
-    | LineChartResolvedColors
-    | undefined;
+export const getLineConfig = (definition: EChartsDefinition): EChartsOption => {
+  const colors = definition['lineChartColors'] as LineChartResolvedColors | undefined;
 
   if (!colors || colors.series.length === 0) {
     return {};
   }
 
-  const appearance =
-    (definition['appearance'] ??
-      'solid') as LineChartAppearance;
+  const appearance = (definition['appearance'] ?? 'solid') as LineChartAppearance;
 
-  const crosshair =
-    definition['crosshair'] === true;
+  const crosshair = definition['crosshair'] === true;
 
-  const showLegend =
-    definition['showLegend'] === true;
+  const showLegend = definition['showLegend'] === true;
 
-  const boldLabels =
-    definition['boldLabels'] === true;
+  const boldLabels = definition['boldLabels'] === true;
 
-  const boldLegends =
-    definition['boldLegends'] === true;
+  const boldLegends = definition['boldLegends'] === true;
 
-  const labels =
-    definition.labels ?? [];
+  const labels = definition.labels ?? [];
 
-  const series =
-    definition.series ?? [];
+  const series = definition.series ?? [];
 
   const xAxis: XAXisComponentOption = {
     type: 'category',
@@ -198,10 +153,7 @@ export const getLineConfig = (
       margin: 12,
       interval: 0,
       hideOverlap: false,
-      fontWeight:
-        boldLabels
-          ? 'bold'
-          : 'normal',
+      fontWeight: boldLabels ? 'bold' : 'normal',
     },
     axisLine: {
       show: true,
@@ -229,8 +181,7 @@ export const getLineConfig = (
       snap: true,
       lineStyle: {
         color: colors.axisText,
-        width:
-          LINE_CHART_CONFIG.crosshairWidth,
+        width: LINE_CHART_CONFIG.crosshairWidth,
         type: 'dashed',
       },
       label: {
@@ -245,10 +196,7 @@ export const getLineConfig = (
       show: true,
       color: colors.axisText,
       margin: 10,
-      fontWeight:
-        boldLabels
-          ? 'bold'
-          : 'normal',
+      fontWeight: boldLabels ? 'bold' : 'normal',
     },
     axisLine: {
       show: true,
@@ -275,8 +223,7 @@ export const getLineConfig = (
       snap: true,
       lineStyle: {
         color: colors.axisText,
-        width:
-          LINE_CHART_CONFIG.crosshairWidth,
+        width: LINE_CHART_CONFIG.crosshairWidth,
         type: 'dashed',
       },
       label: {
@@ -287,41 +234,31 @@ export const getLineConfig = (
 
   return {
     animation: true,
-    animationThreshold:
-      LINE_CHART_CONFIG.animationThreshold,
-    animationDuration:
-      LINE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      LINE_CHART_CONFIG.animationDuration,
+    animationThreshold: LINE_CHART_CONFIG.animationThreshold,
+    animationDuration: LINE_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: LINE_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     tooltip: {
       trigger: 'axis',
       confine: true,
-      backgroundColor:
-        colors.tooltipBackground,
-      borderColor:
-        colors.tooltipBorder,
-      borderWidth:
-        LINE_CHART_CONFIG.tooltipBorderWidth,
+      backgroundColor: colors.tooltipBackground,
+      borderColor: colors.tooltipBorder,
+      borderWidth: LINE_CHART_CONFIG.tooltipBorderWidth,
       textStyle: {
         color: colors.tooltipText,
       },
       axisPointer: {
-        type: crosshair
-          ? 'cross'
-          : 'line',
+        type: crosshair ? 'cross' : 'line',
         snap: true,
         lineStyle: {
           color: colors.axisText,
-          width:
-            LINE_CHART_CONFIG.crosshairWidth,
+          width: LINE_CHART_CONFIG.crosshairWidth,
           type: 'dashed',
         },
         crossStyle: {
           color: colors.axisText,
-          width:
-            LINE_CHART_CONFIG.crosshairWidth,
+          width: LINE_CHART_CONFIG.crosshairWidth,
           type: 'dashed',
         },
         label: {
@@ -331,33 +268,22 @@ export const getLineConfig = (
     },
     legend: {
       show: showLegend,
-      top:
-        LINE_CHART_CONFIG.legend.top,
+      top: LINE_CHART_CONFIG.legend.top,
       left: 'center',
-      itemWidth:
-        LINE_CHART_CONFIG.legend.itemWidth,
-      itemHeight:
-        LINE_CHART_CONFIG.legend.itemHeight,
-      itemGap:
-        LINE_CHART_CONFIG.legend.itemGap,
+      itemWidth: LINE_CHART_CONFIG.legend.itemWidth,
+      itemHeight: LINE_CHART_CONFIG.legend.itemHeight,
+      itemGap: LINE_CHART_CONFIG.legend.itemGap,
       icon: 'circle',
       textStyle: {
         color: colors.axisText,
-        fontWeight:
-          boldLegends
-            ? 'bold'
-            : 'normal',
+        fontWeight: boldLegends ? 'bold' : 'normal',
       },
     },
     grid: {
-      left:
-        LINE_CHART_CONFIG.grid.left,
-      right:
-        LINE_CHART_CONFIG.grid.right,
-      top:
-        LINE_CHART_CONFIG.grid.top,
-      bottom:
-        LINE_CHART_CONFIG.grid.bottom,
+      left: LINE_CHART_CONFIG.grid.left,
+      right: LINE_CHART_CONFIG.grid.right,
+      top: LINE_CHART_CONFIG.grid.top,
+      bottom: LINE_CHART_CONFIG.grid.bottom,
       containLabel: true,
     },
     axisPointer: {
@@ -372,8 +298,7 @@ export const getLineConfig = (
       ],
       lineStyle: {
         color: colors.axisText,
-        width:
-          LINE_CHART_CONFIG.crosshairWidth,
+        width: LINE_CHART_CONFIG.crosshairWidth,
         type: 'dashed',
       },
       label: {
@@ -382,14 +307,13 @@ export const getLineConfig = (
     },
     xAxis,
     yAxis,
-    series: series.map(
-      (item, index) =>
-        createSeries({
-          item,
-          index,
-          appearance,
-          colors,
-        }),
+    series: series.map((item, index) =>
+      createSeries({
+        item,
+        index,
+        appearance,
+        colors,
+      }),
     ),
   };
 };

@@ -18,23 +18,15 @@ const CHARTJS_AREA_EFFECTS: readonly AreaChartEffect[] = [
   'staggered-reveal',
 ];
 
-const resolveEffect = (
-  effect: EngineRendererProps['effect'],
-): AreaChartEffect =>
-  CHARTJS_AREA_EFFECTS.includes(effect as AreaChartEffect)
-    ? (effect as AreaChartEffect)
-    : 'none';
+const resolveEffect = (effect: EngineRendererProps['effect']): AreaChartEffect =>
+  CHARTJS_AREA_EFFECTS.includes(effect as AreaChartEffect) ? (effect as AreaChartEffect) : 'none';
 
 const resolveAppearance = (
   appearance: EngineRendererProps['appearance'],
 ): AreaChartProps['appearance'] =>
-  appearance === 'basic' || appearance === 'smooth'
-    ? appearance
-    : undefined;
+  appearance === 'basic' || appearance === 'smooth' ? appearance : undefined;
 
-const toAreaChartData = (
-  series: EngineRendererProps['data']['series'],
-): AreaChartDataset[] =>
+const toAreaChartData = (series: EngineRendererProps['data']['series']): AreaChartDataset[] =>
   series.map((seriesItem) =>
     compactObject({
       label: seriesItem.label,

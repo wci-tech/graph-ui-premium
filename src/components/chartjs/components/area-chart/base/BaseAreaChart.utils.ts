@@ -16,8 +16,6 @@ import type {
 
 import { AREA_CHART_CONFIG } from './BaseAreaChart.constants';
 
-
-
 export interface AreaChartResolvedColors {
   readonly series: readonly string[];
   readonly axisText: string;
@@ -139,10 +137,7 @@ export const resolveAreaChartColors = (
 
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
 
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)

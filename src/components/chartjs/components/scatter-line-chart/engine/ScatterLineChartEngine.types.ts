@@ -8,10 +8,7 @@ import type {
   ScatterLineChartProps,
 } from '../ScatterLineChart.types';
 
-export type ScatterLineChartRegistryKey = Exclude<
-  ScatterLineChartEffect,
-  'none'
->;
+export type ScatterLineChartRegistryKey = Exclude<ScatterLineChartEffect, 'none'>;
 
 export type ScatterLineChartResolvedConfig = {
   readonly customStyles?: ScatterLineChartCustomStyles;

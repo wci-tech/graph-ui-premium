@@ -17,6 +17,4 @@ export type NetworkGraphResolvedConfig = {
   readonly options?: EChartsOption;
 };
 
-export type NetworkGraphRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<NetworkGraphProps>;
+export type NetworkGraphRegistryEntry = EChartsEffectStyleModule | ComponentType<NetworkGraphProps>;

@@ -1,11 +1,5 @@
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
-import type {
-  ChartJSData,
-  ChartJSOptions,
-} from '@/components/chartjs/ChartJS.types';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
+import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
 
 import type {
   CandlestickChartColors,
@@ -56,15 +50,10 @@ type VolumeDataset = {
   readonly order: number;
 };
 
-const CSS_VARIABLE_PATTERN =
-  /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
@@ -75,31 +64,19 @@ const getRecordConfig = (
   return isRecord(value) ? value : {};
 };
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
-  const value = styles
-    .getPropertyValue(variableName)
-    .trim();
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
+  const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[CandlestickChart] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[CandlestickChart] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
-  const match = normalizedColor.match(
-    CSS_VARIABLE_PATTERN,
-  );
+  const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
     return normalizedColor;
@@ -111,9 +88,7 @@ const resolveColor = (
     return normalizedColor;
   }
 
-  const resolvedColor = styles
-    .getPropertyValue(variableName)
-    .trim();
+  const resolvedColor = styles.getPropertyValue(variableName).trim();
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
@@ -125,21 +100,14 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[CandlestickChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[CandlestickChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
 const resolveTokenColor = (
   styles: CSSStyleDeclaration,
   variableName: string,
   override?: string,
-): string =>
-  resolveColor(
-    styles,
-    override ??
-    resolveCssVariable(styles, variableName),
-  );
+): string => resolveColor(styles, override ?? resolveCssVariable(styles, variableName));
 
 export const resolveCandlestickChartColors = (
   element: HTMLElement,
@@ -147,62 +115,27 @@ export const resolveCandlestickChartColors = (
 ): CandlestickChartResolvedColors => {
   const styles = getComputedStyle(element);
 
-  const up = resolveTokenColor(
-    styles,
-    CHART_COLOR_VARIABLES[2],
-    colors?.up,
-  );
+  const up = resolveTokenColor(styles, CHART_COLOR_VARIABLES[2], colors?.up);
 
-  const down = resolveTokenColor(
-    styles,
-    CHART_COLOR_VARIABLES[4],
-    colors?.down,
-  );
+  const down = resolveTokenColor(styles, CHART_COLOR_VARIABLES[4], colors?.down);
 
-  const unchanged = resolveTokenColor(
-    styles,
-    CHART_TOKEN_VARIABLES.axisText,
-    colors?.unchanged,
-  );
+  const unchanged = resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisText, colors?.unchanged);
 
   return {
     up,
     down,
     unchanged,
-    volumeUp: resolveColor(
+    volumeUp: resolveColor(styles, colors?.volumeUp ?? up),
+    volumeDown: resolveColor(styles, colors?.volumeDown ?? down),
+    axisText: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisText, colors?.axisText),
+    axisLine: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisLine, colors?.axisLine),
+    grid: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.grid, colors?.grid),
+    crosshair: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.axisText, colors?.crosshair),
+    crosshairLabelBackground: resolveTokenColor(
       styles,
-      colors?.volumeUp ?? up,
+      CHART_TOKEN_VARIABLES.tooltipBackground,
+      colors?.crosshairLabelBackground,
     ),
-    volumeDown: resolveColor(
-      styles,
-      colors?.volumeDown ?? down,
-    ),
-    axisText: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.axisText,
-      colors?.axisText,
-    ),
-    axisLine: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.axisLine,
-      colors?.axisLine,
-    ),
-    grid: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.grid,
-      colors?.grid,
-    ),
-    crosshair: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.axisText,
-      colors?.crosshair,
-    ),
-    crosshairLabelBackground:
-      resolveTokenColor(
-        styles,
-        CHART_TOKEN_VARIABLES.tooltipBackground,
-        colors?.crosshairLabelBackground,
-      ),
     crosshairLabelText: resolveTokenColor(
       styles,
       CHART_TOKEN_VARIABLES.tooltipText,
@@ -213,11 +146,7 @@ export const resolveCandlestickChartColors = (
       CHART_TOKEN_VARIABLES.tooltipBackground,
       colors?.tooltipBackground,
     ),
-    tooltipText: resolveTokenColor(
-      styles,
-      CHART_TOKEN_VARIABLES.tooltipText,
-      colors?.tooltipText,
-    ),
+    tooltipText: resolveTokenColor(styles, CHART_TOKEN_VARIABLES.tooltipText, colors?.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
       CHART_TOKEN_VARIABLES.tooltipBorder,
@@ -226,9 +155,7 @@ export const resolveCandlestickChartColors = (
   };
 };
 
-const toTimestamp = (
-  value: CandlestickChartPoint['t'],
-): number => {
+const toTimestamp = (value: CandlestickChartPoint['t']): number => {
   if (value instanceof Date) {
     return value.getTime();
   }
@@ -240,14 +167,9 @@ const toTimestamp = (
   return new Date(value).getTime();
 };
 
-const toNumber = (
-  value: string | number,
-): number =>
-  Number.parseFloat(String(value));
+const toNumber = (value: string | number): number => Number.parseFloat(String(value));
 
-const toFinancialDataPoint = (
-  point: CandlestickChartPoint,
-): FinancialCandlestickPoint => ({
+const toFinancialDataPoint = (point: CandlestickChartPoint): FinancialCandlestickPoint => ({
   x: toTimestamp(point.t),
   o: toNumber(point.o),
   h: toNumber(point.h),
@@ -255,22 +177,12 @@ const toFinancialDataPoint = (
   c: toNumber(point.c),
 });
 
-const getDefaultVolumeScaleMax = (
-  data: CandlestickChartPoint[],
-): number => {
-  const maxVolume = Math.max(
-    ...data.map((item) => toNumber(item.v)),
-  );
+const getDefaultVolumeScaleMax = (data: CandlestickChartPoint[]): number => {
+  const maxVolume = Math.max(...data.map((item) => toNumber(item.v)));
 
-  const resolvedMax =
-    Number.isFinite(maxVolume) && maxVolume > 0
-      ? maxVolume
-      : 1;
+  const resolvedMax = Number.isFinite(maxVolume) && maxVolume > 0 ? maxVolume : 1;
 
-  return (
-    resolvedMax *
-    CANDLESTICK_CHART_CONFIG.volumeScaleMultiplier
-  );
+  return resolvedMax * CANDLESTICK_CHART_CONFIG.volumeScaleMultiplier;
 };
 
 export const createCandlestickChartOptions = ({
@@ -448,22 +360,15 @@ export const createCandlestickChartData = ({
       y: toNumber(item.v),
     })),
     backgroundColor: data.map((item) =>
-      toNumber(item.c) >= toNumber(item.o)
-        ? colors.volumeUp
-        : colors.volumeDown,
+      toNumber(item.c) >= toNumber(item.o) ? colors.volumeUp : colors.volumeDown,
     ),
     borderWidth: 0,
-    barPercentage:
-      CANDLESTICK_CHART_CONFIG.volumeBarPercentage,
-    categoryPercentage:
-      CANDLESTICK_CHART_CONFIG.volumeCategoryPercentage,
+    barPercentage: CANDLESTICK_CHART_CONFIG.volumeBarPercentage,
+    categoryPercentage: CANDLESTICK_CHART_CONFIG.volumeCategoryPercentage,
     order: CANDLESTICK_CHART_CONFIG.volumeOrder,
   };
 
   return {
-    datasets: [
-      volumeDataset,
-      candleDataset,
-    ],
+    datasets: [volumeDataset, candleDataset],
   } as unknown as ChartJSData;
 };

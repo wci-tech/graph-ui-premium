@@ -1,7 +1,11 @@
 import type { Plugin } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
-import type { ChartJSData, ChartJSDataset, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
+import type {
+  ChartJSData,
+  ChartJSDataset,
+  ChartJSOptions,
+} from '@/components/chartjs/ChartJS.types';
 
 import type {
   NetworkGraphColors,
@@ -69,10 +73,7 @@ const getRecordConfig = (
 const resolveCssVariable = (element: HTMLElement, variableName: string): string =>
   getComputedStyle(element).getPropertyValue(variableName).trim();
 
-const resolveSeriesColors = (
-  element: HTMLElement,
-  colors?: NetworkGraphColors,
-): string[] =>
+const resolveSeriesColors = (element: HTMLElement, colors?: NetworkGraphColors): string[] =>
   CHART_COLOR_VARIABLES.map(
     (variable, index) => colors?.series?.[index] ?? resolveCssVariable(element, variable),
   );
@@ -82,32 +83,23 @@ export const resolveNetworkGraphColors = (
   colors?: NetworkGraphColors,
 ): NetworkGraphResolvedColors => ({
   series: resolveSeriesColors(element, colors),
-  axisText:
-    colors?.axisText ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.axisText),
-  axisLine:
-    colors?.axisLine ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.axisLine),
-  grid:
-    colors?.grid ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.grid),
+  axisText: colors?.axisText ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.axisText),
+  axisLine: colors?.axisLine ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.axisLine),
+  grid: colors?.grid ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.grid),
   tooltipBackground:
     colors?.tooltipBackground ??
     resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipBackground),
   tooltipText:
     colors?.tooltipText ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipText),
   tooltipBorder:
-    colors?.tooltipBorder ??
-    resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipBorder),
+    colors?.tooltipBorder ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipBorder),
 });
 
 export const createNetworkGraphCrosshairPlugin = (): Plugin<'forceDirectedGraph'> => ({
   id: 'networkCrosshair',
   afterDatasetsDraw: (chart) => {
-    const pluginOptions = isRecord(chart.options.plugins)
-      ? chart.options.plugins
-      : undefined;
-    const config = getRecordConfig(
-      pluginOptions,
-      'networkCrosshair',
-    ) as NetworkCrosshairOptions;
+    const pluginOptions = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
+    const config = getRecordConfig(pluginOptions, 'networkCrosshair') as NetworkCrosshairOptions;
 
     if (config.enabled !== true) return;
 
@@ -120,9 +112,7 @@ export const createNetworkGraphCrosshairPlugin = (): Plugin<'forceDirectedGraph'
     ctx.save();
     ctx.strokeStyle = config.color ?? '';
     ctx.lineWidth = config.width ?? NETWORK_GRAPH_CONFIG.crosshairWidth;
-    ctx.setLineDash(
-      config.dash ?? Array.from(NETWORK_GRAPH_CONFIG.crosshairDash),
-    );
+    ctx.setLineDash(config.dash ?? Array.from(NETWORK_GRAPH_CONFIG.crosshairDash));
 
     if (config.showHorizontal !== false) {
       ctx.beginPath();
@@ -142,10 +132,7 @@ export const createNetworkGraphCrosshairPlugin = (): Plugin<'forceDirectedGraph'
   },
 });
 
-export const createNetworkGraphData = ({
-  data,
-  colors,
-}: NetworkGraphDataParams): ChartJSData => {
+export const createNetworkGraphData = ({ data, colors }: NetworkGraphDataParams): ChartJSData => {
   const nodeIds = data.nodes.map((node) => String(node.id));
 
   const graphNodes: ChartJSGraphNode[] = data.nodes.map((node) => ({
@@ -235,17 +222,14 @@ export const createNetworkGraphOptions = ({
     },
     simulation: {
       enabled: true,
-      iterations:
-        options?.simulationIterations ?? NETWORK_GRAPH_CONFIG.simulationIterations,
+      iterations: options?.simulationIterations ?? NETWORK_GRAPH_CONFIG.simulationIterations,
       forces: {
         center: true,
         manyBody: {
-          strength:
-            options?.manyBodyStrength ?? NETWORK_GRAPH_CONFIG.manyBodyStrength,
+          strength: options?.manyBodyStrength ?? NETWORK_GRAPH_CONFIG.manyBodyStrength,
         },
         link: {
-          distance:
-            options?.linkDistance ?? NETWORK_GRAPH_CONFIG.linkDistance,
+          distance: options?.linkDistance ?? NETWORK_GRAPH_CONFIG.linkDistance,
         },
       },
     },
@@ -269,8 +253,7 @@ export const createNetworkGraphOptions = ({
         backgroundColor: colors.series[0],
         borderColor: colors.series[0],
         radius: options?.nodeRadius ?? NETWORK_GRAPH_CONFIG.nodeRadius,
-        hoverRadius:
-          options?.nodeHoverRadius ?? NETWORK_GRAPH_CONFIG.nodeHoverRadius,
+        hoverRadius: options?.nodeHoverRadius ?? NETWORK_GRAPH_CONFIG.nodeHoverRadius,
       },
     },
     plugins: {

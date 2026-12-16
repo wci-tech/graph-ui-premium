@@ -36,10 +36,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  TreemapChartRegistryKey,
-  TreemapChartRegistryEntry
->({
+export const getComponent = createRegistry<TreemapChartRegistryKey, TreemapChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

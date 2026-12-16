@@ -2,10 +2,7 @@ import { createRegistry } from '@/registry';
 
 import type { BubbleChartEffect } from '../BubbleChart.types';
 
-import type {
-  BubbleChartRegistryEntry,
-  BubbleChartRegistryKey,
-} from './BubbleChartEngine.types';
+import type { BubbleChartRegistryEntry, BubbleChartRegistryKey } from './BubbleChartEngine.types';
 
 const effectLoaders: Partial<
   Record<Exclude<BubbleChartEffect, 'none'>, () => Promise<BubbleChartRegistryEntry>>
@@ -36,10 +33,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  BubbleChartRegistryKey,
-  BubbleChartRegistryEntry
->({
+export const getComponent = createRegistry<BubbleChartRegistryKey, BubbleChartRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

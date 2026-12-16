@@ -1,7 +1,4 @@
-import type {
-  EChartsOption,
-  FunnelSeriesOption,
-} from 'echarts';
+import type { EChartsOption, FunnelSeriesOption } from 'echarts';
 
 import { FUNNEL_CHART_CONFIG } from './base/BaseFunnelChart.constants';
 import type { FunnelChartDefinition } from './base/BaseFunnelChart.utils';
@@ -12,9 +9,7 @@ const createSeries = (
   index: number,
 ): FunnelSeriesOption => ({
   id: `funnel-series-${index}`,
-  name:
-    item.label ||
-    FUNNEL_CHART_CONFIG.name,
+  name: item.label || FUNNEL_CHART_CONFIG.name,
   type: 'funnel',
   left: FUNNEL_CHART_CONFIG.left,
   right: FUNNEL_CHART_CONFIG.right,
@@ -31,28 +26,18 @@ const createSeries = (
   label: {
     show: true,
     position: 'inside',
-    color:
-      definition.funnelChartColors
-        .tooltipText,
-    fontSize:
-      FUNNEL_CHART_CONFIG.labelFontSize,
-    fontWeight: definition.boldLabels
-      ? 'bold'
-      : 'normal',
-    lineHeight:
-      FUNNEL_CHART_CONFIG.labelLineHeight,
+    color: definition.funnelChartColors.tooltipText,
+    fontSize: FUNNEL_CHART_CONFIG.labelFontSize,
+    fontWeight: definition.boldLabels ? 'bold' : 'normal',
+    lineHeight: FUNNEL_CHART_CONFIG.labelLineHeight,
     formatter: '{b}',
   },
   labelLine: {
     show: true,
-    length:
-      FUNNEL_CHART_CONFIG.labelLineLength,
-    length2:
-      FUNNEL_CHART_CONFIG.labelLineLength2,
+    length: FUNNEL_CHART_CONFIG.labelLineLength,
+    length2: FUNNEL_CHART_CONFIG.labelLineLength2,
     lineStyle: {
-      color:
-        definition.funnelChartColors
-          .axisLine,
+      color: definition.funnelChartColors.axisLine,
       width: 1,
       type: 'solid',
     },
@@ -61,31 +46,19 @@ const createSeries = (
     disabled: true,
   },
   itemStyle: {
-    borderColor:
-      definition.funnelChartColors
-        .axisLine,
-    borderWidth:
-      FUNNEL_CHART_CONFIG.borderWidth,
+    borderColor: definition.funnelChartColors.axisLine,
+    borderWidth: FUNNEL_CHART_CONFIG.borderWidth,
   },
-  data: definition.labels.map(
-    (label, dataIndex) => ({
-      name: label,
-      value:
-        item.data[dataIndex] ?? 0,
-      itemStyle: {
-        color:
-          item.colors[
-          dataIndex %
-          item.colors.length
-          ],
-      },
-    }),
-  ),
+  data: definition.labels.map((label, dataIndex) => ({
+    name: label,
+    value: item.data[dataIndex] ?? 0,
+    itemStyle: {
+      color: item.colors[dataIndex % item.colors.length],
+    },
+  })),
 });
 
-export const getFunnelConfig = (
-  definition: FunnelChartDefinition,
-): EChartsOption => ({
+export const getFunnelConfig = (definition: FunnelChartDefinition): EChartsOption => ({
   grid: {
     show: false,
   },
@@ -99,42 +72,22 @@ export const getFunnelConfig = (
   },
   tooltip: {
     trigger: 'item',
-    formatter:
-      '{a}<br />{b}: <b>{c}</b>',
-    backgroundColor:
-      definition.funnelChartColors
-        .tooltipBackground,
-    borderColor:
-      definition.funnelChartColors
-        .tooltipBorder,
+    formatter: '{a}<br />{b}: <b>{c}</b>',
+    backgroundColor: definition.funnelChartColors.tooltipBackground,
+    borderColor: definition.funnelChartColors.tooltipBorder,
     borderWidth: 1,
     textStyle: {
-      color:
-        definition.funnelChartColors
-          .tooltipText,
+      color: definition.funnelChartColors.tooltipText,
     },
   },
   legend: {
     show: definition.showLegend,
-    bottom:
-      FUNNEL_CHART_CONFIG.legendBottom,
+    bottom: FUNNEL_CHART_CONFIG.legendBottom,
     left: 'center',
     textStyle: {
-      color:
-        definition.funnelChartColors
-          .axisText,
-      fontWeight:
-        definition.boldLegends
-          ? 'bold'
-          : 'normal',
+      color: definition.funnelChartColors.axisText,
+      fontWeight: definition.boldLegends ? 'bold' : 'normal',
     },
   },
-  series: definition.series.map(
-    (item, index) =>
-      createSeries(
-        item,
-        definition,
-        index,
-      ),
-  ),
+  series: definition.series.map((item, index) => createSeries(item, definition, index)),
 });

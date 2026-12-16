@@ -21,17 +21,10 @@ const ECHARTS_AREA_EFFECTS: readonly AreaChartEffect[] = [
   'staggered-reveal',
 ];
 
-const ECHARTS_AREA_APPEARANCES: readonly AreaChartAppearance[] = [
-  'basic',
-  'smooth',
-];
+const ECHARTS_AREA_APPEARANCES: readonly AreaChartAppearance[] = ['basic', 'smooth'];
 
-const resolveEffect = (
-  effect: EngineRendererProps['effect'],
-): AreaChartEffect =>
-  ECHARTS_AREA_EFFECTS.includes(effect as AreaChartEffect)
-    ? (effect as AreaChartEffect)
-    : 'none';
+const resolveEffect = (effect: EngineRendererProps['effect']): AreaChartEffect =>
+  ECHARTS_AREA_EFFECTS.includes(effect as AreaChartEffect) ? (effect as AreaChartEffect) : 'none';
 
 const resolveAppearance = (
   appearance: EngineRendererProps['appearance'],
@@ -40,30 +33,18 @@ const resolveAppearance = (
     return 'smooth';
   }
 
-  return ECHARTS_AREA_APPEARANCES.includes(
-    appearance as AreaChartAppearance,
-  )
+  return ECHARTS_AREA_APPEARANCES.includes(appearance as AreaChartAppearance)
     ? (appearance as AreaChartAppearance)
     : undefined;
 };
 
-const resolveOptions = (
-  options: EngineRendererProps['options'],
-): AreaChartOptions | undefined =>
-  options
-    ? (options as AreaChartOptions)
-    : undefined;
+const resolveOptions = (options: EngineRendererProps['options']): AreaChartOptions | undefined =>
+  options ? (options as AreaChartOptions) : undefined;
 
-const resolveColors = (
-  colors: EngineRendererProps['colors'],
-): AreaChartColors | undefined =>
-  colors
-    ? (colors as AreaChartColors)
-    : undefined;
+const resolveColors = (colors: EngineRendererProps['colors']): AreaChartColors | undefined =>
+  colors ? (colors as AreaChartColors) : undefined;
 
-const toAreaChartData = (
-  series: EngineRendererProps['data']['series'],
-): AreaChartSeries[] =>
+const toAreaChartData = (series: EngineRendererProps['data']['series']): AreaChartSeries[] =>
   series.map((seriesItem) =>
     compactObject({
       label: seriesItem.label,

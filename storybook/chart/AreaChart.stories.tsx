@@ -461,12 +461,9 @@ export const DefaultRendering = () => (
                 engine="chart-2"
                 data={commonData}
                 appearance="smooth"
-                effect="line-reveal"
-                showDownload={false}
+                effect="progressive-trace"
                 options={{
-                  legend: {
-                    show: true,
-                  },
+                  showLegend: true,
                 }}
               />
             </ChartCard>
@@ -532,7 +529,8 @@ export const Colors = () => (
                 data={commonData}
                 colors={customChartColors}
                 appearance="smooth"
-                effect="line-reveal"
+                effect="progressive-trace"
+                options={{ showLegend: true }}
               />
             </ChartCard>
           </ComparisonItem>
@@ -576,7 +574,8 @@ export const Colors = () => (
                 engine="chart-2"
                 data={customColorData}
                 appearance="smooth"
-                effect="line-reveal"
+                effect="progressive-trace"
+                options={{ showLegend: true }}
               />
             </ChartCard>
           </ComparisonItem>
@@ -639,7 +638,8 @@ export const Appearances = () => (
                 engine="chart-2"
                 data={commonData}
                 appearance="basic"
-                effect="line-reveal"
+                effect="progressive-trace"
+                options={{ showLegend: true }}
               />
             </ChartCard>
           </ComparisonItem>
@@ -683,7 +683,8 @@ export const Appearances = () => (
                 engine="chart-2"
                 data={commonData}
                 appearance="smooth"
-                effect="line-reveal"
+                effect="progressive-trace"
+                options={{ showLegend: true }}
               />
             </ChartCard>
           </ComparisonItem>
@@ -789,9 +790,7 @@ const AreaEffectComparison = ({
                   appearance="smooth"
                   effect={chart2Effect}
                   options={{
-                    legend: {
-                      show: useMultipleSeries,
-                    },
+                    showLegend: useMultipleSeries,
                   }}
                 />
               </ChartCard>
@@ -809,8 +808,8 @@ export const RevealEffect = () => (
     description="Progressive reveal animations draw the area series across the category axis."
     chart1Description="Chart 1 progressively traces the area line from the first data point to the last."
     chart1Effect="progressive-trace"
-    chart2Description="Chart 2 sequentially reveals the line, data points, and filled area."
-    chart2Effect="staggered-reveal"
+    chart2Description="Chart 2 progressively reveals the area series using linear easing."
+    chart2Effect="progressive-trace"
   />
 );
 
@@ -865,8 +864,8 @@ export const GlideEffect = () => (
     description="Smooth gliding animations transition the area series into its final plotted position."
     chart1Description="Chart 1 combines elastic easing with a smooth gliding entrance."
     chart1Effect="elastic-glide"
-    chart2Description="Chart 2 uses smooth interpolation to transition the rendered line."
-    chart2Effect="staggered-reveal"
+    chart2Description="Chart 2 uses elastic easing to transition the rendered line."
+    chart2Effect="elastic-glide"
   />
 );
 
@@ -956,13 +955,14 @@ export const CustomOptions = () => (
                 engine="chart-2"
                 data={commonData}
                 appearance="smooth"
-                effect="line-reveal"
+                effect="progressive-trace"
                 colors={{
                   tooltipBackground: 'var(--wci-chart-tooltip-background)',
                   tooltipText: 'var(--wci-chart-tooltip-text)',
                   tooltipBorder: 'var(--wci-chart-tooltip-border)',
                 }}
                 options={{
+                  showLegend: true,
                   tooltip: {
                     show: true,
                     trigger: 'axis',
@@ -1030,8 +1030,9 @@ export const CustomOptions = () => (
                 engine="chart-2"
                 data={commonData}
                 appearance="smooth"
-                effect="line-reveal"
+                effect="progressive-trace"
                 options={{
+                  showLegend: true,
                   crosshair: true,
 
                   tooltip: {

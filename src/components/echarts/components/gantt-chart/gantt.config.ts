@@ -7,22 +7,13 @@ import type {
 
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 
-import type {
-  GanttChartDefinition,
-  GanttChartResolvedTask,
-} from './base/BaseGanttChart.utils';
+import type { GanttChartDefinition, GanttChartResolvedTask } from './base/BaseGanttChart.utils';
 import { GANTT_CHART_CONFIG } from './base/BaseGanttChart.constants';
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const toTimestamp = (
-  value: string | number | Date,
-): number => {
+const toTimestamp = (value: string | number | Date): number => {
   if (value instanceof Date) {
     return value.getTime();
   }
@@ -34,35 +25,20 @@ const toTimestamp = (
   return new Date(value).getTime();
 };
 
-const formatDate = (
-  value: number,
-): string =>
-  new Date(value).toLocaleDateString(
-    [],
-    {
-      month: 'short',
-      day: 'numeric',
-    },
-  );
+const formatDate = (value: number): string =>
+  new Date(value).toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+  });
 
-const formatMonth = (
-  value: number,
-): string =>
-  new Date(value).toLocaleDateString(
-    [],
-    {
-      month: 'short',
-      year: 'numeric',
-    },
-  );
+const formatMonth = (value: number): string =>
+  new Date(value).toLocaleDateString([], {
+    month: 'short',
+    year: 'numeric',
+  });
 
-const formatAxisDate = (
-  value: number,
-  timeUnit: 'day' | 'week' | 'month',
-): string =>
-  timeUnit === 'month'
-    ? formatMonth(value)
-    : formatDate(value);
+const formatAxisDate = (value: number, timeUnit: 'day' | 'week' | 'month'): string =>
+  timeUnit === 'month' ? formatMonth(value) : formatDate(value);
 
 const getTimeBounds = (
   tasks: GanttChartResolvedTask[],
@@ -74,12 +50,7 @@ const getTimeBounds = (
     return {};
   }
 
-  const values = tasks.flatMap(
-    (task) => [
-      toTimestamp(task.start),
-      toTimestamp(task.end),
-    ],
-  );
+  const values = tasks.flatMap((task) => [toTimestamp(task.start), toTimestamp(task.end)]);
 
   return {
     min: Math.min(...values),
@@ -96,30 +67,26 @@ const createXAxis = ({
   readonly colors: GanttChartDefinition['ganttChartColors'];
   readonly timeUnit: 'day' | 'week' | 'month';
 }): XAXisComponentOption => {
-  const { min, max } =
-    getTimeBounds(tasks);
+  const { min, max } = getTimeBounds(tasks);
 
   return {
     type: 'value',
     ...(min !== undefined
       ? {
-        min,
-      }
+          min,
+        }
       : {}),
     ...(max !== undefined
       ? {
-        max,
-      }
+          max,
+        }
       : {}),
-    boundaryGap: [
-      ...GANTT_CHART_CONFIG.boundaryGap,
-    ],
+    boundaryGap: [...GANTT_CHART_CONFIG.boundaryGap],
     axisLine: {
       show: true,
       lineStyle: {
         color: colors.axisLine,
-        width:
-          GANTT_CHART_CONFIG.axisLineWidth,
+        width: GANTT_CHART_CONFIG.axisLineWidth,
       },
     },
     axisTick: {
@@ -130,14 +97,9 @@ const createXAxis = ({
     },
     axisLabel: {
       color: colors.axisText,
-      margin:
-        GANTT_CHART_CONFIG.axisLabelMargin,
+      margin: GANTT_CHART_CONFIG.axisLabelMargin,
       hideOverlap: true,
-      formatter: (value: number) =>
-        formatAxisDate(
-          value,
-          timeUnit,
-        ),
+      formatter: (value: number) => formatAxisDate(value, timeUnit),
     },
     splitLine: {
       show: true,
@@ -158,9 +120,7 @@ const createYAxis = ({
   readonly boldLabels: boolean;
 }): YAXisComponentOption => ({
   type: 'category',
-  data: tasks.map(
-    (task) => task.label,
-  ),
+  data: tasks.map((task) => task.label),
   inverse: true,
   axisLine: {
     show: false,
@@ -171,30 +131,22 @@ const createYAxis = ({
   axisLabel: {
     show: true,
     color: colors.axisText,
-    fontWeight: boldLabels
-      ? 'bold'
-      : 'normal',
-    margin:
-      GANTT_CHART_CONFIG.taskLabelMargin,
-    width:
-      GANTT_CHART_CONFIG.taskLabelWidth,
+    fontWeight: boldLabels ? 'bold' : 'normal',
+    margin: GANTT_CHART_CONFIG.taskLabelMargin,
+    width: GANTT_CHART_CONFIG.taskLabelWidth,
     overflow: 'truncate',
     align: 'right',
   },
 });
 
-const createPlaceholderSeries = (
-  tasks: GanttChartResolvedTask[],
-): BarSeriesOption => ({
+const createPlaceholderSeries = (tasks: GanttChartResolvedTask[]): BarSeriesOption => ({
   id: 'gantt-placeholder',
   name: 'Placeholder',
   type: 'bar',
   stack: 'gantt',
   silent: true,
-  barMaxWidth:
-    GANTT_CHART_CONFIG.barMaxWidth,
-  barCategoryGap:
-    GANTT_CHART_CONFIG.barCategoryGap,
+  barMaxWidth: GANTT_CHART_CONFIG.barMaxWidth,
+  barCategoryGap: GANTT_CHART_CONFIG.barCategoryGap,
   itemStyle: {
     color: 'transparent',
     borderColor: 'transparent',
@@ -202,91 +154,56 @@ const createPlaceholderSeries = (
   emphasis: {
     disabled: true,
   },
-  data: tasks.map(
-    (task) =>
-      toTimestamp(task.start),
-  ),
+  data: tasks.map((task) => toTimestamp(task.start)),
 });
 
-const createDurationSeries = (
-  tasks: GanttChartResolvedTask[],
-): BarSeriesOption => ({
+const createDurationSeries = (tasks: GanttChartResolvedTask[]): BarSeriesOption => ({
   id: 'gantt-duration',
   name: 'Project Roadmap',
   type: 'bar',
   stack: 'gantt',
-  barMaxWidth:
-    GANTT_CHART_CONFIG.barMaxWidth,
-  barCategoryGap:
-    GANTT_CHART_CONFIG.barCategoryGap,
+  barMaxWidth: GANTT_CHART_CONFIG.barMaxWidth,
+  barCategoryGap: GANTT_CHART_CONFIG.barCategoryGap,
   animation: true,
-  animationDuration:
-    GANTT_CHART_CONFIG.animationDuration,
-  animationDurationUpdate:
-    GANTT_CHART_CONFIG.animationDuration,
+  animationDuration: GANTT_CHART_CONFIG.animationDuration,
+  animationDurationUpdate: GANTT_CHART_CONFIG.animationDuration,
   animationEasing: 'cubicOut',
   animationEasingUpdate: 'cubicOut',
   itemStyle: {
-    borderRadius:
-      GANTT_CHART_CONFIG.borderRadius,
-    color: (params) =>
-      tasks[params.dataIndex]?.color,
+    borderRadius: GANTT_CHART_CONFIG.borderRadius,
+    color: (params) => tasks[params.dataIndex]?.color,
   },
-  data: tasks.map(
-    (task) =>
-      toTimestamp(task.end) -
-      toTimestamp(task.start),
-  ),
+  data: tasks.map((task) => toTimestamp(task.end) - toTimestamp(task.start)),
 });
 
-export const getGanttConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const resolvedDefinition =
-    definition as unknown as GanttChartDefinition;
+export const getGanttConfig = (definition: EChartsDefinition): EChartsOption => {
+  const resolvedDefinition = definition as unknown as GanttChartDefinition;
 
-  const {
-    data: tasks,
-    ganttChartColors: colors,
-    ganttChartOptions: options,
-  } = resolvedDefinition;
+  const { data: tasks, ganttChartColors: colors, ganttChartOptions: options } = resolvedDefinition;
 
-  if (
-    !colors ||
-    colors.series.length === 0
-  ) {
+  if (!colors || colors.series.length === 0) {
     return {};
   }
 
-  const timeUnit =
-    options?.timeUnit ??
-    GANTT_CHART_CONFIG.defaultTimeUnit;
+  const timeUnit = options?.timeUnit ?? GANTT_CHART_CONFIG.defaultTimeUnit;
 
   return {
     animation: true,
-    animationDuration:
-      GANTT_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      GANTT_CHART_CONFIG.animationDuration,
+    animationDuration: GANTT_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: GANTT_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     grid: {
-      left:
-        GANTT_CHART_CONFIG.grid.left,
-      right:
-        GANTT_CHART_CONFIG.grid.right,
-      top:
-        GANTT_CHART_CONFIG.grid.top,
-      bottom:
-        GANTT_CHART_CONFIG.grid.bottom,
+      left: GANTT_CHART_CONFIG.grid.left,
+      right: GANTT_CHART_CONFIG.grid.right,
+      top: GANTT_CHART_CONFIG.grid.top,
+      bottom: GANTT_CHART_CONFIG.grid.bottom,
       containLabel: true,
     },
     tooltip: {
       trigger: 'item',
-      backgroundColor:
-        colors.tooltipBackground,
-      borderColor:
-        colors.tooltipBorder,
+      backgroundColor: colors.tooltipBackground,
+      borderColor: colors.tooltipBorder,
       textStyle: {
         color: colors.tooltipText,
       },
@@ -295,20 +212,15 @@ export const getGanttConfig = (
           return '';
         }
 
-        const dataIndex = Number(
-          params['dataIndex'],
-        );
+        const dataIndex = Number(params['dataIndex']);
 
-        const task =
-          tasks[dataIndex];
+        const task = tasks[dataIndex];
 
         if (!task) {
           return '';
         }
 
-        return `${task.label}<br />${formatDate(
-          toTimestamp(task.start),
-        )} - ${formatDate(
+        return `${task.label}<br />${formatDate(toTimestamp(task.start))} - ${formatDate(
           toTimestamp(task.end),
         )}`;
       },
@@ -321,8 +233,7 @@ export const getGanttConfig = (
     yAxis: createYAxis({
       tasks,
       colors,
-      boldLabels:
-        options?.boldLabels ?? false,
+      boldLabels: options?.boldLabels ?? false,
     }),
     dataZoom: [
       {
@@ -333,9 +244,6 @@ export const getGanttConfig = (
         end: 100,
       },
     ],
-    series: [
-      createPlaceholderSeries(tasks),
-      createDurationSeries(tasks),
-    ],
+    series: [createPlaceholderSeries(tasks), createDurationSeries(tasks)],
   };
 };

@@ -12,9 +12,7 @@ export const resolveCandlestickChartEffect = (
     return undefined;
   }
 
-  const module = getComponent(effect) as
-    | EChartsEffectStyleModule
-    | undefined;
+  const module = getComponent(effect) as EChartsEffectStyleModule | undefined;
 
   return module?.resolve();
 };

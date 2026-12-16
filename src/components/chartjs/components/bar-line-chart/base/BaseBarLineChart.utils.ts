@@ -1,9 +1,6 @@
 import type { TooltipItem } from 'chart.js';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import { isRecord } from '@/common/utils/Common.utils';
 import type {
   ChartJSData,
@@ -32,10 +29,7 @@ const TREND_COLOR_VARIABLES = {
 /* Record helpers                                                              */
 /* -------------------------------------------------------------------------- */
 
-const getNestedRecord = (
-  source: unknown,
-  ...keys: string[]
-): Record<string, unknown> => {
+const getNestedRecord = (source: unknown, ...keys: string[]): Record<string, unknown> => {
   let current: unknown = source;
 
   for (const key of keys) {
@@ -53,25 +47,17 @@ const getNestedRecord = (
 /* Color resolution                                                            */
 /* -------------------------------------------------------------------------- */
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[BarLineChart] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[BarLineChart] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -97,14 +83,10 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[BarLineChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[BarLineChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -124,58 +106,29 @@ export const resolveBarLineChartColors = (
 ): BarLineChartResolvedColors => {
   const styles = getComputedStyle(element);
 
-  const series =
-    colors?.series?.length
-      ? colors.series.map((color) => resolveColor(styles, color))
-      : resolveDefaultSeriesColors(styles);
+  const series = colors?.series?.length
+    ? colors.series.map((color) => resolveColor(styles, color))
+    : resolveDefaultSeriesColors(styles);
 
   return {
     series,
-    axisText: resolveTokenColor(
-      styles,
-      colors?.axisText,
-      CHART_TOKEN_VARIABLES.axisText,
-    ),
-    axisLine: resolveTokenColor(
-      styles,
-      colors?.axisLine,
-      CHART_TOKEN_VARIABLES.axisLine,
-    ),
-    grid: resolveTokenColor(
-      styles,
-      colors?.grid,
-      CHART_TOKEN_VARIABLES.grid,
-    ),
+    axisText: resolveTokenColor(styles, colors?.axisText, CHART_TOKEN_VARIABLES.axisText),
+    axisLine: resolveTokenColor(styles, colors?.axisLine, CHART_TOKEN_VARIABLES.axisLine),
+    grid: resolveTokenColor(styles, colors?.grid, CHART_TOKEN_VARIABLES.grid),
     tooltipBackground: resolveTokenColor(
       styles,
       colors?.tooltipBackground,
       CHART_TOKEN_VARIABLES.tooltipBackground,
     ),
-    tooltipText: resolveTokenColor(
-      styles,
-      colors?.tooltipText,
-      CHART_TOKEN_VARIABLES.tooltipText,
-    ),
+    tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
       colors?.tooltipBorder,
       CHART_TOKEN_VARIABLES.tooltipBorder,
     ),
-    trendUp: resolveTokenColor(
-      styles,
-      colors?.trendUp,
-      TREND_COLOR_VARIABLES.up,
-    ),
-    trendDown: resolveTokenColor(
-      styles,
-      colors?.trendDown,
-      TREND_COLOR_VARIABLES.down,
-    ),
-    trendNeutral: resolveTokenColor(
-      styles,
-      colors?.trendNeutral,
-      CHART_TOKEN_VARIABLES.axisText,
-    ),
+    trendUp: resolveTokenColor(styles, colors?.trendUp, TREND_COLOR_VARIABLES.up),
+    trendDown: resolveTokenColor(styles, colors?.trendDown, TREND_COLOR_VARIABLES.down),
+    trendNeutral: resolveTokenColor(styles, colors?.trendNeutral, CHART_TOKEN_VARIABLES.axisText),
   };
 };
 
@@ -183,12 +136,8 @@ export const resolveBarLineChartColors = (
 /* Dataset helpers                                                             */
 /* -------------------------------------------------------------------------- */
 
-const getAppearanceTension = (
-  appearance: BarLineChartAppearance,
-): number =>
-  appearance === 'basic'
-    ? BAR_LINE_CHART_CONFIG.basicTension
-    : BAR_LINE_CHART_CONFIG.smoothTension;
+const getAppearanceTension = (appearance: BarLineChartAppearance): number =>
+  appearance === 'basic' ? BAR_LINE_CHART_CONFIG.basicTension : BAR_LINE_CHART_CONFIG.smoothTension;
 
 const getDatasetColor = (
   dataset: BarLineChartDataset,
@@ -233,8 +182,7 @@ const getTrendPointColors = (
 
 const getReferenceBarValues = (
   data: readonly BarLineChartDataset[],
-): readonly number[] | undefined =>
-  data.find(({ type }) => type === 'bar')?.data;
+): readonly number[] | undefined => data.find(({ type }) => type === 'bar')?.data;
 
 const getLineRenderValues = (
   dataset: BarLineChartDataset,
@@ -245,9 +193,7 @@ const getLineRenderValues = (
     return Array.from(dataset.data);
   }
 
-  return dataset.data.map(
-    (lineValue, index) => barValues[index] ?? lineValue,
-  );
+  return dataset.data.map((lineValue, index) => barValues[index] ?? lineValue);
 };
 
 /* -------------------------------------------------------------------------- */
@@ -269,9 +215,7 @@ const createLineDataset = ({
   readonly appearance: BarLineChartAppearance;
   readonly colors: BarLineChartResolvedColors;
 }): ChartJSDataset => {
-  const pointColors = showTrendPoints
-    ? getTrendPointColors(renderValues, colors)
-    : color;
+  const pointColors = showTrendPoints ? getTrendPointColors(renderValues, colors) : color;
 
   return {
     type: 'line',
@@ -281,15 +225,12 @@ const createLineDataset = ({
     order: 0,
     backgroundColor: 'transparent',
     borderColor: color,
-    borderWidth:
-      dataset.borderWidth ?? BAR_LINE_CHART_CONFIG.lineBorderWidth,
+    borderWidth: dataset.borderWidth ?? BAR_LINE_CHART_CONFIG.lineBorderWidth,
     fill: false,
     tension: dataset.tension ?? getAppearanceTension(appearance),
     spanGaps: true,
-    pointRadius:
-      dataset.pointRadius ?? BAR_LINE_CHART_CONFIG.pointRadius,
-    pointHoverRadius:
-      dataset.pointHoverRadius ?? BAR_LINE_CHART_CONFIG.pointHoverRadius,
+    pointRadius: dataset.pointRadius ?? BAR_LINE_CHART_CONFIG.pointRadius,
+    pointHoverRadius: dataset.pointHoverRadius ?? BAR_LINE_CHART_CONFIG.pointHoverRadius,
     pointBackgroundColor: pointColors,
     pointBorderColor: pointColors,
     pointBorderWidth: 0,
@@ -309,6 +250,7 @@ const createBarDataset = ({
   readonly barWidth: number;
 }): ChartJSDataset => {
   const resolvedBarWidth = dataset.barWidth ?? barWidth;
+  const borderRadius = dataset.borderRadius ?? BAR_LINE_CHART_CONFIG.barBorderRadius;
 
   return {
     type: 'bar',
@@ -318,10 +260,13 @@ const createBarDataset = ({
     order: 1,
     backgroundColor: color,
     borderColor: color,
-    borderWidth:
-      dataset.borderWidth ?? BAR_LINE_CHART_CONFIG.barBorderWidth,
-    borderRadius:
-      dataset.borderRadius ?? BAR_LINE_CHART_CONFIG.barBorderRadius,
+    borderWidth: dataset.borderWidth ?? BAR_LINE_CHART_CONFIG.barBorderWidth,
+    borderRadius: {
+      topLeft: borderRadius,
+      topRight: borderRadius,
+      bottomLeft: 0,
+      bottomRight: 0,
+    },
     borderSkipped: false,
     barThickness: resolvedBarWidth,
     maxBarThickness: resolvedBarWidth,
@@ -363,11 +308,7 @@ export const createBarLineChartData = ({
         dataset,
         color,
         showTrendPoints,
-        renderValues: getLineRenderValues(
-          dataset,
-          barValues,
-          alignLineToBars,
-        ),
+        renderValues: getLineRenderValues(dataset, barValues, alignLineToBars),
         appearance,
         colors,
       });
@@ -390,15 +331,10 @@ export const createBarLineChartData = ({
 /* Tooltip                                                                     */
 /* -------------------------------------------------------------------------- */
 
-const getTooltipLabel = (
-  context: TooltipItem<'bar' | 'line'>,
-): string => {
+const getTooltipLabel = (context: TooltipItem<'bar' | 'line'>): string => {
   const label = context.dataset.label ?? 'Dataset';
 
-  const parsedValue =
-    typeof context.parsed.y === 'number'
-      ? context.parsed.y
-      : context.parsed.x;
+  const parsedValue = typeof context.parsed.y === 'number' ? context.parsed.y : context.parsed.x;
 
   const value = typeof parsedValue === 'number' ? parsedValue : 0;
 
@@ -416,6 +352,11 @@ export const createBarLineChartOptions = ({
   readonly options?: BarLineChartOptions;
   readonly colors: BarLineChartResolvedColors;
 }): ChartJSOptions => {
+  const {
+    touchBarTop: _touchBarTop,
+    alignLineToBars: _alignLineToBars,
+    ...rendererOptions
+  } = options ?? {};
   const scales = getNestedRecord(options, 'scales');
   const xScale = getNestedRecord(scales, 'x');
   const yScale = getNestedRecord(scales, 'y');
@@ -446,7 +387,7 @@ export const createBarLineChartOptions = ({
   const labelWeight = options?.boldLabels ? 'bold' : 'normal';
 
   return {
-    ...options,
+    ...rendererOptions,
     responsive: true,
     maintainAspectRatio: false,
 

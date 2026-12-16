@@ -3,16 +3,9 @@ import type { ReactNode, RefObject } from 'react';
 import type { StyleType } from '@wci-tech/core-ui-premium';
 import type { ActiveElement, ChartEvent } from 'chart.js';
 
-import type {
-  ChartJSData,
-  ChartJSOptions,
-  ChartjsProps,
-} from '@/components/chartjs/ChartJS.types';
+import type { ChartJSData, ChartJSOptions, ChartjsProps } from '@/components/chartjs/ChartJS.types';
 import type { ChartJSEffect } from '@/components/chartjs/common-effects';
-import type {
-  ChartCustomStyles,
-  DownloadPlacement,
-} from '@/engines/engine.types';
+import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.types';
 
 export type DoughnutChartEffect = ChartJSEffect;
 
@@ -25,25 +18,20 @@ export interface DoughnutChartColors {
   readonly tooltipBorder?: string;
 }
 
-export type DoughnutChartResolvedColors =
-  Required<DoughnutChartColors>;
+export type DoughnutChartResolvedColors = Required<DoughnutChartColors>;
 
 export interface DoughnutChartCustomStyles {
   readonly wrapper?: StyleType;
   readonly chart?: StyleType;
 }
 
-export type DoughnutChartOptions =
-  ChartJSOptions & {
-    readonly boldLegends?: boolean;
-    readonly isBoxVisible?: boolean;
-    readonly chartBackground?: string;
-    readonly innerRadius?: string | number;
-    readonly onClick?: (
-      event: ChartEvent,
-      elements: ActiveElement[],
-    ) => void;
-  };
+export type DoughnutChartOptions = ChartJSOptions & {
+  readonly boldLegends?: boolean;
+  readonly isBoxVisible?: boolean;
+  readonly chartBackground?: string;
+  readonly innerRadius?: string | number;
+  readonly onClick?: (event: ChartEvent, elements: ActiveElement[]) => void;
+};
 
 export interface DoughnutChartProps {
   readonly labels: string[];
@@ -82,9 +70,7 @@ export interface DoughnutChartWrapperProps {
 export interface DoughnutChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly processedData: ChartJSData;
-  readonly doughnutOptions:
-  | ChartjsProps['options']
-  | undefined;
+  readonly doughnutOptions: ChartjsProps['options'] | undefined;
   readonly wrapperProps: DoughnutChartWrapperProps;
   readonly isReady: boolean;
 }

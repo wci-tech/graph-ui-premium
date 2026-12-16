@@ -1,11 +1,9 @@
-
-
-
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import type {
@@ -35,7 +33,6 @@ export const useAreaChart = ({
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
-
   const [resolvedColors, setResolvedColors] = useState<AreaChartResolvedColors>();
 
   /**
@@ -101,6 +98,7 @@ export const useAreaChart = ({
   const plugins = useMemo<AreaChartHookReturn['plugins']>(
     () => [
       CrosshairPlugin,
+      LegendSpacingPlugin,
       createPointHaloPlugin({
         enabled: true,
         radiusOffset: AREA_CHART_CONFIG.haloRadiusOffset,
@@ -125,10 +123,7 @@ export const useAreaChart = ({
     [appearance, className, effect, testId],
   );
 
-  const isReady =
-    rootElement !== null &&
-    resolvedColors !== undefined &&
-    areaOptions !== undefined;
+  const isReady = rootElement !== null && resolvedColors !== undefined && areaOptions !== undefined;
 
   return {
     wrapperRef,

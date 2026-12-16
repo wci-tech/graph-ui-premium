@@ -67,10 +67,7 @@ export const resolveTreemapChartColors = (
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(
-        styles,
-        resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
-      ),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
@@ -126,23 +123,23 @@ const resolveDataItems = (
       ? resolveColor(styles, item.color)
       : item.itemStyle?.color
         ? resolveColor(styles, item.itemStyle.color)
-        : inheritedColor ?? paletteColor;
+        : (inheritedColor ?? paletteColor);
 
     return {
       ...item,
       ...(color
         ? {
-          color,
-          itemStyle: {
-            ...item.itemStyle,
             color,
-          },
-        }
+            itemStyle: {
+              ...item.itemStyle,
+              color,
+            },
+          }
         : {}),
       ...(item.children?.length
         ? {
-          children: resolveDataItems(item.children, colors, styles, color),
-        }
+            children: resolveDataItems(item.children, colors, styles, color),
+          }
         : {}),
     };
   });
@@ -199,11 +196,7 @@ const mergeTreemapSeries = (
   if (!generatedSeries) return undefined;
 
   const generated = Array.isArray(generatedSeries) ? generatedSeries : [generatedSeries];
-  const custom = customSeries
-    ? Array.isArray(customSeries)
-      ? customSeries
-      : [customSeries]
-    : [];
+  const custom = customSeries ? (Array.isArray(customSeries) ? customSeries : [customSeries]) : [];
 
   if (!custom.length) return generatedSeries;
 
@@ -235,15 +228,15 @@ const mergeTreemapSeries = (
       },
       ...(customLevels.length
         ? {
-          levels: generatedLevels.map((level, levelIndex) => ({
-            ...asRecord(level),
-            ...asRecord(customLevels[levelIndex]),
-            itemStyle: {
-              ...asRecord(asRecord(level)['itemStyle']),
-              ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
-            },
-          })),
-        }
+            levels: generatedLevels.map((level, levelIndex) => ({
+              ...asRecord(level),
+              ...asRecord(customLevels[levelIndex]),
+              itemStyle: {
+                ...asRecord(asRecord(level)['itemStyle']),
+                ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
+              },
+            })),
+          }
         : {}),
     };
   }) as EChartsOption['series'];

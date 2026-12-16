@@ -3,142 +3,140 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import type {
-    BarLineChartHookProps,
-    BarLineChartHookReturn,
-    BarLineChartResolvedColors,
+  BarLineChartHookProps,
+  BarLineChartHookReturn,
+  BarLineChartResolvedColors,
 } from '../BarLineChart.types';
 import { BAR_LINE_CHART_CONFIG } from '../base/BaseBarLineChart.constants';
 import {
-    createBarLineChartData,
-    createBarLineChartOptions,
-    resolveBarLineChartColors,
+  createBarLineChartData,
+  createBarLineChartOptions,
+  resolveBarLineChartColors,
 } from '../base/BaseBarLineChart.utils';
 
 export const useBarLineChart = ({
+  data,
+  labels,
+  colors,
+  options,
+  appearance = 'smooth',
+  effect,
+  showTrendPoints = true,
+  customStyles,
+  rendererCustomStyles,
+  className,
+  testId = 'bar-line-chart-test-id',
+}: BarLineChartHookProps): BarLineChartHookReturn => {
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const [resolvedColors, setResolvedColors] = useState<BarLineChartResolvedColors>();
+
+  /**
+   * Capture the chart wrapper after mount so Canvas colors
+   * can be resolved from computed CSS custom properties.
+   */
+  useLayoutEffect(() => {
+    setRootElement(wrapperRef.current);
+  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
+
+  /**
+   * Resolve CSS variables and consumer overrides
+   * before passing color values to the Canvas API.
+   */
+  useLayoutEffect(() => {
+    if (!rootElement) {
+      return;
+    }
+
+    setResolvedColors(resolveBarLineChartColors(rootElement, colors));
+  }, [rootElement, colors, customStyles?.wrapper, rendererCustomStyles?.container]);
+
+  const barWidth = options?.barWidth ?? BAR_LINE_CHART_CONFIG.barWidth;
+  const alignLineToBars = options?.alignLineToBars ?? options?.touchBarTop ?? true;
+
+  const processedData = useMemo<BarLineChartHookReturn['processedData']>(() => {
+    if (!resolvedColors || !rootElement) {
+      return {
+        labels: Array.from(labels),
+        datasets: [],
+      };
+    }
+
+    return createBarLineChartData({
+      labels,
+      data,
+      colors: resolvedColors,
+      rootElement,
+      appearance,
+      showTrendPoints,
+      barWidth,
+      alignLineToBars,
+    });
+  }, [
+    alignLineToBars,
+    appearance,
+    barWidth,
     data,
     labels,
-    colors,
-    options,
-    appearance = 'smooth',
-    effect,
-    showTrendPoints = true,
-    customStyles,
-    rendererCustomStyles,
-    className,
-    testId = 'bar-line-chart-test-id',
-}: BarLineChartHookProps): BarLineChartHookReturn => {
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
-    const [resolvedColors, setResolvedColors] = useState<BarLineChartResolvedColors>();
+    resolvedColors,
+    rootElement,
+    showTrendPoints,
+  ]);
 
-    /**
-     * Capture the chart wrapper after mount so Canvas colors
-     * can be resolved from computed CSS custom properties.
-     */
-    useLayoutEffect(() => {
-        setRootElement(wrapperRef.current);
-    }, [customStyles?.wrapper, rendererCustomStyles?.container]);
+  const barLineOptions = useMemo<BarLineChartHookReturn['barLineOptions']>(() => {
+    if (!resolvedColors) {
+      return undefined;
+    }
 
-    /**
-     * Resolve CSS variables and consumer overrides
-     * before passing color values to the Canvas API.
-     */
-    useLayoutEffect(() => {
-        if (!rootElement) {
-            return;
-        }
-
-        setResolvedColors(resolveBarLineChartColors(rootElement, colors));
-    }, [rootElement, colors]);
-
-    const barWidth = options?.barWidth ?? BAR_LINE_CHART_CONFIG.barWidth;
-    const alignLineToBars = options?.alignLineToBars ?? true;
-
-
-    const processedData = useMemo<BarLineChartHookReturn['processedData']>(() => {
-        if (!resolvedColors || !rootElement) {
-            return {
-                labels: Array.from(labels),
-                datasets: [],
-            };
-        }
-
-        return createBarLineChartData({
-            labels,
-            data,
-            colors: resolvedColors,
-            rootElement,
-            appearance,
-            showTrendPoints,
-            barWidth,
-            alignLineToBars,
-        });
-    }, [
-        alignLineToBars,
-        appearance,
-        barWidth,
-        data,
-        labels,
-        resolvedColors,
-        rootElement,
-        showTrendPoints,
-    ]);
-
-    const barLineOptions = useMemo<BarLineChartHookReturn['barLineOptions']>(() => {
-        if (!resolvedColors) {
-            return undefined;
-        }
-
-        return createBarLineChartOptions(
-            compactObject({
-                options,
-                colors: resolvedColors,
-            }),
-        );
-    }, [options, resolvedColors]);
-
-
-    const plugins = useMemo<BarLineChartHookReturn['plugins']>(
-        () => [
-            CrosshairPlugin,
-            createPointHaloPlugin({
-                enabled: showTrendPoints,
-                radiusOffset: BAR_LINE_CHART_CONFIG.haloRadiusOffset,
-                opacity: BAR_LINE_CHART_CONFIG.haloOpacity,
-            }),
-        ],
-        [showTrendPoints],
+    return createBarLineChartOptions(
+      compactObject({
+        options,
+        colors: resolvedColors,
+      }),
     );
+  }, [options, resolvedColors]);
 
-    /**
-     * Wrapper attributes used by tests,
-     * styling, effects and appearance selectors.
-     */
-    const wrapperProps = useMemo<BarLineChartHookReturn['wrapperProps']>(
-        () =>
-            compactObject({
-                className,
-                'data-testid': testId,
-                'data-appearance': appearance,
-                'data-effect': effect,
-            }),
-        [appearance, className, effect, testId],
-    );
+  const plugins = useMemo<BarLineChartHookReturn['plugins']>(
+    () => [
+      CrosshairPlugin,
+      LegendSpacingPlugin,
+      createPointHaloPlugin({
+        enabled: showTrendPoints,
+        radiusOffset: BAR_LINE_CHART_CONFIG.haloRadiusOffset,
+        opacity: BAR_LINE_CHART_CONFIG.haloOpacity,
+      }),
+    ],
+    [showTrendPoints],
+  );
 
-    const isReady =
-        rootElement !== null &&
-        resolvedColors !== undefined &&
-        barLineOptions !== undefined;
+  /**
+   * Wrapper attributes used by tests,
+   * styling, effects and appearance selectors.
+   */
+  const wrapperProps = useMemo<BarLineChartHookReturn['wrapperProps']>(
+    () =>
+      compactObject({
+        className,
+        'data-testid': testId,
+        'data-appearance': appearance,
+        'data-effect': effect,
+      }),
+    [appearance, className, effect, testId],
+  );
 
-    return {
-        wrapperRef,
-        processedData,
-        barLineOptions,
-        plugins,
-        wrapperProps,
-        isReady,
-    };
+  const isReady =
+    rootElement !== null && resolvedColors !== undefined && barLineOptions !== undefined;
+
+  return {
+    wrapperRef,
+    processedData,
+    barLineOptions,
+    plugins,
+    wrapperProps,
+    isReady,
+  };
 };

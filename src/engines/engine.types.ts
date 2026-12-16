@@ -36,11 +36,7 @@ export interface ChartBubblePoint {
   readonly r: number;
 }
 
-export type ChartBubbleTuple = readonly [
-  x: number,
-  y: number,
-  value: number,
-];
+export type ChartBubbleTuple = readonly [x: number, y: number, value: number];
 
 export interface ChartCandlestickPoint {
   readonly t: string | number | Date;
@@ -86,6 +82,7 @@ export interface ChartSeriesItem {
   readonly pointColor?: string;
   readonly pointRadius?: number;
   readonly borderWidth?: number;
+  readonly borderRadius?: number;
 }
 
 export interface ChartNetworkNode {
@@ -136,11 +133,7 @@ export type ChartCandlestickColors = ChartColors & {
   readonly crosshairLabelText?: string;
 };
 
-export type DownloadPlacement =
-  | 'top-left'
-  | 'top-right'
-  | 'bottom-left'
-  | 'bottom-right';
+export type DownloadPlacement = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
 export type ChartCustomStyles = {
   readonly container?: StyleType;
@@ -159,13 +152,7 @@ export type ChartOptions = {
   readonly chartBackground?: string;
 } & Record<string, unknown>;
 
-export type ChartAppearance =
-  | 'solid'
-  | 'basic'
-  | 'smooth'
-  | 'dashed'
-  | 'dotted'
-  | 'stepped';
+export type ChartAppearance = 'solid' | 'basic' | 'smooth' | 'dashed' | 'dotted' | 'stepped';
 
 export type ChartEffect =
   | 'none'
@@ -211,10 +198,7 @@ export type CandlestickChartProps = BaseChartProps & {
   readonly colors?: ChartCandlestickColors;
 };
 
-export type ChartProps =
-  | StandardChartProps
-  | BarLineChartProps
-  | CandlestickChartProps;
+export type ChartProps = StandardChartProps | BarLineChartProps | CandlestickChartProps;
 
 export type EngineRendererProps = ChartProps & {
   readonly resolvedEngine: ResolvedChartEngine;

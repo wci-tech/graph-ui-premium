@@ -13,16 +13,12 @@ export const AreaChartEngine = (props: AreaChartProps) => {
   const {
     effect = 'none',
     options,
-
     customStyles,
     rendererCustomStyles,
-
     showDownload,
     downloadPlacement,
-
     className,
     testId,
-
     ...rest
   } = props;
 
@@ -31,7 +27,6 @@ export const AreaChartEngine = (props: AreaChartProps) => {
   const mergedStyles = useMemo(
     (): AreaChartCustomStyles => ({
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
-
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
     [effectConfig, customStyles],
@@ -39,33 +34,28 @@ export const AreaChartEngine = (props: AreaChartProps) => {
 
   const mergedOptions = useMemo<AreaChartOptions>(
     () => ({
-      ...options,
-
       ...effectConfig?.options,
-
-      animation: {
-        ...options?.animation,
-
-        ...effectConfig?.options?.animation,
-      },
+      ...options,
+      ...(effectConfig?.options?.animation || options?.animation
+        ? {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }
+        : {}),
     }),
-    [options, effectConfig?.options],
+    [effectConfig?.options, options],
   );
 
   const baseAreaChartProps = compactObject({
     ...rest,
-
     effect,
-
     options: mergedOptions,
-
     customStyles: mergedStyles,
-
     rendererCustomStyles,
-
     showDownload,
     downloadPlacement,
-
     className,
     testId,
   });

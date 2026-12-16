@@ -1,9 +1,6 @@
 import type { EChartsOption } from 'echarts';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 
 import type {
   GaugeMeterColors,
@@ -11,8 +8,7 @@ import type {
   GaugeMeterResolvedColors,
 } from '../GaugeMeter.types';
 
-const CSS_VARIABLE_PATTERN =
-  /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
 export interface GaugeMeterDefinition {
   readonly type: 'gauge';
@@ -23,33 +19,22 @@ export interface GaugeMeterDefinition {
   readonly gaugeMeterOptions?: GaugeMeterOptions;
 }
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
+const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  isRecord(value) ? value : {};
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[GaugeMeter] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[GaugeMeter] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -75,9 +60,7 @@ const resolveColor = (
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[GaugeMeter] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[GaugeMeter] Unable to resolve CSS color variable "${variableName}".`);
 };
 
 const resolveTokenColor = (
@@ -89,15 +72,12 @@ const resolveTokenColor = (
     ? resolveColor(styles, color)
     : resolveColor(styles, resolveCssVariable(styles, variableName));
 
-const resolveSeriesColors = (
-  styles: CSSStyleDeclaration,
-  colors?: string[],
-): string[] =>
+const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: string[]): string[] =>
   colors?.length
     ? colors.map((color) => resolveColor(styles, color))
     : CHART_COLOR_VARIABLES.map((variableName) =>
-      resolveColor(styles, resolveCssVariable(styles, variableName)),
-    );
+        resolveColor(styles, resolveCssVariable(styles, variableName)),
+      );
 
 export const resolveGaugeMeterColors = (
   element: HTMLElement,
@@ -107,41 +87,17 @@ export const resolveGaugeMeterColors = (
 
   return {
     series: resolveSeriesColors(styles, colors?.series),
-    needle: resolveTokenColor(
-      styles,
-      colors?.needle,
-      CHART_TOKEN_VARIABLES.axisLine,
-    ),
-    label: resolveTokenColor(
-      styles,
-      colors?.label,
-      CHART_TOKEN_VARIABLES.axisText,
-    ),
-    score: resolveTokenColor(
-      styles,
-      colors?.score,
-      CHART_TOKEN_VARIABLES.axisText,
-    ),
-    scoreLabel: resolveTokenColor(
-      styles,
-      colors?.scoreLabel,
-      CHART_TOKEN_VARIABLES.axisText,
-    ),
-    axisLine: resolveTokenColor(
-      styles,
-      colors?.axisLine,
-      CHART_TOKEN_VARIABLES.grid,
-    ),
+    needle: resolveTokenColor(styles, colors?.needle, CHART_TOKEN_VARIABLES.axisLine),
+    label: resolveTokenColor(styles, colors?.label, CHART_TOKEN_VARIABLES.axisText),
+    score: resolveTokenColor(styles, colors?.score, CHART_TOKEN_VARIABLES.axisText),
+    scoreLabel: resolveTokenColor(styles, colors?.scoreLabel, CHART_TOKEN_VARIABLES.axisText),
+    axisLine: resolveTokenColor(styles, colors?.axisLine, CHART_TOKEN_VARIABLES.grid),
     tooltipBackground: resolveTokenColor(
       styles,
       colors?.tooltipBackground,
       CHART_TOKEN_VARIABLES.tooltipBackground,
     ),
-    tooltipText: resolveTokenColor(
-      styles,
-      colors?.tooltipText,
-      CHART_TOKEN_VARIABLES.tooltipText,
-    ),
+    tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
       colors?.tooltipBorder,
@@ -178,11 +134,7 @@ export const createGaugeMeterDefinition = ({
   readonly colors: GaugeMeterResolvedColors;
   readonly options?: GaugeMeterOptions;
 }): GaugeMeterDefinition => {
-  const resolvedValue = resolveGaugeMeterValue(
-    data,
-    value ?? options?.value,
-    options?.max,
-  );
+  const resolvedValue = resolveGaugeMeterValue(data, value ?? options?.value, options?.max);
 
   return {
     type: 'gauge',

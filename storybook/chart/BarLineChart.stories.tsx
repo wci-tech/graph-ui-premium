@@ -472,9 +472,7 @@ const BarLineComparison = ({
     colors,
     options: {
       barWidth: 44,
-      legend: {
-        show: true,
-      },
+      showLegend: true,
       ...eChartsOptions,
     },
   });
@@ -540,8 +538,11 @@ const BarLineEffectComparison = ({
           <BarLineComparison
             data={data}
             effect={effect}
+            chartJSOptions={{
+              alignLineToBars: useMatchingData,
+            }}
             eChartsOptions={{
-              touchBarTop: useMatchingData,
+              alignLineToBars: useMatchingData,
             }}
           />
         </section>

@@ -1,13 +1,9 @@
 import type { EChartsEffectStyleModule } from '@/components/echarts/common-effects';
 
-import type {
-  BarLineChartEffect,
-} from '../BarLineChart.types';
+import type { BarLineChartEffect } from '../BarLineChart.types';
 
 import { getComponent } from './__registry__';
-import type {
-  BarLineChartResolvedConfig,
-} from './BarLineChartEngine.types';
+import type { BarLineChartResolvedConfig } from './BarLineChartEngine.types';
 
 export const resolveBarLineChartEffect = (
   effect: BarLineChartEffect | undefined,
@@ -16,9 +12,7 @@ export const resolveBarLineChartEffect = (
     return undefined;
   }
 
-  const module = getComponent(
-    effect,
-  ) as EChartsEffectStyleModule | undefined;
+  const module = getComponent(effect) as EChartsEffectStyleModule | undefined;
 
   return module?.resolve();
 };

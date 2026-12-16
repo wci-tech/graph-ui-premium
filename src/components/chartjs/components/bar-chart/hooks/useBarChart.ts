@@ -1,16 +1,9 @@
-
-
-
-import {
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 
 import type {
   BarChartHookProps,
@@ -36,11 +29,8 @@ export const useBarChart = ({
 }: BarChartHookProps): BarChartHookReturn => {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  const [rootElement, setRootElement] =
-    useState<HTMLDivElement | null>(null);
-
-  const [resolvedColors, setResolvedColors] =
-    useState<BarChartResolvedColors>();
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const [resolvedColors, setResolvedColors] = useState<BarChartResolvedColors>();
 
   /**
    * Capture the chart wrapper after mount so Canvas colors
@@ -48,10 +38,7 @@ export const useBarChart = ({
    */
   useLayoutEffect(() => {
     setRootElement(wrapperRef.current);
-  }, [
-    customStyles?.wrapper,
-    rendererCustomStyles?.container,
-  ]);
+  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
 
   /**
    * Resolve CSS variables and consumer overrides
@@ -62,21 +49,14 @@ export const useBarChart = ({
       return;
     }
 
-    setResolvedColors(
-      resolveBarChartColors(
-        rootElement,
-        colors,
-      ),
-    );
+    setResolvedColors(resolveBarChartColors(rootElement, colors));
   }, [rootElement, colors]);
 
   /**
    * Build the Chart.js BarChart data after all colors
    * have been resolved.
    */
-  const processedData = useMemo<
-    BarChartHookReturn['processedData']
-  >(() => {
+  const processedData = useMemo<BarChartHookReturn['processedData']>(() => {
     if (!resolvedColors || !rootElement) {
       return {
         labels: Array.from(labels),
@@ -93,20 +73,12 @@ export const useBarChart = ({
         options,
       }),
     );
-  }, [
-    data,
-    labels,
-    options,
-    resolvedColors,
-    rootElement,
-  ]);
+  }, [data, labels, options, resolvedColors, rootElement]);
 
   /**
    * Build the Chart.js options using resolved semantic colors.
    */
-  const barOptions = useMemo<
-    BarChartHookReturn['barOptions']
-  >(() => {
+  const barOptions = useMemo<BarChartHookReturn['barOptions']>(() => {
     if (!resolvedColors) {
       return undefined;
     }
@@ -117,20 +89,13 @@ export const useBarChart = ({
         colors: resolvedColors,
       }),
     );
-  }, [
-    options,
-    resolvedColors,
-  ]);
+  }, [options, resolvedColors]);
 
   /**
    * BarChart-specific Chart-1 plugins.
    */
-  const plugins = useMemo<
-    BarChartHookReturn['plugins']
-  >(
-    () => [
-      CrosshairPlugin,
-    ],
+  const plugins = useMemo<BarChartHookReturn['plugins']>(
+    () => [CrosshairPlugin, LegendSpacingPlugin],
     [],
   );
 
@@ -138,26 +103,17 @@ export const useBarChart = ({
    * Wrapper attributes used by tests,
    * styling and effects.
    */
-  const wrapperProps = useMemo<
-    BarChartHookReturn['wrapperProps']
-  >(
+  const wrapperProps = useMemo<BarChartHookReturn['wrapperProps']>(
     () =>
       compactObject({
         className,
         'data-testid': testId,
         'data-effect': effect,
       }),
-    [
-      className,
-      effect,
-      testId,
-    ],
+    [className, effect, testId],
   );
 
-  const isReady =
-    rootElement !== null &&
-    resolvedColors !== undefined &&
-    barOptions !== undefined;
+  const isReady = rootElement !== null && resolvedColors !== undefined && barOptions !== undefined;
 
   return {
     wrapperRef,

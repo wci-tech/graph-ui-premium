@@ -9,14 +9,11 @@ import type {
   LineChartProps,
 } from '../LineChart.types';
 
-export type LineChartRegistryKey =
-  Exclude<LineChartEffect, 'none'>;
+export type LineChartRegistryKey = Exclude<LineChartEffect, 'none'>;
 
 export type LineChartResolvedConfig = {
   readonly customStyles?: LineChartCustomStyles;
   readonly options?: Partial<LineChartOptions>;
 };
 
-export type LineChartRegistryEntry =
-  | EChartsEffectStyleModule
-  | ComponentType<LineChartProps>;
+export type LineChartRegistryEntry = EChartsEffectStyleModule | ComponentType<LineChartProps>;

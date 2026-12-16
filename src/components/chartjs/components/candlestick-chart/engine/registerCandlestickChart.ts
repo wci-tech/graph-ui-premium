@@ -1,9 +1,6 @@
 import type { Chart, Plugin } from 'chart.js';
 import { Chart as ChartJSAuto } from 'chart.js/auto';
-import {
-  CandlestickController,
-  CandlestickElement,
-} from 'chartjs-chart-financial';
+import { CandlestickController, CandlestickElement } from 'chartjs-chart-financial';
 
 import { CANDLESTICK_CHART_CONFIG } from '../base/BaseCandlestickChart.constants';
 
@@ -24,51 +21,22 @@ type DrawLabelParams = {
   readonly backgroundColor: string;
 };
 
-const drawLabel = ({
-  chart,
-  x,
-  y,
-  width,
-  backgroundColor,
-}: DrawLabelParams) => {
+const drawLabel = ({ chart, x, y, width, backgroundColor }: DrawLabelParams) => {
   const { ctx } = chart;
 
   ctx.fillStyle = backgroundColor;
-  ctx.fillRect(
-    x,
-    y,
-    width,
-    CANDLESTICK_CHART_CONFIG.crosshairLabelHeight,
-  );
+  ctx.fillRect(x, y, width, CANDLESTICK_CHART_CONFIG.crosshairLabelHeight);
 };
 
-const getLabelWidth = (
-  chart: Chart,
-  text: string,
-): number =>
-  chart.ctx.measureText(text).width +
-  CANDLESTICK_CHART_CONFIG.crosshairLabelPadding * 2;
+const getLabelWidth = (chart: Chart, text: string): number =>
+  chart.ctx.measureText(text).width + CANDLESTICK_CHART_CONFIG.crosshairLabelPadding * 2;
 
 const candlestickCrosshairPlugin: Plugin = {
   id: 'candlestickCrosshair',
-  afterDraw(
-    chart,
-    _args,
-    pluginOptions: CrosshairPluginOptions,
-  ) {
-    const {
-      enabled = true,
-      color,
-      labelBackground,
-      labelColor,
-    } = pluginOptions;
+  afterDraw(chart, _args, pluginOptions: CrosshairPluginOptions) {
+    const { enabled = true, color, labelBackground, labelColor } = pluginOptions;
 
-    if (
-      !enabled ||
-      !color ||
-      !labelBackground ||
-      !labelColor
-    ) {
+    if (!enabled || !color || !labelBackground || !labelColor) {
       return;
     }
 
@@ -92,11 +60,8 @@ const candlestickCrosshairPlugin: Plugin = {
     const time = xScale?.getValueForPixel(x);
 
     ctx.save();
-    ctx.setLineDash(
-      Array.from(CANDLESTICK_CHART_CONFIG.crosshairDash),
-    );
-    ctx.lineWidth =
-      CANDLESTICK_CHART_CONFIG.crosshairLineWidth;
+    ctx.setLineDash(Array.from(CANDLESTICK_CHART_CONFIG.crosshairDash));
+    ctx.lineWidth = CANDLESTICK_CHART_CONFIG.crosshairLineWidth;
     ctx.strokeStyle = color;
 
     ctx.beginPath();
@@ -110,17 +75,14 @@ const candlestickCrosshairPlugin: Plugin = {
     ctx.stroke();
 
     ctx.setLineDash([]);
-    ctx.font =
-      CANDLESTICK_CHART_CONFIG.crosshairLabelFont;
+    ctx.font = CANDLESTICK_CHART_CONFIG.crosshairLabelFont;
     ctx.textBaseline = 'middle';
 
     if (typeof price === 'number') {
       const text = price.toFixed(2);
       const width = getLabelWidth(chart, text);
       const labelX = chartArea.right + 4;
-      const labelY =
-        y -
-        CANDLESTICK_CHART_CONFIG.crosshairLabelHeight / 2;
+      const labelY = y - CANDLESTICK_CHART_CONFIG.crosshairLabelHeight / 2;
 
       drawLabel({
         chart,
@@ -131,18 +93,11 @@ const candlestickCrosshairPlugin: Plugin = {
       });
 
       ctx.fillStyle = labelColor;
-      ctx.fillText(
-        text,
-        labelX +
-        CANDLESTICK_CHART_CONFIG.crosshairLabelPadding,
-        y,
-      );
+      ctx.fillText(text, labelX + CANDLESTICK_CHART_CONFIG.crosshairLabelPadding, y);
     }
 
     if (time !== undefined) {
-      const text = new Date(
-        Number(time),
-      ).toLocaleDateString(undefined, {
+      const text = new Date(Number(time)).toLocaleDateString(undefined, {
         month: 'short',
         day: '2-digit',
       });
@@ -162,10 +117,8 @@ const candlestickCrosshairPlugin: Plugin = {
       ctx.fillStyle = labelColor;
       ctx.fillText(
         text,
-        labelX +
-        CANDLESTICK_CHART_CONFIG.crosshairLabelPadding,
-        labelY +
-        CANDLESTICK_CHART_CONFIG.crosshairLabelHeight / 2,
+        labelX + CANDLESTICK_CHART_CONFIG.crosshairLabelPadding,
+        labelY + CANDLESTICK_CHART_CONFIG.crosshairLabelHeight / 2,
       );
     }
 
@@ -180,11 +133,7 @@ export const registerCandlestickChart = () => {
     return;
   }
 
-  ChartJSAuto.register(
-    CandlestickController,
-    CandlestickElement,
-    candlestickCrosshairPlugin,
-  );
+  ChartJSAuto.register(CandlestickController, CandlestickElement, candlestickCrosshairPlugin);
 
   isRegistered = true;
 };

@@ -8,8 +8,7 @@ import type {
   BarChartProps,
 } from '../BarChart.types';
 
-export type BarChartRegistryKey =
-  Exclude<BarChartEffect, 'none'>;
+export type BarChartRegistryKey = Exclude<BarChartEffect, 'none'>;
 
 export type BarChartResolvedConfig = {
   readonly customStyles?: BarChartCustomStyles;
@@ -17,6 +16,4 @@ export type BarChartResolvedConfig = {
   readonly options?: Partial<BarChartOptions>;
 };
 
-export type BarChartRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<BarChartProps>;
+export type BarChartRegistryEntry = ChartJSEffectStyleModule | ComponentType<BarChartProps>;

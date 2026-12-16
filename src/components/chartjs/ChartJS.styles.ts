@@ -17,6 +17,8 @@ const getHeight = (height?: number | string): string => {
 
 const getContainerStyles = () => css`
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
 `;
@@ -29,8 +31,6 @@ const getWrapperStyles = (height?: number | string) => {
     display: block;
     width: 100%;
     height: ${resolvedHeight};
-    min-height: ${resolvedHeight};
-    max-height: ${resolvedHeight};
     overflow: hidden;
   `;
 };
@@ -49,52 +49,36 @@ const getCanvasStyles = () => css`
   height: 100% !important;
 `;
 
-const getDownloadWrapperStyles = (theme: ITheme, placement: DownloadPlacement) => {
-  const horizontalOffset = theme.spacing.get(10);
-  const verticalOffset = theme.spacing.get(-20);
-
-  return css`
-    position: absolute;
-    z-index: ${theme.zIndex.core.above};
-
-    ${placement === 'top-left'
-      ? css`
-          top: ${verticalOffset};
-          left: ${horizontalOffset};
-        `
-      : null}
-
-    ${placement === 'top-right'
-      ? css`
-          top: ${verticalOffset};
-          right: ${horizontalOffset};
-        `
-      : null}
-
-    ${placement === 'bottom-left'
-      ? css`
-          bottom: ${verticalOffset};
-          left: ${horizontalOffset};
-        `
-      : null}
-
-    ${placement === 'bottom-right'
-      ? css`
-          right: ${horizontalOffset};
-          bottom: ${verticalOffset};
-        `
-      : null}
-  `;
-};
+const getDownloadWrapperStyles = (theme: ITheme, placement: DownloadPlacement) => css`
+  position: relative;
+  z-index: ${theme.zIndex.core.above};
+  display: flex;
+  flex-shrink: 0;
+  justify-content: ${placement.endsWith('left') ? 'flex-start' : 'flex-end'};
+  order: ${placement.startsWith('bottom') ? 1 : -1};
+  padding: ${theme.spacing.get(8)} ${theme.spacing.get(12)};
+`;
 
 const getDownloadTriggerStyles = () => css`
   cursor: pointer;
 `;
 
 const getDownloadMenuStyles = (theme: ITheme) => css`
-  background: var(--chart-download-menu-bg, ${theme.colors.commonColors.white});
+  background-color: ${theme.colors.commonColors.white};
+  border: ${theme.border.width.thin} solid var(--wci-gray-400);
+  color: ${theme.colors.commonColors.black};
+`;
 
-  border: ${theme.border.width.thin} solid var(--chart-download-menu-border, var(----wci-gray-400));
+const getDownloadMenuLabelStyles = () => css`
+  && {
+    color: inherit;
+  }
+`;
+
+const getDownloadTextStyles = () => css`
+  && {
+    color: inherit;
+  }
 `;
 
 const getLabelWrapperStyles = (theme: ITheme) => css`
@@ -109,19 +93,14 @@ export const useStyles = () => {
   return useMemo(
     () => ({
       container: getContainerStyles(),
-
       wrapper: (height?: number | string) => getWrapperStyles(height),
-
       canvasWrapper: getCanvasWrapperStyles(),
-
       canvas: getCanvasStyles(),
-
       downloadWrapper: (placement: DownloadPlacement) => getDownloadWrapperStyles(theme, placement),
-
       downloadTrigger: getDownloadTriggerStyles(),
-
       downloadMenu: getDownloadMenuStyles(theme),
-
+      downloadMenuLabel: getDownloadMenuLabelStyles(),
+      downloadText: getDownloadTextStyles(),
       labelWrapper: getLabelWrapperStyles(theme),
     }),
     [theme],

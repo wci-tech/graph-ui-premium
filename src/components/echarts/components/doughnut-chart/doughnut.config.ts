@@ -4,10 +4,7 @@ import { compactObject } from '@wci-tech/core-ui-premium';
 
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 
-import type {
-  DoughnutChartOptions,
-  DoughnutChartResolvedColors,
-} from './DoughnutChart.types';
+import type { DoughnutChartOptions, DoughnutChartResolvedColors } from './DoughnutChart.types';
 import { DOUGHNUT_CHART_CONFIG } from './base/BaseDoughnutChart.constants';
 import type {
   DoughnutChartDefinition,
@@ -20,10 +17,8 @@ const toNumber = (value: unknown): number => {
   return Number.isFinite(parsedValue) ? parsedValue : 0;
 };
 
-const resolveRadius = (
-  value: string | number | undefined,
-  fallback: string,
-): string | number => value ?? fallback;
+const resolveRadius = (value: string | number | undefined, fallback: string): string | number =>
+  value ?? fallback;
 
 const resolveSeriesColor = (
   item: DoughnutChartResolvedSeries,
@@ -37,9 +32,7 @@ const resolveSeriesColor = (
   const color = colors.series[index % colors.series.length];
 
   if (!color) {
-    throw new Error(
-      '[DoughnutChart] At least one series color is required.',
-    );
+    throw new Error('[DoughnutChart] At least one series color is required.');
   }
 
   return color;
@@ -62,14 +55,8 @@ const createSeries = ({
   name: item.label,
   type: 'pie',
   radius: [
-    resolveRadius(
-      options?.innerRadius,
-      DOUGHNUT_CHART_CONFIG.innerRadius,
-    ),
-    resolveRadius(
-      options?.outerRadius,
-      DOUGHNUT_CHART_CONFIG.outerRadius,
-    ),
+    resolveRadius(options?.innerRadius, DOUGHNUT_CHART_CONFIG.innerRadius),
+    resolveRadius(options?.outerRadius, DOUGHNUT_CHART_CONFIG.outerRadius),
   ],
   center: [...DOUGHNUT_CHART_CONFIG.center],
   avoidLabelOverlap: true,
@@ -103,20 +90,13 @@ const createSeries = ({
     name: label,
     value: toNumber(item.data[index] ?? 0),
     itemStyle: {
-      color: resolveSeriesColor(
-        item,
-        index,
-        colors,
-      ),
+      color: resolveSeriesColor(item, index, colors),
     },
   })),
 });
 
-export const getDoughnutConfig = (
-  definition: EChartsDefinition,
-): EChartsOption => {
-  const resolvedDefinition =
-    definition as unknown as DoughnutChartDefinition;
+export const getDoughnutConfig = (definition: EChartsDefinition): EChartsOption => {
+  const resolvedDefinition = definition as unknown as DoughnutChartDefinition;
 
   const {
     labels,
@@ -125,11 +105,7 @@ export const getDoughnutConfig = (
     doughnutChartOptions: options,
   } = resolvedDefinition;
 
-  if (
-    !colors ||
-    colors.series.length === 0 ||
-    series.length === 0
-  ) {
+  if (!colors || colors.series.length === 0 || series.length === 0) {
     return {};
   }
 
@@ -153,9 +129,7 @@ export const getDoughnutConfig = (
       bottom: DOUGHNUT_CHART_CONFIG.legendBottom,
       textStyle: {
         color: colors.legendText,
-        fontWeight: options?.boldLabels
-          ? 'bold'
-          : 'normal',
+        fontWeight: options?.boldLabels ? 'bold' : 'normal',
       },
     },
     series: series.map((item, index) =>

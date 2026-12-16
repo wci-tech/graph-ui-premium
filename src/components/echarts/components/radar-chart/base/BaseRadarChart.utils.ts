@@ -1,9 +1,6 @@
 import type { EChartsOption } from 'echarts';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type {
   EChartsDefinition,
   EChartsSeriesDefinition,
@@ -40,13 +37,9 @@ export type RadarChartDefinition = EChartsDefinition & {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  isRecord(value) ? value : {};
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -56,10 +49,7 @@ const resolveCssVariable = (
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -84,9 +74,7 @@ const resolveColor = (
   throw new Error(`[RadarChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -177,18 +165,10 @@ export const createRadarChartDefinition = ({
   boldLegends: options?.boldLegends ?? false,
 });
 
-const resolveTooltipTrigger = (
-  value: unknown,
-  fallback: TooltipTrigger,
-): TooltipTrigger =>
-  value === 'item' || value === 'axis' || value === 'none'
-    ? value
-    : fallback;
+const resolveTooltipTrigger = (value: unknown, fallback: TooltipTrigger): TooltipTrigger =>
+  value === 'item' || value === 'axis' || value === 'none' ? value : fallback;
 
-const resolveAxisPointerType = (
-  value: unknown,
-  fallback: AxisPointerType,
-): AxisPointerType =>
+const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): AxisPointerType =>
   value === 'line' || value === 'shadow' || value === 'none' || value === 'cross'
     ? value
     : fallback;
@@ -222,9 +202,9 @@ export const mergeRadarChartOptions = (
     trigger: crosshair
       ? 'item'
       : resolveTooltipTrigger(
-        customTooltip['trigger'],
-        resolveTooltipTrigger(generatedTooltip['trigger'], 'item'),
-      ),
+          customTooltip['trigger'],
+          resolveTooltipTrigger(generatedTooltip['trigger'], 'item'),
+        ),
     axisPointer: {
       ...generatedPointer,
       ...customPointer,
@@ -232,9 +212,9 @@ export const mergeRadarChartOptions = (
       type: crosshair
         ? 'cross'
         : resolveAxisPointerType(
-          customPointer['type'],
-          resolveAxisPointerType(generatedPointer['type'], 'line'),
-        ),
+            customPointer['type'],
+            resolveAxisPointerType(generatedPointer['type'], 'line'),
+          ),
       snap: true,
     },
   };

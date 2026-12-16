@@ -2,10 +2,7 @@ import { createRegistry } from '@/registry';
 
 import type { RadarChartEffect } from '../RadarChart.types';
 
-import type {
-  RadarChartRegistryEntry,
-  RadarChartRegistryKey,
-} from './RadarChartEngine.types';
+import type { RadarChartRegistryEntry, RadarChartRegistryKey } from './RadarChartEngine.types';
 
 const effectLoaders: Partial<
   Record<Exclude<RadarChartEffect, 'none'>, () => Promise<RadarChartRegistryEntry>>

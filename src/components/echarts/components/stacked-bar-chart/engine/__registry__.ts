@@ -8,10 +8,7 @@ import type {
 } from './StackedBarChartEngine.types';
 
 const effectLoaders: Partial<
-  Record<
-    Exclude<StackedBarChartEffect, 'none'>,
-    () => Promise<StackedBarChartRegistryEntry>
-  >
+  Record<Exclude<StackedBarChartEffect, 'none'>, () => Promise<StackedBarChartRegistryEntry>>
 > = {
   bounce: () =>
     import('@/components/echarts/common-effects/BounceEChartsEffect.styles').then(

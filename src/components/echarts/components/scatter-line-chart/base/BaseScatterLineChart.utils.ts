@@ -200,14 +200,8 @@ export const mergeScatterLineChartOptions = (
     return generatedOptions;
   }
 
-  const {
-    crosshair,
-    showLegend,
-    boldLabels,
-    boldLegends,
-    isBoxVisible,
-    ...consumerOptions
-  } = options;
+  const { crosshair, showLegend, boldLabels, boldLegends, isBoxVisible, ...consumerOptions } =
+    options;
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
   const consumerTooltip = asTooltip(consumerOptions.tooltip);
@@ -271,12 +265,12 @@ export const mergeScatterLineChartOptions = (
       },
       ...(isBoxVisible === false
         ? {
-          axisLine: {
-            ...asRecord(generatedXAxis['axisLine']),
-            ...asRecord(consumerXAxis['axisLine']),
-            show: false,
-          },
-        }
+            axisLine: {
+              ...asRecord(generatedXAxis['axisLine']),
+              ...asRecord(consumerXAxis['axisLine']),
+              show: false,
+            },
+          }
         : {}),
     },
     yAxis: {
@@ -289,12 +283,12 @@ export const mergeScatterLineChartOptions = (
       },
       ...(isBoxVisible === false
         ? {
-          axisLine: {
-            ...asRecord(generatedYAxis['axisLine']),
-            ...asRecord(consumerYAxis['axisLine']),
-            show: false,
-          },
-        }
+            axisLine: {
+              ...asRecord(generatedYAxis['axisLine']),
+              ...asRecord(consumerYAxis['axisLine']),
+              show: false,
+            },
+          }
         : {}),
     },
   };

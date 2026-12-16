@@ -10,10 +10,7 @@ import type {
   StackedBarChartProps,
 } from '../StackedBarChart.types';
 
-export type StackedBarChartRegistryKey = Exclude<
-  StackedBarChartEffect,
-  'none'
->;
+export type StackedBarChartRegistryKey = Exclude<StackedBarChartEffect, 'none'>;
 
 export interface StackedBarChartResolvedConfig {
   readonly customStyles?: StackedBarChartCustomStyles;

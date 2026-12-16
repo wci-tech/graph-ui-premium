@@ -8,19 +8,11 @@ import type { RadarChartResolvedConfig } from './RadarChartEngine.types';
 export const resolveRadarChartEffect = (
   effect: RadarChartEffect | undefined,
 ): RadarChartResolvedConfig | undefined => {
-  if (
-    !effect ||
-    effect === 'none'
-  ) {
+  if (!effect || effect === 'none') {
     return undefined;
   }
 
-  const module =
-    getComponent(
-      effect,
-    ) as
-    | EChartsEffectStyleModule
-    | undefined;
+  const module = getComponent(effect) as EChartsEffectStyleModule | undefined;
 
   return module?.resolve();
 };

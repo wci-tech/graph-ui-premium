@@ -1,13 +1,6 @@
-import type {
-  DataZoomComponentOption,
-  EChartsOption,
-  SeriesOption,
-} from 'echarts';
+import type { DataZoomComponentOption, EChartsOption, SeriesOption } from 'echarts';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 
 import type {
   GanttChartColors,
@@ -16,8 +9,7 @@ import type {
   GanttChartTask,
 } from '../GanttChart.types';
 
-export interface GanttChartResolvedTask
-  extends GanttChartTask {
+export interface GanttChartResolvedTask extends GanttChartTask {
   readonly color: string;
 }
 
@@ -30,49 +22,27 @@ export interface GanttChartDefinition {
 
 const CHART_NAME = 'GanttChart';
 
-const CSS_VARIABLE_PATTERN =
-  /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (
-  value: unknown,
-): value is Record<string, unknown> =>
-  typeof value === 'object' &&
-  value !== null &&
-  !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const asRecord = (
-  value: unknown,
-): Record<string, unknown> =>
-  isRecord(value)
-    ? value
-    : {};
+const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
 
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
-  const value = styles
-    .getPropertyValue(variableName)
-    .trim();
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
+  const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
-    throw new Error(
-      `[${CHART_NAME}] Missing required CSS variable "${variableName}".`,
-    );
+    throw new Error(`[${CHART_NAME}] Missing required CSS variable "${variableName}".`);
   }
 
   return value;
 };
 
-const resolveColor = (
-  styles: CSSStyleDeclaration,
-  color: string,
-): string => {
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   const normalizedColor = color.trim();
 
-  const match = normalizedColor.match(
-    CSS_VARIABLE_PATTERN,
-  );
+  const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
     return normalizedColor;
@@ -84,59 +54,30 @@ const resolveColor = (
     return normalizedColor;
   }
 
-  const resolvedColor = styles
-    .getPropertyValue(variableName)
-    .trim();
+  const resolvedColor = styles.getPropertyValue(variableName).trim();
 
   if (resolvedColor) {
-    return resolveColor(
-      styles,
-      resolvedColor,
-    );
+    return resolveColor(styles, resolvedColor);
   }
 
   const fallback = match[2]?.trim();
 
   if (fallback) {
-    return resolveColor(
-      styles,
-      fallback,
-    );
+    return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[${CHART_NAME}] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[${CHART_NAME}] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (
-  styles: CSSStyleDeclaration,
-): string[] =>
-  CHART_COLOR_VARIABLES.map(
-    (variableName) =>
-      resolveColor(
-        styles,
-        resolveCssVariable(
-          styles,
-          variableName,
-        ),
-      ),
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
+  CHART_COLOR_VARIABLES.map((variableName) =>
+    resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
-const resolveSeriesColors = (
-  styles: CSSStyleDeclaration,
-  colors?: string[],
-): string[] =>
+const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: string[]): string[] =>
   colors?.length
-    ? colors.map((color) =>
-      resolveColor(
-        styles,
-        color,
-      ),
-    )
-    : resolveDefaultSeriesColors(
-      styles,
-    );
+    ? colors.map((color) => resolveColor(styles, color))
+    : resolveDefaultSeriesColors(styles);
 
 const resolveTokenColor = (
   styles: CSSStyleDeclaration,
@@ -144,68 +85,37 @@ const resolveTokenColor = (
   variableName: string,
 ): string =>
   color
-    ? resolveColor(
-      styles,
-      color,
-    )
-    : resolveColor(
-      styles,
-      resolveCssVariable(
-        styles,
-        variableName,
-      ),
-    );
+    ? resolveColor(styles, color)
+    : resolveColor(styles, resolveCssVariable(styles, variableName));
 
 export const resolveGanttChartColors = (
   element: HTMLElement,
   colors?: GanttChartColors,
 ): GanttChartResolvedColors => {
-  const styles =
-    getComputedStyle(element);
+  const styles = getComputedStyle(element);
 
   return {
-    series: resolveSeriesColors(
+    series: resolveSeriesColors(styles, colors?.series),
+
+    axisText: resolveTokenColor(styles, colors?.axisText, CHART_TOKEN_VARIABLES.axisText),
+
+    axisLine: resolveTokenColor(styles, colors?.axisLine, CHART_TOKEN_VARIABLES.axisLine),
+
+    grid: resolveTokenColor(styles, colors?.grid, CHART_TOKEN_VARIABLES.grid),
+
+    tooltipBackground: resolveTokenColor(
       styles,
-      colors?.series,
+      colors?.tooltipBackground,
+      CHART_TOKEN_VARIABLES.tooltipBackground,
     ),
 
-    axisText: resolveTokenColor(
+    tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
+
+    tooltipBorder: resolveTokenColor(
       styles,
-      colors?.axisText,
-      CHART_TOKEN_VARIABLES.axisText,
+      colors?.tooltipBorder,
+      CHART_TOKEN_VARIABLES.tooltipBorder,
     ),
-
-    axisLine: resolveTokenColor(
-      styles,
-      colors?.axisLine,
-      CHART_TOKEN_VARIABLES.axisLine,
-    ),
-
-    grid: resolveTokenColor(
-      styles,
-      colors?.grid,
-      CHART_TOKEN_VARIABLES.grid,
-    ),
-
-    tooltipBackground:
-      resolveTokenColor(
-        styles,
-        colors?.tooltipBackground,
-        CHART_TOKEN_VARIABLES.tooltipBackground,
-      ),
-
-    tooltipText: resolveTokenColor(
-      styles,
-      colors?.tooltipText,
-      CHART_TOKEN_VARIABLES.tooltipText,
-    ),
-
-    tooltipBorder:
-      resolveTokenColor(
-        styles,
-        colors?.tooltipBorder,
-        CHART_TOKEN_VARIABLES.tooltipBorder,
-      ),
   };
 };
 
@@ -214,41 +124,25 @@ const resolveTasks = (
   data: GanttChartTask[],
   colors: GanttChartResolvedColors,
 ): GanttChartResolvedTask[] => {
-  const styles =
-    getComputedStyle(element);
+  const styles = getComputedStyle(element);
 
   if (colors.series.length === 0) {
-    throw new Error(
-      '[GanttChart] At least one series color is required.',
-    );
+    throw new Error('[GanttChart] At least one series color is required.');
   }
 
-  return data.map(
-    (task, index) => {
-      const paletteColor =
-        colors.series[
-        index %
-        colors.series.length
-        ];
+  return data.map((task, index) => {
+    const paletteColor = colors.series[index % colors.series.length];
 
-      if (!paletteColor) {
-        throw new Error(
-          '[GanttChart] Unable to resolve series color.',
-        );
-      }
+    if (!paletteColor) {
+      throw new Error('[GanttChart] Unable to resolve series color.');
+    }
 
-      return {
-        ...task,
+    return {
+      ...task,
 
-        color: task.color
-          ? resolveColor(
-            styles,
-            task.color,
-          )
-          : paletteColor,
-      };
-    },
-  );
+      color: task.color ? resolveColor(styles, task.color) : paletteColor,
+    };
+  });
 };
 
 export const createGanttChartDefinition = ({
@@ -264,46 +158,28 @@ export const createGanttChartDefinition = ({
 }): GanttChartDefinition => ({
   type: 'gantt',
 
-  data: resolveTasks(
-    element,
-    data,
-    colors,
-  ),
+  data: resolveTasks(element, data, colors),
 
   ganttChartColors: colors,
 
   ...(options
     ? {
-      ganttChartOptions: options,
-    }
+        ganttChartOptions: options,
+      }
     : {}),
 });
 
 const getDataZoom = (
-  generatedDataZoom:
-    EChartsOption['dataZoom'],
-  customDataZoom:
-    EChartsOption['dataZoom'],
-):
-  | DataZoomComponentOption
-  | DataZoomComponentOption[]
-  | undefined =>
-  customDataZoom !== undefined
-    ? customDataZoom
-    : generatedDataZoom;
+  generatedDataZoom: EChartsOption['dataZoom'],
+  customDataZoom: EChartsOption['dataZoom'],
+): DataZoomComponentOption | DataZoomComponentOption[] | undefined =>
+  customDataZoom !== undefined ? customDataZoom : generatedDataZoom;
 
 const getSeries = (
-  generatedSeries:
-    EChartsOption['series'],
-  customSeries:
-    EChartsOption['series'],
-):
-  | SeriesOption
-  | SeriesOption[]
-  | undefined =>
-  customSeries !== undefined
-    ? customSeries
-    : generatedSeries;
+  generatedSeries: EChartsOption['series'],
+  customSeries: EChartsOption['series'],
+): SeriesOption | SeriesOption[] | undefined =>
+  customSeries !== undefined ? customSeries : generatedSeries;
 
 export const mergeGanttChartOptions = (
   generatedOptions: EChartsOption,
@@ -332,65 +208,41 @@ export const mergeGanttChartOptions = (
     ...rest,
 
     grid: {
-      ...asRecord(
-        generatedOptions.grid,
-      ),
+      ...asRecord(generatedOptions.grid),
       ...asRecord(grid),
     },
 
     xAxis: {
-      ...asRecord(
-        generatedOptions.xAxis,
-      ),
+      ...asRecord(generatedOptions.xAxis),
       ...asRecord(xAxis),
     },
 
     yAxis: {
-      ...asRecord(
-        generatedOptions.yAxis,
-      ),
+      ...asRecord(generatedOptions.yAxis),
       ...asRecord(yAxis),
     },
 
     tooltip: {
-      ...asRecord(
-        generatedOptions.tooltip,
-      ),
+      ...asRecord(generatedOptions.tooltip),
       ...asRecord(tooltip),
     },
 
     toolbox: {
-      ...asRecord(
-        generatedOptions.toolbox,
-      ),
+      ...asRecord(generatedOptions.toolbox),
       ...asRecord(toolbox),
     },
   };
 
-  const resolvedDataZoom =
-    getDataZoom(
-      generatedOptions.dataZoom,
-      dataZoom,
-    );
+  const resolvedDataZoom = getDataZoom(generatedOptions.dataZoom, dataZoom);
 
-  const resolvedSeries =
-    getSeries(
-      generatedOptions.series,
-      series,
-    );
+  const resolvedSeries = getSeries(generatedOptions.series, series);
 
-  if (
-    resolvedDataZoom !== undefined
-  ) {
-    mergedOptions.dataZoom =
-      resolvedDataZoom;
+  if (resolvedDataZoom !== undefined) {
+    mergedOptions.dataZoom = resolvedDataZoom;
   }
 
-  if (
-    resolvedSeries !== undefined
-  ) {
-    mergedOptions.series =
-      resolvedSeries;
+  if (resolvedSeries !== undefined) {
+    mergedOptions.series = resolvedSeries;
   }
 
   return mergedOptions;

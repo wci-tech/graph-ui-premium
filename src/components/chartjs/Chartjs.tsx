@@ -29,19 +29,32 @@ export const Chartjs = ({
     }),
   );
 
+  const popOverPlacement = downloadPlacement.startsWith('bottom')
+    ? downloadPlacement.endsWith('right')
+      ? 'top-end'
+      : 'top-start'
+    : downloadPlacement.endsWith('right')
+      ? 'bottom-end'
+      : 'bottom-start';
+
   return (
     <div css={[styles.container, customStyles.container]}>
       {showDownload ? (
         <div css={[styles.downloadWrapper(downloadPlacement), customStyles.downloadWrapper]}>
           <PopOver
+            testId="chart-download-popover"
             items={DOWNLOAD_ITEMS}
             trigger="click"
-            placement="bottom-start"
+            placement={popOverPlacement}
             effect="slide"
+            renderWithPortal={false}
             onSelect={(id) => handleDownload(id as DownloadFormat)}
             customStyles={{
               trigger: css([styles.downloadTrigger, customStyles.downloadTrigger]),
               dropdown: css([styles.downloadMenu, customStyles.downloadMenu]),
+              popOverDropdownCustomStyles: {
+                listLabel: styles.downloadMenuLabel,
+              },
             }}
           >
             <div
@@ -50,11 +63,12 @@ export const Chartjs = ({
               aria-label={ariaLable || 'Download chart'}
               css={[styles.labelWrapper, customStyles.downloadLabel]}
             >
-              <Typography variant="span">{downloadText || 'Download'}</Typography>
-
+              <Typography variant="span" customStyles={styles.downloadText}>
+                {downloadText || 'Download'}
+              </Typography>
               <Icon
                 name="arrowDown"
-                color="black"
+                color="currentColor"
                 customStyles={css([customStyles.downloadIcon])}
               />
             </div>

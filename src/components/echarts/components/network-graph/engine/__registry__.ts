@@ -36,10 +36,7 @@ const effectLoaders: Partial<
     ),
 };
 
-export const getComponent = createRegistry<
-  NetworkGraphRegistryKey,
-  NetworkGraphRegistryEntry
->({
+export const getComponent = createRegistry<NetworkGraphRegistryKey, NetworkGraphRegistryEntry>({
   eager: {},
   lazy: {
     ...effectLoaders,

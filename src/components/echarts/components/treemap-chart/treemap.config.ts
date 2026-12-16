@@ -33,36 +33,34 @@ const getTooltipValue = (value: unknown): string => {
   return '';
 };
 
-const getTreemapLevels = (
-  colors: TreemapChartDefinition['treemapChartColors'],
-): TreemapLevels => [
-    {
-      itemStyle: {
-        borderColor: colors.axisLine,
-        borderWidth: TREEMAP_CHART_CONFIG.levelOneBorderWidth,
-        gapWidth: TREEMAP_CHART_CONFIG.levelOneGapWidth,
-      },
-      upperLabel: {
-        show: false,
-      },
+const getTreemapLevels = (colors: TreemapChartDefinition['treemapChartColors']): TreemapLevels => [
+  {
+    itemStyle: {
+      borderColor: colors.axisLine,
+      borderWidth: TREEMAP_CHART_CONFIG.levelOneBorderWidth,
+      gapWidth: TREEMAP_CHART_CONFIG.levelOneGapWidth,
     },
-    {
-      colorSaturation: TREEMAP_CHART_CONFIG.levelTwoSaturation,
-      itemStyle: {
-        borderColor: colors.grid,
-        borderWidth: TREEMAP_CHART_CONFIG.levelTwoBorderWidth,
-        gapWidth: TREEMAP_CHART_CONFIG.levelTwoGapWidth,
-      },
+    upperLabel: {
+      show: false,
     },
-    {
-      colorSaturation: TREEMAP_CHART_CONFIG.levelThreeSaturation,
-      itemStyle: {
-        borderColor: colors.grid,
-        borderWidth: TREEMAP_CHART_CONFIG.levelThreeBorderWidth,
-        gapWidth: TREEMAP_CHART_CONFIG.levelThreeGapWidth,
-      },
+  },
+  {
+    colorSaturation: TREEMAP_CHART_CONFIG.levelTwoSaturation,
+    itemStyle: {
+      borderColor: colors.grid,
+      borderWidth: TREEMAP_CHART_CONFIG.levelTwoBorderWidth,
+      gapWidth: TREEMAP_CHART_CONFIG.levelTwoGapWidth,
     },
-  ];
+  },
+  {
+    colorSaturation: TREEMAP_CHART_CONFIG.levelThreeSaturation,
+    itemStyle: {
+      borderColor: colors.grid,
+      borderWidth: TREEMAP_CHART_CONFIG.levelThreeBorderWidth,
+      gapWidth: TREEMAP_CHART_CONFIG.levelThreeGapWidth,
+    },
+  },
+];
 
 const createSeries = (
   item: TreemapChartDefinition['series'][number],

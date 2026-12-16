@@ -11,17 +11,11 @@ const createStackedAreaGradient = (color: string): echarts.graphic.LinearGradien
   new echarts.graphic.LinearGradient(0, 0, 0, 1, [
     {
       offset: 0,
-      color: getEChartsAlphaColor(
-        color,
-        STACKED_AREA_CHART_CONFIG.gradientStartOpacity,
-      ),
+      color: getEChartsAlphaColor(color, STACKED_AREA_CHART_CONFIG.gradientStartOpacity),
     },
     {
       offset: 1,
-      color: getEChartsAlphaColor(
-        color,
-        STACKED_AREA_CHART_CONFIG.gradientEndOpacity,
-      ),
+      color: getEChartsAlphaColor(color, STACKED_AREA_CHART_CONFIG.gradientEndOpacity),
     },
   ]);
 
@@ -30,13 +24,9 @@ const createSeries = (
   index: number,
   appearance: StackedAreaChartDefinition['appearance'],
 ): LineSeriesOption => {
-  const pointRadius =
-    item.pointRadius ??
-    STACKED_AREA_CHART_CONFIG.pointRadius;
+  const pointRadius = item.pointRadius ?? STACKED_AREA_CHART_CONFIG.pointRadius;
 
-  const borderWidth =
-    item.borderWidth ??
-    STACKED_AREA_CHART_CONFIG.lineWidth;
+  const borderWidth = item.borderWidth ?? STACKED_AREA_CHART_CONFIG.lineWidth;
 
   return compactObject({
     id: `stacked-area-series-${index}`,
@@ -50,10 +40,8 @@ const createSeries = (
     symbol: 'circle',
     symbolSize: pointRadius,
     animation: true,
-    animationDuration:
-      STACKED_AREA_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      STACKED_AREA_CHART_CONFIG.animationDuration,
+    animationDuration: STACKED_AREA_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: STACKED_AREA_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     itemStyle: {
@@ -66,12 +54,8 @@ const createSeries = (
       scale: STACKED_AREA_CHART_CONFIG.pointHoverScale,
       itemStyle: {
         color: item.pointColor,
-        borderColor: getEChartsAlphaColor(
-          item.pointColor,
-          STACKED_AREA_CHART_CONFIG.haloOpacity,
-        ),
-        borderWidth:
-          STACKED_AREA_CHART_CONFIG.haloRadius,
+        borderColor: getEChartsAlphaColor(item.pointColor, STACKED_AREA_CHART_CONFIG.haloOpacity),
+        borderWidth: STACKED_AREA_CHART_CONFIG.haloRadius,
         borderType: 'solid',
       },
       lineStyle: {
@@ -100,15 +84,8 @@ const createSeries = (
   }) as LineSeriesOption;
 };
 
-export const getStackedAreaConfig = (
-  definition: StackedAreaChartDefinition,
-): EChartsOption => {
-  const {
-    labels,
-    series,
-    appearance,
-    stackedAreaChartColors: colors,
-  } = definition;
+export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EChartsOption => {
+  const { labels, series, appearance, stackedAreaChartColors: colors } = definition;
 
   if (colors.series.length === 0) {
     return {};
@@ -117,10 +94,8 @@ export const getStackedAreaConfig = (
   return {
     animation: true,
     animationThreshold: 10000,
-    animationDuration:
-      STACKED_AREA_CHART_CONFIG.animationDuration,
-    animationDurationUpdate:
-      STACKED_AREA_CHART_CONFIG.animationDuration,
+    animationDuration: STACKED_AREA_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: STACKED_AREA_CHART_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     tooltip: {
@@ -140,12 +115,9 @@ export const getStackedAreaConfig = (
       show: true,
       top: STACKED_AREA_CHART_CONFIG.legend.top,
       left: 'center',
-      itemWidth:
-        STACKED_AREA_CHART_CONFIG.legend.itemWidth,
-      itemHeight:
-        STACKED_AREA_CHART_CONFIG.legend.itemHeight,
-      itemGap:
-        STACKED_AREA_CHART_CONFIG.legend.itemGap,
+      itemWidth: STACKED_AREA_CHART_CONFIG.legend.itemWidth,
+      itemHeight: STACKED_AREA_CHART_CONFIG.legend.itemHeight,
+      itemGap: STACKED_AREA_CHART_CONFIG.legend.itemGap,
       icon: 'circle',
       textStyle: {
         color: colors.axisText,
@@ -210,12 +182,6 @@ export const getStackedAreaConfig = (
         },
       },
     },
-    series: series.map((item, index) =>
-      createSeries(
-        item,
-        index,
-        appearance,
-      ),
-    ),
+    series: series.map((item, index) => createSeries(item, index, appearance)),
   };
 };

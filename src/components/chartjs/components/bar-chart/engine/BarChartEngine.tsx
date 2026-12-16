@@ -35,11 +35,11 @@ export const BarChartEngine = (props: BarChartProps) => {
 
   const mergedOptions = useMemo<BarChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
+      ...options,
       animation: {
-        ...options?.animation,
         ...effectConfig?.options?.animation,
+        ...options?.animation,
       },
     }),
     [options, effectConfig?.options],

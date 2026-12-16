@@ -76,9 +76,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return resolveColor(styles, fallback);
   }
 
-  throw new Error(
-    `[StackedAreaChart] Unable to resolve CSS color variable "${variableName}".`,
-  );
+  throw new Error(`[StackedAreaChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
 const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
@@ -219,10 +217,10 @@ const mergeSeriesItem = (
   lineStyle: mergeRecord(generatedItem.lineStyle, customItem.lineStyle),
   itemStyle: mergeRecord(generatedItem.itemStyle, customItem.itemStyle),
   emphasis: mergeEmphasis(generatedItem.emphasis, customItem.emphasis),
-  ...(customItem.data ?? generatedItem.data
+  ...((customItem.data ?? generatedItem.data)
     ? {
-      data: customItem.data ?? generatedItem.data,
-    }
+        data: customItem.data ?? generatedItem.data,
+      }
     : {}),
 });
 
@@ -299,8 +297,8 @@ export const mergeStackedAreaChartOptions = (
         ...customLegendTextStyle,
         ...(boldLegends !== undefined
           ? {
-            fontWeight: boldLegends ? 'bold' : 'normal',
-          }
+              fontWeight: boldLegends ? 'bold' : 'normal',
+            }
           : {}),
       },
     },
@@ -327,7 +325,9 @@ const mergeAxisOptions = (
   customValue: unknown,
   boldLabels?: boolean,
 ): Record<string, unknown> => {
-  const generatedAxis = asRecord(Array.isArray(generatedValue) ? generatedValue[0] : generatedValue);
+  const generatedAxis = asRecord(
+    Array.isArray(generatedValue) ? generatedValue[0] : generatedValue,
+  );
   const customAxis = asRecord(Array.isArray(customValue) ? customValue[0] : customValue);
   const generatedAxisLabel = asRecord(generatedAxis['axisLabel']);
   const customAxisLabel = asRecord(customAxis['axisLabel']);
@@ -340,8 +340,8 @@ const mergeAxisOptions = (
       ...customAxisLabel,
       ...(boldLabels !== undefined
         ? {
-          fontWeight: boldLabels ? 'bold' : 'normal',
-        }
+            fontWeight: boldLabels ? 'bold' : 'normal',
+          }
         : {}),
     },
   };

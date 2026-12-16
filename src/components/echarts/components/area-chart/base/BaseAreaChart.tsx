@@ -6,6 +6,7 @@ import ECharts from '@/components/echarts/ECharts';
 
 import { useAreaChart } from '../hooks/useAreaChart';
 
+import { useStyles } from './BaseAreaChart.styles';
 import type { BaseAreaChartProps } from './BaseAreaChart.types';
 
 const BaseAreaChart = ({
@@ -22,6 +23,7 @@ const BaseAreaChart = ({
   className,
   testId = 'echarts-area-chart-test-id',
 }: BaseAreaChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useAreaChart(
     compactObject({
       data,
@@ -36,7 +38,7 @@ const BaseAreaChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>

@@ -1,9 +1,6 @@
 import { Chart, type Plugin } from 'chart.js';
 
-import {
-  CHART_COLOR_VARIABLES,
-  CHART_TOKEN_VARIABLES,
-} from '@/common/constants/Chart.colors';
+import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
 
 import type {
@@ -80,10 +77,7 @@ const getRecordConfig = (
 /**
  * Reads a required CSS custom property from the chart element.
  */
-const resolveCssVariable = (
-  styles: CSSStyleDeclaration,
-  variableName: string,
-): string => {
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
   const value = styles.getPropertyValue(variableName).trim();
 
   if (!value) {
@@ -181,13 +175,12 @@ const getPaletteColor = (value: number, palette: readonly string[]): string => {
 };
 
 const withAlpha = (color: string, alpha: number): string => {
-  const safeAlpha = Math.min(
-    Math.max(alpha, HEATMAP_CHART_CONFIG.minCellOpacity),
-    1,
-  );
+  const safeAlpha = Math.min(Math.max(alpha, HEATMAP_CHART_CONFIG.minCellOpacity), 1);
 
   if (/^#[0-9a-fA-F]{6}$/.test(color)) {
-    const alphaHex = Math.floor(safeAlpha * 255).toString(16).padStart(2, '0');
+    const alphaHex = Math.floor(safeAlpha * 255)
+      .toString(16)
+      .padStart(2, '0');
     return `${color}${alphaHex}`;
   }
 
@@ -198,10 +191,7 @@ const getCellSizeRatio = (value: number, options?: HeatmapChartOptions): number 
   if (options?.cellSizeMode !== 'value') return 1;
 
   const minRatio = options.cellMinSizeRatio ?? HEATMAP_CHART_CONFIG.cellMinSizeRatio;
-  const safeMinRatio = Math.min(
-    Math.max(minRatio, HEATMAP_CHART_CONFIG.minCellSizeRatio),
-    1,
-  );
+  const safeMinRatio = Math.min(Math.max(minRatio, HEATMAP_CHART_CONFIG.minCellSizeRatio), 1);
   const safeValue =
     Math.min(Math.max(value, 0), HEATMAP_CHART_CONFIG.maxCellValue) /
     HEATMAP_CHART_CONFIG.maxCellValue;
@@ -214,10 +204,7 @@ const heatmapCrosshairPlugin: Plugin<'matrix'> = {
 
   afterDatasetsDraw: (chart) => {
     const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
-    const config = getRecordConfig(
-      plugins,
-      'heatmapCrosshair',
-    ) as HeatmapCrosshairOptions;
+    const config = getRecordConfig(plugins, 'heatmapCrosshair') as HeatmapCrosshairOptions;
 
     if (config.enabled !== true) return;
 
@@ -287,10 +274,7 @@ export const createHeatmapChartData = ({
         return getPaletteColor(value, colors.series);
       }
 
-      return withAlpha(
-        primaryColor,
-        value / HEATMAP_CHART_CONFIG.maxCellValue,
-      );
+      return withAlpha(primaryColor, value / HEATMAP_CHART_CONFIG.maxCellValue);
     },
 
     width: ({ chart, dataset: currentDataset, dataIndex }) => {
@@ -389,9 +373,7 @@ export const createHeatmapChartOptions = ({
     responsive: true,
     maintainAspectRatio: false,
 
-    events: isHoverEnabled
-      ? ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove']
-      : [],
+    events: isHoverEnabled ? ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'] : [],
 
     hover: {
       mode: isHoverEnabled ? 'nearest' : undefined,

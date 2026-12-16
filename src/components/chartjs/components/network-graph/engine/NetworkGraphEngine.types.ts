@@ -16,6 +16,4 @@ export type NetworkGraphResolvedConfig = {
   readonly options?: Partial<NetworkGraphOptions>;
 };
 
-export type NetworkGraphRegistryEntry =
-  | ChartJSEffectStyleModule
-  | ComponentType<NetworkGraphProps>;
+export type NetworkGraphRegistryEntry = ChartJSEffectStyleModule | ComponentType<NetworkGraphProps>;

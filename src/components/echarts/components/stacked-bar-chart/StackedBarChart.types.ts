@@ -91,6 +91,4 @@ export interface StackedBarChartHookReturn {
   readonly isReady: boolean;
 }
 
-export type StackedBarChartStyleProps = OptionalWithUndefined<
-  Pick<StackedBarChartProps, 'effect'>
->;
+export type StackedBarChartStyleProps = OptionalWithUndefined<Pick<StackedBarChartProps, 'effect'>>;

@@ -5,91 +5,91 @@ import type { EChartsOption } from 'echarts';
 
 import type { StackedAreaChartDefinition } from '@/components/echarts/components/stacked-area-chart/base/BaseStackedAreaChart.utils';
 import {
-    createStackedAreaChartDefinition,
-    mergeStackedAreaChartOptions,
-    resolveStackedAreaChartColors,
+  createStackedAreaChartDefinition,
+  mergeStackedAreaChartOptions,
+  resolveStackedAreaChartColors,
 } from '@/components/echarts/components/stacked-area-chart/base/BaseStackedAreaChart.utils';
 import type {
-    StackedAreaChartHookProps,
-    StackedAreaChartResolvedColors,
-    StackedAreaChartWrapperProps,
+  StackedAreaChartHookProps,
+  StackedAreaChartResolvedColors,
+  StackedAreaChartWrapperProps,
 } from '@/components/echarts/components/stacked-area-chart/StackedAreaChart.types';
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
 
 export const useStackedAreaChart = ({
-    data,
-    colors,
-    options,
-    appearance = 'smooth',
-    effect = 'none',
-    customStyles,
-    rendererCustomStyles,
-    className,
-    testId = 'echarts-stacked-area-chart-test-id',
+  data,
+  colors,
+  options,
+  appearance = 'smooth',
+  effect = 'none',
+  customStyles,
+  rendererCustomStyles,
+  className,
+  testId = 'echarts-stacked-area-chart-test-id',
 }: StackedAreaChartHookProps) => {
-    const wrapperRef = useRef<HTMLDivElement>(null);
-    const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
-    const [resolvedColors, setResolvedColors] = useState<StackedAreaChartResolvedColors>();
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+  const [resolvedColors, setResolvedColors] = useState<StackedAreaChartResolvedColors>();
 
-    useLayoutEffect(() => {
-        setRootElement(wrapperRef.current);
-    }, [customStyles?.wrapper, rendererCustomStyles?.container]);
+  useLayoutEffect(() => {
+    setRootElement(wrapperRef.current);
+  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
 
-    useLayoutEffect(() => {
-        if (!rootElement) {
-            return;
-        }
+  useLayoutEffect(() => {
+    if (!rootElement) {
+      return;
+    }
 
-        setResolvedColors(resolveStackedAreaChartColors(rootElement, colors));
-    }, [rootElement, colors]);
+    setResolvedColors(resolveStackedAreaChartColors(rootElement, colors));
+  }, [rootElement, colors]);
 
-    const definition = useMemo<StackedAreaChartDefinition | undefined>(() => {
-        if (!rootElement || !resolvedColors) {
-            return undefined;
-        }
+  const definition = useMemo<StackedAreaChartDefinition | undefined>(() => {
+    if (!rootElement || !resolvedColors) {
+      return undefined;
+    }
 
-        return createStackedAreaChartDefinition({
-            element: rootElement,
-            data,
-            colors: resolvedColors,
-            appearance,
-        });
-    }, [appearance, data, resolvedColors, rootElement]);
+    return createStackedAreaChartDefinition({
+      element: rootElement,
+      data,
+      colors: resolvedColors,
+      appearance,
+    });
+  }, [appearance, data, resolvedColors, rootElement]);
 
-    const chartOptions = useMemo<EChartsOption | undefined>(() => {
-        if (!definition) {
-            return undefined;
-        }
+  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+    if (!definition) {
+      return undefined;
+    }
 
-        const generatedOptions = createEChartsOptions(definition);
-        const animatedOptions = applyEChartsSeriesAnimation(generatedOptions, options);
+    const generatedOptions = createEChartsOptions(definition);
+    const animatedOptions = applyEChartsSeriesAnimation(generatedOptions, options);
 
-        return mergeStackedAreaChartOptions(animatedOptions, options);
-    }, [definition, options]);
+    return mergeStackedAreaChartOptions(animatedOptions, options);
+  }, [definition, options]);
 
-    const wrapperProps = useMemo<StackedAreaChartWrapperProps>(
-        () =>
-            compactObject({
-                className,
-                'data-testid': testId,
-                'data-appearance': appearance,
-                'data-effect': effect,
-            }),
-        [appearance, className, effect, testId],
-    );
+  const wrapperProps = useMemo<StackedAreaChartWrapperProps>(
+    () =>
+      compactObject({
+        className,
+        'data-testid': testId,
+        'data-appearance': appearance,
+        'data-effect': effect,
+      }),
+    [appearance, className, effect, testId],
+  );
 
-    const isReady =
-        rootElement !== null &&
-        resolvedColors !== undefined &&
-        definition !== undefined &&
-        chartOptions !== undefined;
+  const isReady =
+    rootElement !== null &&
+    resolvedColors !== undefined &&
+    definition !== undefined &&
+    chartOptions !== undefined;
 
-    return {
-        wrapperRef,
-        definition,
-        chartOptions,
-        wrapperProps,
-        isReady,
-    };
+  return {
+    wrapperRef,
+    definition,
+    chartOptions,
+    wrapperProps,
+    isReady,
+  };
 };
