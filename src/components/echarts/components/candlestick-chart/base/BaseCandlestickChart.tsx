@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useCandlestickChart } from '../hooks/useCandlestickChart';
 
+import { useStyles } from './BaseCandlestickChart.styles';
 import type { BaseCandlestickChartProps } from './BaseCandlestickChart.types';
 
 const BaseCandlestickChart = ({
@@ -21,6 +23,8 @@ const BaseCandlestickChart = ({
   className,
   testId = 'echarts-candlestick-chart-test-id',
 }: BaseCandlestickChartProps) => {
+  const styles = useStyles(options);
+
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useCandlestickChart(
     compactObject({
       data,
@@ -34,7 +38,8 @@ const BaseCandlestickChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -46,7 +51,10 @@ const BaseCandlestickChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

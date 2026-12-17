@@ -63,9 +63,12 @@ const resolveOptions = (
 
 export const adaptChartJSCandlestickProps = (
   props: CandlestickEngineRendererProps,
-): CandlestickChartProps =>
-  compactObject({
-    data: resolveData(props.data),
+): CandlestickChartProps => {
+  const data = resolveData(props.data);
+
+  return compactObject({
+    data,
+    labels: props.data.labels.length === data.length ? [...props.data.labels] : undefined,
     colors: resolveColors(props.colors),
     options: resolveOptions(props.options),
     effect: resolveEffect(props.effect),
@@ -75,3 +78,4 @@ export const adaptChartJSCandlestickProps = (
     className: props.className,
     testId: props.testId,
   });
+};

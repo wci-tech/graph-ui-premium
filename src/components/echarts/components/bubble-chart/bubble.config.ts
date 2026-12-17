@@ -1,3 +1,4 @@
+import { isString } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, ScatterSeriesOption } from 'echarts';
 import type { CallbackDataParams } from 'echarts/types/dist/shared';
 
@@ -8,16 +9,12 @@ import type {
 } from '@/components/echarts/ECharts.types';
 
 import { BUBBLE_CHART_CONFIG } from './base/BaseBubbleChart.constants';
-
-interface BubbleChartColors {
-  readonly series: readonly string[];
-  readonly axisText: string;
-  readonly axisLine: string;
-  readonly grid: string;
-  readonly tooltipBackground: string;
-  readonly tooltipText: string;
-  readonly tooltipBorder: string;
-}
+import {
+  getBubbleDiameter,
+  getBubbleFillColor,
+  resolveBubbleSizeMultiplier,
+} from './base/BaseBubbleChart.utils';
+import type { BubbleChartResolvedColors } from './BubbleChart.types';
 
 const isBubbleDataPoint = (value: unknown): value is BubblePoint =>
   Array.isArray(value) &&
@@ -29,22 +26,18 @@ const isBubbleDataPoint = (value: unknown): value is BubblePoint =>
 const getSeriesColor = (
   item: EChartsSeriesDefinition,
   index: number,
-  colors: BubbleChartColors,
+  colors: BubbleChartResolvedColors,
 ): string | undefined =>
-  typeof item.color === 'string' ? item.color : colors.series[index % colors.series.length];
+  isString(item.color) ? item.color : colors.series[index % colors.series.length];
 
-const getSizeMultiplier = (definition: EChartsDefinition): number => {
-  const value = definition['sizeMultiplier'];
-
-  return typeof value === 'number' ? value : BUBBLE_CHART_CONFIG.sizeMultiplier;
-};
+const getSizeMultiplier = (definition: EChartsDefinition): number =>
+  resolveBubbleSizeMultiplier(definition['sizeMultiplier']);
 
 const getBubbleSeriesData = (item: EChartsSeriesDefinition): BubblePoint[] =>
   item.data.filter(isBubbleDataPoint);
 
-const getTooltipParam = (
-  params: CallbackDataParams | CallbackDataParams[],
-): CallbackDataParams | undefined => (Array.isArray(params) ? params[0] : params);
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const createBubbleSeries = ({
   item,
@@ -64,10 +57,11 @@ const createBubbleSeries = ({
       }
     : {}),
   type: 'scatter',
+  clip: false,
   data: getBubbleSeriesData(item),
   symbolSize: (value: unknown) =>
     isBubbleDataPoint(value)
-      ? Math.sqrt(Math.max(value[2], 0)) * sizeMultiplier
+      ? getBubbleDiameter(value[2], sizeMultiplier)
       : BUBBLE_CHART_CONFIG.defaultSymbolSize,
   animation: true,
   animationDuration: BUBBLE_CHART_CONFIG.animationDuration,
@@ -75,22 +69,21 @@ const createBubbleSeries = ({
   animationEasing: 'cubicOut',
   animationEasingUpdate: 'cubicOut',
   emphasis: {
-    focus: 'series',
-    label: {
-      show: true,
-      formatter: '{@[2]}',
-      position: 'top',
-    },
+    scale: true,
   },
   itemStyle: {
-    color,
-    opacity: BUBBLE_CHART_CONFIG.opacity,
-    borderWidth: BUBBLE_CHART_CONFIG.borderWidth,
+    color: getBubbleFillColor(color, BUBBLE_CHART_CONFIG.backgroundOpacity),
+    borderColor: isString(item['borderColor']) ? item['borderColor'] : color,
+    borderWidth:
+      typeof item['borderWidth'] === 'number'
+        ? item['borderWidth']
+        : BUBBLE_CHART_CONFIG.borderWidth,
+    opacity: 1,
   },
 });
 
 export const getBubbleConfig = (definition: EChartsDefinition): EChartsOption => {
-  const colors = definition['bubbleChartColors'] as BubbleChartColors | undefined;
+  const colors = definition['bubbleChartColors'] as BubbleChartResolvedColors | undefined;
 
   if (!colors || colors.series.length === 0) {
     return {};
@@ -128,6 +121,8 @@ export const getBubbleConfig = (definition: EChartsDefinition): EChartsOption =>
       trigger: 'item',
       backgroundColor: colors.tooltipBackground,
       borderColor: colors.tooltipBorder,
+      borderWidth: 1,
+      confine: true,
       textStyle: {
         color: colors.tooltipText,
       },
@@ -135,29 +130,28 @@ export const getBubbleConfig = (definition: EChartsDefinition): EChartsOption =>
         show: false,
       },
       formatter: (params: CallbackDataParams | CallbackDataParams[]) => {
-        const param = getTooltipParam(params);
+        const items = Array.isArray(params) ? params : [params];
 
-        if (!param) {
-          return '';
-        }
+        return items
+          .map((param) => {
+            const name = escapeHtml(param.seriesName ?? '');
+            const data = param.data;
 
-        const data = param.data;
+            if (!isBubbleDataPoint(data)) {
+              return name;
+            }
 
-        if (!isBubbleDataPoint(data)) {
-          return param.seriesName ?? '';
-        }
-
-        return [
-          `<b>${param.seriesName ?? ''}</b>`,
-          `X: ${data[0]}`,
-          `Y: ${data[1]}`,
-          `Value: ${data[2]}`,
-        ].join('<br/>');
+            return [`<b>${name}</b>`, `X: ${data[0]}`, `Y: ${data[1]}`, `Value: ${data[2]}`].join(
+              '<br/>',
+            );
+          })
+          .join('<br/>');
       },
     },
     legend: {
       show: true,
-      bottom: BUBBLE_CHART_CONFIG.legend.bottom,
+      icon: 'circle',
+      ...BUBBLE_CHART_CONFIG.legend,
       textStyle: {
         color: colors.axisText,
       },
@@ -171,6 +165,8 @@ export const getBubbleConfig = (definition: EChartsDefinition): EChartsOption =>
     },
     xAxis: {
       type: 'value',
+      scale: true,
+      boundaryGap: ['8%', '8%'],
       axisLabel: {
         color: colors.axisText,
       },
@@ -196,6 +192,8 @@ export const getBubbleConfig = (definition: EChartsDefinition): EChartsOption =>
     },
     yAxis: {
       type: 'value',
+      scale: true,
+      boundaryGap: ['8%', '8%'],
       axisLabel: {
         color: colors.axisText,
       },

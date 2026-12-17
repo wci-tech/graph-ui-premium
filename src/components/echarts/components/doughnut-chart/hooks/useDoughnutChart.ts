@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -29,18 +28,17 @@ export const useDoughnutChart = ({
   className,
   testId = 'echarts-doughnut-chart-test-id',
 }: DoughnutChartHookProps): DoughnutChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<DoughnutChartResolvedColors>();
   useLayoutEffect(() => {
-    setRootElement(wrapperRef.current);
-  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
-  useLayoutEffect(() => {
-    if (!rootElement) {
-      return;
-    }
-    setResolvedColors(resolveDoughnutChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+    const element = wrapperRef.current;
+    if (!element) return;
+    setRootElement(element);
+    setResolvedColors(resolveDoughnutChartColors(element, colors));
+  }, [theme, colors, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+
   const definition = useMemo<DoughnutChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) {
       return undefined;
@@ -54,7 +52,7 @@ export const useDoughnutChart = ({
       }),
     );
   }, [data, options, resolvedColors, rootElement]);
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<DoughnutChartHookReturn['chartOptions']>(() => {
     if (!definition) {
       return undefined;
     }

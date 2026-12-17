@@ -24,34 +24,16 @@ const resolveEffect = (effect: EngineRendererProps['effect']): DoughnutChartEffe
     ? (effect as DoughnutChartEffect)
     : 'none';
 
-const resolveData = (data: EngineRendererProps['data']): DoughnutChartProps['data'] => ({
-  labels: data.labels.map(String),
-  series: data.series.map((seriesItem) =>
-    compactObject({
-      label: seriesItem.label,
-      data: toNumberSeriesData(seriesItem.data),
-      color: seriesItem.color,
-    }),
-  ),
-});
-
-const resolveColors = (colors: ChartColors | undefined): DoughnutChartColors | undefined => {
-  if (!colors) {
-    return undefined;
-  }
-
-  return compactObject({
-    series: colors.series ? Array.from(colors.series) : undefined,
-    legendText: colors.axisText,
-    tooltipBackground: colors.tooltipBackground,
-    tooltipText: colors.tooltipText,
-    tooltipBorder: colors.tooltipBorder,
-  });
-};
-
-const resolveOptions = (
-  options: EngineRendererProps['options'],
-): DoughnutChartOptions | undefined => options as DoughnutChartOptions | undefined;
+const resolveColors = (colors: ChartColors | undefined): DoughnutChartColors | undefined =>
+  colors
+    ? compactObject({
+        series: colors.series ? Array.from(colors.series) : undefined,
+        legendText: colors.axisText,
+        tooltipBackground: colors.tooltipBackground,
+        tooltipText: colors.tooltipText,
+        tooltipBorder: colors.tooltipBorder,
+      })
+    : undefined;
 
 export const adaptEChartsDoughnutProps = ({
   data,
@@ -65,9 +47,18 @@ export const adaptEChartsDoughnutProps = ({
   testId,
 }: EngineRendererProps): DoughnutChartProps =>
   compactObject({
-    data: resolveData(data),
+    data: {
+      labels: data.labels.map(String),
+      series: data.series.map((item) =>
+        compactObject({
+          label: item.label,
+          data: toNumberSeriesData(item.data),
+          color: item.color,
+        }),
+      ),
+    },
     colors: resolveColors(colors),
-    options: resolveOptions(options),
+    options: options as DoughnutChartOptions | undefined,
     effect: resolveEffect(effect),
     showDownload,
     downloadPlacement,

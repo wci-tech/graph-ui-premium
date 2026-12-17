@@ -1,8 +1,13 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, TooltipComponentOption } from 'echarts';
 import type { AxisPointerOption } from 'echarts/types/dist/shared';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
-import { isRecord } from '@/common/utils/Common.utils';
+import type {
+  EChartsDefinition,
+  EChartsRendererOptions,
+  EChartsSeriesDefinition,
+} from '@/components/echarts/ECharts.types';
 
 import type {
   BubbleChartColors,
@@ -14,32 +19,82 @@ import type {
 
 import { BUBBLE_CHART_CONFIG } from './BaseBubbleChart.constants';
 
-export interface BubbleChartResolvedSeries extends BubbleSeriesDefinition {
-  readonly color: string;
-}
+export type BubbleValue = [x: number, y: number, value: number];
 
-export interface BubbleChartDefinition {
+export const resolveBubbleSizeMultiplier = (value: unknown): number =>
+  isFinite(value) && value > 0 ? value : BUBBLE_CHART_CONFIG.sizeMultiplier;
+
+export const getBubbleDiameter = (value: number, multiplier: number): number =>
+  Math.sqrt(Math.max(value, 0)) * multiplier;
+
+export const toBubbleValues = (data: readonly unknown[]): BubbleValue[] =>
+  data.reduce<BubbleValue[]>((points, point) => {
+    if (Array.isArray(point)) {
+      const [x, y, value] = point;
+
+      if (isFinite(x) && isFinite(y) && isFinite(value)) {
+        points.push([x, y, value]);
+      }
+    } else if (
+      isObject(point) &&
+      isFinite(point['x']) &&
+      isFinite(point['y']) &&
+      isFinite(point['r'])
+    ) {
+      points.push([point['x'], point['y'], point['r']]);
+    }
+
+    return points;
+  }, []);
+
+export const getBubbleFillColor = (color: string, opacity: number): string => {
+  const value = safeTrim(color);
+
+  if (/^#[0-9a-f]{3,4}$/i.test(value)) {
+    const [r, g, b] = value.slice(1);
+    return getBubbleFillColor(`#${r}${r}${g}${g}${b}${b}`, opacity);
+  }
+
+  if (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) {
+    return `rgba(${parseInt(value.slice(1, 3), 16)}, ${parseInt(value.slice(3, 5), 16)}, ${parseInt(value.slice(5, 7), 16)}, ${opacity})`;
+  }
+
+  const rgb = value.match(/^rgba?\(\s*([^,]+),\s*([^,]+),\s*([^,)]+)(?:,\s*[^)]+)?\)$/i);
+
+  if (rgb) {
+    return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${opacity})`;
+  }
+
+  return value;
+};
+
+export type BubbleChartResolvedSeries = EChartsSeriesDefinition &
+  BubbleSeriesDefinition & {
+    readonly color: string;
+  };
+
+export type BubbleChartDefinition = EChartsDefinition & {
   readonly type: 'bubble';
   readonly series: BubbleChartResolvedSeries[];
   readonly sizeMultiplier: number;
   readonly bubbleChartColors: BubbleChartResolvedColors;
-}
+};
 
 type TooltipTrigger = 'item' | 'axis' | 'none';
 type AxisPointerType = 'line' | 'shadow' | 'none' | 'cross';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
-  isRecord(value) ? (value as TooltipComponentOption) : {};
+  isObject(value) ? (value as TooltipComponentOption) : {};
 
 const asAxisPointer = (value: unknown): AxisPointerOption =>
-  isRecord(value) ? (value as AxisPointerOption) : {};
+  isObject(value) ? (value as AxisPointerOption) : {};
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[BubbleChart] Missing required CSS variable "${variableName}".`);
@@ -49,7 +104,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -62,13 +117,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -95,22 +150,22 @@ export const resolveBubbleChartColors = (
         : resolveDefaultSeriesColors(styles),
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -148,6 +203,7 @@ const resolveSeries = (
   return series.map((item, index) => ({
     ...item,
     color: getSeriesColor(item, index, colors, styles),
+    ...(item.borderColor ? { borderColor: resolveColor(styles, item.borderColor) } : {}),
   }));
 };
 
@@ -166,7 +222,7 @@ export const createBubbleChartDefinition = ({
 }): BubbleChartDefinition => ({
   type: 'bubble',
   series: resolveSeries(element, getBubbleSeries(data, series), colors),
-  sizeMultiplier: data?.sizeMultiplier ?? sizeMultiplier ?? BUBBLE_CHART_CONFIG.sizeMultiplier,
+  sizeMultiplier: resolveBubbleSizeMultiplier(data?.sizeMultiplier ?? sizeMultiplier),
   bubbleChartColors: colors,
 });
 
@@ -183,11 +239,13 @@ const mergeAxisOptions = ({
   customAxis,
   title,
   boldLabels,
+  fontSize,
 }: {
   readonly generatedAxis: unknown;
   readonly customAxis: unknown;
   readonly title: string | undefined;
   readonly boldLabels: boolean;
+  readonly fontSize: number | undefined;
 }): Record<string, unknown> => {
   const generated = asRecord(generatedAxis);
   const custom = asRecord(customAxis);
@@ -195,6 +253,14 @@ const mergeAxisOptions = ({
   const customLabel = asRecord(custom['axisLabel']);
   const generatedNameStyle = asRecord(generated['nameTextStyle']);
   const customNameStyle = asRecord(custom['nameTextStyle']);
+  const mergeLineStyle = (key: string) => ({
+    ...asRecord(generated[key]),
+    ...asRecord(custom[key]),
+    lineStyle: {
+      ...asRecord(asRecord(generated[key])['lineStyle']),
+      ...asRecord(asRecord(custom[key])['lineStyle']),
+    },
+  });
 
   return {
     ...generated,
@@ -206,15 +272,21 @@ const mergeAxisOptions = ({
           nameGap: BUBBLE_CHART_CONFIG.axisTitleGap,
         }
       : {}),
+    axisLine: mergeLineStyle('axisLine'),
+    axisTick: mergeLineStyle('axisTick'),
+    splitLine: mergeLineStyle('splitLine'),
     axisLabel: {
       ...generatedLabel,
-      ...customLabel,
+      ...(fontSize !== undefined ? { fontSize } : {}),
       fontWeight: boldLabels ? 'bold' : 'normal',
+      ...customLabel,
     },
     nameTextStyle: {
       ...generatedNameStyle,
-      ...customNameStyle,
+      color: generatedLabel['color'],
+      ...(fontSize !== undefined ? { fontSize } : {}),
       fontWeight: boldLabels ? 'bold' : 'normal',
+      ...customNameStyle,
     },
   };
 };
@@ -222,11 +294,7 @@ const mergeAxisOptions = ({
 export const mergeBubbleChartOptions = (
   generatedOptions: EChartsOption,
   options?: BubbleChartOptions,
-): EChartsOption => {
-  if (!options) {
-    return generatedOptions;
-  }
-
+): EChartsRendererOptions => {
   const {
     crosshair = false,
     showLegend,
@@ -235,6 +303,8 @@ export const mergeBubbleChartOptions = (
     xAxisTitle,
     yAxisTitle,
     isBoxVisible: _isBoxVisible,
+    sizeMultiplier: _sizeMultiplier,
+    fontSize,
     tooltip,
     legend,
     grid,
@@ -242,7 +312,7 @@ export const mergeBubbleChartOptions = (
     yAxis,
     series,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
   const customTooltip = asTooltip(tooltip);
@@ -257,8 +327,12 @@ export const mergeBubbleChartOptions = (
   return {
     ...generatedOptions,
     ...rest,
+    height: options?.height ?? BUBBLE_CHART_CONFIG.height,
     grid: {
       ...asRecord(generatedOptions.grid),
+      ...(showLegend === false ? { top: 16 } : {}),
+      ...(xAxisTitle ? { bottom: 44 } : {}),
+      ...(yAxisTitle ? { left: 44 } : {}),
       ...asRecord(grid),
     },
     legend: {
@@ -271,13 +345,17 @@ export const mergeBubbleChartOptions = (
       ...customLegend,
       textStyle: {
         ...generatedLegendText,
-        ...customLegendText,
         fontWeight: boldLegends ? 'bold' : 'normal',
+        ...customLegendText,
       },
     },
     tooltip: {
       ...generatedTooltip,
       ...customTooltip,
+      textStyle: {
+        ...generatedTooltip.textStyle,
+        ...customTooltip.textStyle,
+      },
       trigger: crosshair
         ? 'axis'
         : resolveTooltipTrigger(
@@ -302,12 +380,14 @@ export const mergeBubbleChartOptions = (
       customAxis: xAxis,
       title: xAxisTitle,
       boldLabels,
+      fontSize: fontSize?.x,
     }),
     yAxis: mergeAxisOptions({
       generatedAxis: generatedOptions.yAxis,
       customAxis: yAxis,
       title: yAxisTitle,
       boldLabels,
+      fontSize: fontSize?.y,
     }),
     ...(resolvedSeries !== undefined
       ? {

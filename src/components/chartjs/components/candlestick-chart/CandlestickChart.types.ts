@@ -44,6 +44,7 @@ export interface CandlestickChartCustomStyles {
 
 export type CandlestickChartOptions = ChartJSOptions & {
   readonly boldLabels?: boolean;
+  readonly fontSize?: { readonly x?: number; readonly y?: number };
   readonly boldLegends?: boolean;
   readonly showLegend?: boolean;
   readonly isBoxVisible?: boolean;
@@ -55,6 +56,7 @@ export type CandlestickChartOptions = ChartJSOptions & {
 
 export interface CandlestickChartProps {
   readonly data: CandlestickChartPoint[];
+  readonly labels?: string[];
   readonly colors?: CandlestickChartColors;
   readonly effect?: CandlestickChartEffect;
   readonly options?: CandlestickChartOptions;
@@ -70,6 +72,7 @@ export interface CandlestickChartProps {
 export type CandlestickChartHookProps = Pick<
   CandlestickChartProps,
   | 'data'
+  | 'labels'
   | 'colors'
   | 'options'
   | 'effect'
@@ -87,6 +90,7 @@ export interface CandlestickChartWrapperProps {
 
 export interface CandlestickChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
+  readonly plugins: NonNullable<ChartjsProps['plugins']>;
   readonly processedData: ChartJSData;
   readonly candlestickOptions: ChartjsProps['options'] | undefined;
   readonly wrapperProps: CandlestickChartWrapperProps;

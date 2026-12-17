@@ -12,7 +12,7 @@ export const resolveDoughnutChartEffect = (
     return undefined;
   }
 
-  const module = getComponent(effect) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule | undefined;
 
-  return module.resolve() as DoughnutChartResolvedConfig | undefined;
+  return module?.resolve?.() as DoughnutChartResolvedConfig | undefined;
 };

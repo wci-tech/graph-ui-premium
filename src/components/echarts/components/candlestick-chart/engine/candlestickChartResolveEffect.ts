@@ -14,5 +14,5 @@ export const resolveCandlestickChartEffect = (
 
   const module = getComponent(effect) as EChartsEffectStyleModule | undefined;
 
-  return module?.resolve();
+  return module?.resolve?.();
 };

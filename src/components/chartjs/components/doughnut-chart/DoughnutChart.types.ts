@@ -25,7 +25,16 @@ export interface DoughnutChartCustomStyles {
   readonly chart?: StyleType;
 }
 
+export interface DoughnutChartSeries {
+  readonly label: string;
+  readonly data: number[];
+  readonly color?: string;
+}
+
 export type DoughnutChartOptions = ChartJSOptions & {
+  readonly showLegend?: boolean;
+  readonly boldLabels?: boolean;
+  readonly outerRadius?: string | number;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
   readonly chartBackground?: string;
@@ -36,6 +45,7 @@ export type DoughnutChartOptions = ChartJSOptions & {
 export interface DoughnutChartProps {
   readonly labels: string[];
   readonly data: number[];
+  readonly series?: DoughnutChartSeries[];
   readonly effect?: DoughnutChartEffect;
   readonly colors?: DoughnutChartColors;
   readonly options?: DoughnutChartOptions;
@@ -52,6 +62,7 @@ export type DoughnutChartHookProps = Pick<
   DoughnutChartProps,
   | 'labels'
   | 'data'
+  | 'series'
   | 'effect'
   | 'colors'
   | 'options'

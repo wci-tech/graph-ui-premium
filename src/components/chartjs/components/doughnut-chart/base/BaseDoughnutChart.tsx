@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -13,6 +14,7 @@ import type { BaseDoughnutChartProps } from './BaseDoughnutChart.types';
 export const BaseDoughnutChart = ({
   labels,
   data,
+  series,
   colors,
   options,
   effect,
@@ -29,6 +31,7 @@ export const BaseDoughnutChart = ({
     compactObject({
       labels,
       data,
+      series,
       colors,
       options,
       effect,
@@ -39,7 +42,8 @@ export const BaseDoughnutChart = ({
     }),
   );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -51,7 +55,10 @@ export const BaseDoughnutChart = ({
     options: doughnutOptions,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (

@@ -39,11 +39,11 @@ export const BubbleChartEngine = (props: BubbleChartProps) => {
 
   const mergedOptions = useMemo<BubbleChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
+      ...options,
       animation: {
-        ...options?.animation,
         ...effectConfig?.options?.animation,
+        ...options?.animation,
       },
     }),
     [options, effectConfig?.options],

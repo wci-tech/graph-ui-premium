@@ -24,33 +24,16 @@ const resolveEffect = (effect: EngineRendererProps['effect']): DoughnutChartEffe
     ? (effect as DoughnutChartEffect)
     : 'none';
 
-const resolveData = (data: EngineRendererProps['data']): number[] => {
-  const [seriesItem] = data.series;
-
-  if (!seriesItem) {
-    return [];
-  }
-
-  return toNumberSeriesData(seriesItem.data);
-};
-
-const resolveColors = (colors: ChartColors | undefined): DoughnutChartColors | undefined => {
-  if (!colors) {
-    return undefined;
-  }
-
-  return compactObject({
-    series: colors.series ? Array.from(colors.series) : undefined,
-    legendText: colors.axisText,
-    tooltipBackground: colors.tooltipBackground,
-    tooltipText: colors.tooltipText,
-    tooltipBorder: colors.tooltipBorder,
-  });
-};
-
-const resolveOptions = (
-  options: EngineRendererProps['options'],
-): DoughnutChartOptions | undefined => options as DoughnutChartOptions | undefined;
+const resolveColors = (colors: ChartColors | undefined): DoughnutChartColors | undefined =>
+  colors
+    ? compactObject({
+        series: colors.series ? Array.from(colors.series) : undefined,
+        legendText: colors.axisText,
+        tooltipBackground: colors.tooltipBackground,
+        tooltipText: colors.tooltipText,
+        tooltipBorder: colors.tooltipBorder,
+      })
+    : undefined;
 
 export const adaptChartJSDoughnutProps = ({
   data,
@@ -65,9 +48,16 @@ export const adaptChartJSDoughnutProps = ({
 }: EngineRendererProps): DoughnutChartProps =>
   compactObject({
     labels: data.labels.map(String),
-    data: resolveData(data),
+    data: data.series[0] ? toNumberSeriesData(data.series[0].data) : [],
+    series: data.series.map((item) =>
+      compactObject({
+        label: item.label,
+        data: toNumberSeriesData(item.data),
+        color: item.color,
+      }),
+    ),
     colors: resolveColors(colors),
-    options: resolveOptions(options),
+    options: options as DoughnutChartOptions | undefined,
     effect: resolveEffect(effect),
     showDownload,
     downloadPlacement,

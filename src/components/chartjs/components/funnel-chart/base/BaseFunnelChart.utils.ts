@@ -440,8 +440,9 @@ export const createFunnelChartCenterLabelPlugin = ({
     ctx.fillStyle = colors.tooltipText;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `${options?.boldLabels === false ? '500' : '700'
-      } ${FUNNEL_CHART_CONFIG.labelFontSize}px sans-serif`;
+    ctx.font = `${
+      options?.boldLabels === false ? '500' : '700'
+    } ${FUNNEL_CHART_CONFIG.labelFontSize}px sans-serif`;
 
     meta.data.forEach((element, index) => {
       if (!chart.getDataVisibility(index)) return;

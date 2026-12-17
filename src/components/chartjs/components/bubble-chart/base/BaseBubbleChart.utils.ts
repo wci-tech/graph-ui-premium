@@ -1,7 +1,7 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { TooltipItem } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
-import { isRecord } from '@/common/utils/Common.utils';
 import type {
   ChartJSData,
   ChartJSDataset,
@@ -17,6 +17,55 @@ import type {
 
 import { BUBBLE_CHART_CONFIG } from './BaseBubbleChart.constants';
 
+export type BubbleValue = [x: number, y: number, value: number];
+
+export const resolveBubbleSizeMultiplier = (value: unknown): number =>
+  isFinite(value) && value > 0 ? value : BUBBLE_CHART_CONFIG.sizeMultiplier;
+
+export const getBubbleDiameter = (value: number, multiplier: number): number =>
+  Math.sqrt(Math.max(value, 0)) * multiplier;
+
+export const toBubbleValues = (data: readonly unknown[]): BubbleValue[] =>
+  data.reduce<BubbleValue[]>((points, point) => {
+    if (Array.isArray(point)) {
+      const [x, y, value] = point;
+
+      if (isFinite(x) && isFinite(y) && isFinite(value)) {
+        points.push([x, y, value]);
+      }
+    } else if (
+      isObject(point) &&
+      isFinite(point['x']) &&
+      isFinite(point['y']) &&
+      isFinite(point['r'])
+    ) {
+      points.push([point['x'], point['y'], point['r']]);
+    }
+
+    return points;
+  }, []);
+
+export const getBubbleFillColor = (color: string, opacity: number): string => {
+  const value = safeTrim(color);
+
+  if (/^#[0-9a-f]{3,4}$/i.test(value)) {
+    const [r, g, b] = value.slice(1);
+    return getBubbleFillColor(`#${r}${r}${g}${g}${b}${b}`, opacity);
+  }
+
+  if (/^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)) {
+    return `rgba(${parseInt(value.slice(1, 3), 16)}, ${parseInt(value.slice(3, 5), 16)}, ${parseInt(value.slice(5, 7), 16)}, ${opacity})`;
+  }
+
+  const rgb = value.match(/^rgba?\(\s*([^,]+),\s*([^,]+),\s*([^,)]+)(?:,\s*[^)]+)?\)$/i);
+
+  if (rgb) {
+    return `rgba(${rgb[1]}, ${rgb[2]}, ${rgb[3]}, ${opacity})`;
+  }
+
+  return value;
+};
+
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
 const getRecordConfig = (
@@ -25,11 +74,11 @@ const getRecordConfig = (
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[BubbleChart] Missing required CSS variable "${variableName}".`);
@@ -39,7 +88,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -52,13 +101,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -72,6 +121,15 @@ const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly strin
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
+const resolveTokenColor = (
+  styles: CSSStyleDeclaration,
+  color: string | undefined,
+  variableName: string,
+): string =>
+  color
+    ? resolveColor(styles, color)
+    : resolveColor(styles, resolveCssVariable(styles, variableName));
+
 export const resolveBubbleChartColors = (
   element: HTMLElement,
   colors?: BubbleChartColors,
@@ -79,28 +137,23 @@ export const resolveBubbleChartColors = (
   const styles = getComputedStyle(element);
 
   return {
-    series:
-      colors?.series && colors.series.length > 0
-        ? colors.series.map((color) => resolveColor(styles, color))
-        : resolveDefaultSeriesColors(styles),
-    axisText: colors?.axisText
-      ? resolveColor(styles, colors.axisText)
-      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
-    axisLine: colors?.axisLine
-      ? resolveColor(styles, colors.axisLine)
-      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
-    grid: colors?.grid
-      ? resolveColor(styles, colors.grid)
-      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
-    tooltipBackground: colors?.tooltipBackground
-      ? resolveColor(styles, colors.tooltipBackground)
-      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
-    tooltipText: colors?.tooltipText
-      ? resolveColor(styles, colors.tooltipText)
-      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
-    tooltipBorder: colors?.tooltipBorder
-      ? resolveColor(styles, colors.tooltipBorder)
-      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
+    series: colors?.series?.length
+      ? colors.series.map((color) => resolveColor(styles, color))
+      : resolveDefaultSeriesColors(styles),
+    axisText: resolveTokenColor(styles, colors?.axisText, CHART_TOKEN_VARIABLES.axisText),
+    axisLine: resolveTokenColor(styles, colors?.axisLine, CHART_TOKEN_VARIABLES.axisLine),
+    grid: resolveTokenColor(styles, colors?.grid, CHART_TOKEN_VARIABLES.grid),
+    tooltipBackground: resolveTokenColor(
+      styles,
+      colors?.tooltipBackground,
+      CHART_TOKEN_VARIABLES.tooltipBackground,
+    ),
+    tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
+    tooltipBorder: resolveTokenColor(
+      styles,
+      colors?.tooltipBorder,
+      CHART_TOKEN_VARIABLES.tooltipBorder,
+    ),
   };
 };
 
@@ -123,36 +176,6 @@ const getSeriesColor = (
   return resolveColor(styles, color);
 };
 
-const getAlphaColor = (color: string, alpha: number): string => {
-  const normalizedColor = color.trim();
-
-  if (/^#[0-9a-fA-F]{6}$/.test(normalizedColor)) {
-    const alphaHex = Math.round(alpha * 255)
-      .toString(16)
-      .padStart(2, '0');
-
-    return `${normalizedColor}${alphaHex}`;
-  }
-
-  if (/^#[0-9a-fA-F]{8}$/.test(normalizedColor)) {
-    const alphaHex = Math.round(alpha * 255)
-      .toString(16)
-      .padStart(2, '0');
-
-    return `${normalizedColor.slice(0, 7)}${alphaHex}`;
-  }
-
-  if (normalizedColor.startsWith('rgb(')) {
-    return normalizedColor.replace('rgb(', 'rgba(').replace(')', `, ${alpha})`);
-  }
-
-  if (normalizedColor.startsWith('rgba(')) {
-    return normalizedColor.replace(/rgba\((.+),\s*[\d.]+\)/, `rgba($1, ${alpha})`);
-  }
-
-  return normalizedColor;
-};
-
 export const createBubbleChartData = ({
   data,
   colors,
@@ -173,7 +196,7 @@ export const createBubbleChartData = ({
         type: 'bubble',
         label: dataset.label,
         data: Array.from(dataset.data),
-        backgroundColor: getAlphaColor(color, BUBBLE_CHART_CONFIG.backgroundOpacity),
+        backgroundColor: getBubbleFillColor(color, BUBBLE_CHART_CONFIG.backgroundOpacity),
         borderColor,
         borderWidth: dataset.borderWidth ?? BUBBLE_CHART_CONFIG.borderWidth,
         clip: false,
@@ -190,7 +213,7 @@ export const createBubbleChartOptions = ({
   readonly options?: BubbleChartOptions;
   readonly colors: BubbleChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord = isObject(options) ? options : undefined;
 
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
@@ -219,6 +242,7 @@ export const createBubbleChartOptions = ({
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
   const layoutConfig = getRecordConfig(optionRecord, 'layout');
   const animationsConfig = getRecordConfig(optionRecord, 'animations');
+  const animationConfig = getRecordConfig(optionRecord, 'animation');
 
   const xFontSize = options?.fontSize?.x;
   const yFontSize = options?.fontSize?.y;
@@ -227,8 +251,14 @@ export const createBubbleChartOptions = ({
 
   return {
     ...options,
+    height: options?.height ?? BUBBLE_CHART_CONFIG.height,
     responsive: true,
     maintainAspectRatio: false,
+    animation: {
+      duration: BUBBLE_CHART_CONFIG.animationDuration,
+      easing: 'easeOutCubic',
+      ...animationConfig,
+    },
 
     layout: {
       padding: BUBBLE_CHART_CONFIG.layoutPadding,
@@ -236,7 +266,7 @@ export const createBubbleChartOptions = ({
     },
 
     interaction: {
-      mode: crosshairEnabled ? 'index' : 'nearest',
+      mode: 'nearest',
       intersect: !crosshairEnabled,
       ...interactionConfig,
     },
@@ -252,6 +282,11 @@ export const createBubbleChartOptions = ({
           text: options?.xAxisTitle,
           color: colors.axisText,
           ...xTitleConfig,
+          font: {
+            weight: labelWeight,
+            ...(xFontSize !== undefined ? { size: xFontSize } : {}),
+            ...getRecordConfig(xTitleConfig, 'font'),
+          },
         },
         grid: {
           color: colors.grid,
@@ -259,15 +294,17 @@ export const createBubbleChartOptions = ({
         },
         border: {
           color: colors.axisLine,
+          dash: [4, 4],
           ...xBorderConfig,
         },
         ticks: {
           color: colors.axisText,
+          ...xTicksConfig,
           font: {
             weight: labelWeight,
             ...(xFontSize !== undefined ? { size: xFontSize } : {}),
+            ...getRecordConfig(xTicksConfig, 'font'),
           },
-          ...xTicksConfig,
         },
       },
       y: {
@@ -279,6 +316,11 @@ export const createBubbleChartOptions = ({
           text: options?.yAxisTitle,
           color: colors.axisText,
           ...yTitleConfig,
+          font: {
+            weight: labelWeight,
+            ...(yFontSize !== undefined ? { size: yFontSize } : {}),
+            ...getRecordConfig(yTitleConfig, 'font'),
+          },
         },
         grid: {
           color: colors.grid,
@@ -286,15 +328,17 @@ export const createBubbleChartOptions = ({
         },
         border: {
           color: colors.axisLine,
+          dash: [4, 4],
           ...yBorderConfig,
         },
         ticks: {
           color: colors.axisText,
+          ...yTicksConfig,
           font: {
             weight: labelWeight,
             ...(yFontSize !== undefined ? { size: yFontSize } : {}),
+            ...getRecordConfig(yTicksConfig, 'font'),
           },
-          ...yTicksConfig,
         },
       },
     },
@@ -311,40 +355,47 @@ export const createBubbleChartOptions = ({
         ...crosshairConfig,
       },
       legend: {
-        display: options?.showLegend ?? false,
+        display: options?.showLegend ?? true,
         position: 'top',
         align: 'center',
         ...legendConfig,
         labels: {
           color: colors.axisText,
+          ...BUBBLE_CHART_CONFIG.legend,
+          usePointStyle: true,
+          pointStyle: 'circle',
+          ...legendLabelsConfig,
           font: {
             weight: options?.boldLegends ? 'bold' : 'normal',
+            ...getRecordConfig(legendLabelsConfig, 'font'),
           },
-          ...legendLabelsConfig,
         },
       },
       tooltip: {
-        mode: crosshairEnabled ? 'index' : 'nearest',
+        mode: 'nearest',
         intersect: !crosshairEnabled,
         position: 'nearest',
         caretPadding: BUBBLE_CHART_CONFIG.tooltipCaretPadding,
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
+        footerColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
+        borderWidth: 1,
         ...tooltipConfig,
         callbacks: {
           label: (context: TooltipItem<'bubble'>) => {
             const datasetLabel = context.dataset.label ?? 'Dataset';
             const raw = context.raw;
 
-            if (isRecord(raw)) {
+            if (isObject(raw)) {
               const x = raw['x'];
               const y = raw['y'];
               const r = raw['r'];
 
-              if (typeof x === 'number' && typeof y === 'number' && typeof r === 'number') {
-                return `${datasetLabel}: x ${x}, y ${y}, radius ${r}`;
+              if (isFinite(x) && isFinite(y) && isFinite(r)) {
+                const value = raw['value'];
+                return `${datasetLabel}: X: ${x}, Y: ${y}, Value: ${isFinite(value) ? value : r}`;
               }
             }
 

@@ -32,14 +32,14 @@ const resolveEffect = (effect: CandlestickEngineRendererProps['effect']): Candle
 const resolveData = (
   data: CandlestickEngineRendererProps['data'],
 ): CandlestickChartProps['data'] => {
-  const series = data.series.flatMap((item) => toCandlestickSeriesData(item.data));
+  const series = data.series.flatMap((seriesItem) => toCandlestickSeriesData(seriesItem.data));
 
   return {
     labels:
-      data.labels.length > 0
+      data.labels.length === series.length
         ? [...data.labels]
         : series.map((point) =>
-            point.t instanceof Date ? point.t.toISOString() : String(point.t),
+            point.t instanceof Date ? String(point.t.toJSON() ?? point.t) : String(point.t),
           ),
     series,
   };
@@ -76,8 +76,8 @@ const resolveOptions = (
 
 export const adaptEChartsCandlestickProps = (
   props: CandlestickEngineRendererProps,
-): CandlestickChartProps =>
-  compactObject({
+): CandlestickChartProps => {
+  return compactObject({
     data: resolveData(props.data),
     colors: resolveColors(props.colors),
     options: resolveOptions(props.options),
@@ -88,3 +88,4 @@ export const adaptEChartsCandlestickProps = (
     className: props.className,
     testId: props.testId,
   });
+};

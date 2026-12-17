@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 
 import {
   createBubbleChartData,
@@ -47,7 +48,7 @@ export const useBubbleChart = ({
     }
 
     setResolvedColors(resolveBubbleChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [rootElement, colors, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const processedData = useMemo<BubbleChartHookReturn['processedData']>(() => {
     if (!rootElement || !resolvedColors) {
@@ -76,7 +77,10 @@ export const useBubbleChart = ({
     );
   }, [options, resolvedColors]);
 
-  const plugins = useMemo<BubbleChartHookReturn['plugins']>(() => [CrosshairPlugin], []);
+  const plugins = useMemo<BubbleChartHookReturn['plugins']>(
+    () => [CrosshairPlugin, LegendSpacingPlugin],
+    [],
+  );
 
   /**
    * Wrapper attributes used by tests,
@@ -87,9 +91,10 @@ export const useBubbleChart = ({
       compactObject({
         className,
         'data-testid': testId,
-        'data-effect': effect,
+        'data-effect': effect ?? 'none',
+        'data-crosshair': options?.crosshair ?? false,
       }),
-    [className, effect, testId],
+    [className, effect, options?.crosshair, testId],
   );
 
   const isReady =
