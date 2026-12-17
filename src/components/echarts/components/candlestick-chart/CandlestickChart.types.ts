@@ -4,6 +4,7 @@ import type { OptionalWithUndefined, StyleType } from '@wci-tech/core-ui-premium
 import type { EChartsOption } from 'echarts';
 
 import type { EChartsEffect } from '@/components/echarts/common-effects';
+import type { EChartsRendererOptions } from '@/components/echarts/ECharts.types';
 import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.types';
 
 import type { CandlestickChartDefinition } from './base/BaseCandlestickChart.utils';
@@ -21,7 +22,7 @@ export interface CandlestickChartPoint {
 
 export interface CandlestickChartData {
   readonly labels: string[];
-  readonly series: readonly CandlestickChartPoint[];
+  readonly series: ReadonlyArray<CandlestickChartPoint>;
 }
 
 export interface CandlestickChartColors {
@@ -52,6 +53,11 @@ export type CandlestickChartOptions = EChartsOption & {
   readonly crosshair?: boolean;
   readonly showLegend?: boolean;
   readonly boldLabels?: boolean;
+  readonly boldLegends?: boolean;
+  readonly height?: number | string;
+  readonly chartBackground?: string;
+  readonly fontSize?: { readonly x?: number; readonly y?: number };
+  readonly timeUnit?: 'day' | 'week' | 'month' | 'quarter' | 'year';
   readonly isBoxVisible?: boolean;
 };
 
@@ -90,7 +96,7 @@ export interface CandlestickChartWrapperProps {
 export interface CandlestickChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: CandlestickChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: EChartsRendererOptions | undefined;
   readonly wrapperProps: CandlestickChartWrapperProps;
   readonly isReady: boolean;
 }

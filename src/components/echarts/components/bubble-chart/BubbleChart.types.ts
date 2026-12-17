@@ -4,7 +4,7 @@ import type { StyleType } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import type { EChartsEffect } from '@/components/echarts/common-effects';
-import type { BubblePoint } from '@/components/echarts/ECharts.types';
+import type { BubblePoint, EChartsRendererOptions } from '@/components/echarts/ECharts.types';
 import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.types';
 
 import type { BubbleChartDefinition } from './base/BaseBubbleChart.utils';
@@ -16,6 +16,8 @@ export interface BubbleSeriesDefinition {
   readonly name?: string;
   readonly data: BubblePoint[];
   readonly color?: string;
+  readonly borderColor?: string;
+  readonly borderWidth?: number;
 }
 
 export interface BubbleChartData {
@@ -49,6 +51,11 @@ export type BubbleChartOptions = EChartsOption & {
   readonly xAxisTitle?: string;
   readonly yAxisTitle?: string;
   readonly isBoxVisible?: boolean;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly chartBackground?: string;
+  readonly sizeMultiplier?: number;
+  readonly fontSize?: { readonly x?: number; readonly y?: number };
 };
 
 export interface BubbleChartProps {
@@ -91,7 +98,7 @@ export interface BubbleChartWrapperProps {
 export interface BubbleChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: BubbleChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: EChartsRendererOptions | undefined;
   readonly wrapperProps: BubbleChartWrapperProps;
   readonly isReady: boolean;
 }

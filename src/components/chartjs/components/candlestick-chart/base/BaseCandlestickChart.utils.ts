@@ -1,3 +1,5 @@
+import { isFinite, isObject, safeTrim, toNumber } from '@wci-tech/core-ui-premium';
+
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
 
@@ -52,20 +54,17 @@ type VolumeDataset = {
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[CandlestickChart] Missing required CSS variable "${variableName}".`);
@@ -75,7 +74,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -88,13 +87,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -167,34 +166,34 @@ const toTimestamp = (value: CandlestickChartPoint['t']): number => {
   return new Date(value).getTime();
 };
 
-const toNumber = (value: string | number): number => Number.parseFloat(String(value));
-
 const toFinancialDataPoint = (point: CandlestickChartPoint): FinancialCandlestickPoint => ({
   x: toTimestamp(point.t),
-  o: toNumber(point.o),
-  h: toNumber(point.h),
-  l: toNumber(point.l),
-  c: toNumber(point.c),
+  o: toNumber(point.o, NaN),
+  h: toNumber(point.h, NaN),
+  l: toNumber(point.l, NaN),
+  c: toNumber(point.c, NaN),
 });
 
 const getDefaultVolumeScaleMax = (data: CandlestickChartPoint[]): number => {
-  const maxVolume = Math.max(...data.map((item) => toNumber(item.v)));
+  const maxVolume = Math.max(...data.map((item) => toNumber(item.v, NaN)));
 
-  const resolvedMax = Number.isFinite(maxVolume) && maxVolume > 0 ? maxVolume : 1;
+  const resolvedMax = isFinite(maxVolume) && maxVolume > 0 ? maxVolume : 1;
 
   return resolvedMax * CANDLESTICK_CHART_CONFIG.volumeScaleMultiplier;
 };
 
 export const createCandlestickChartOptions = ({
   data,
+  labels,
   options,
   colors,
 }: {
   readonly data: CandlestickChartPoint[];
+  readonly labels?: string[];
   readonly options?: CandlestickChartOptions;
   readonly colors: CandlestickChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord = isObject(options) ? options : undefined;
 
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
@@ -203,14 +202,37 @@ export const createCandlestickChartOptions = ({
 
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
+  const legendLabels = getRecordConfig(legendConfig, 'labels');
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
 
   const xFontSize = options?.fontSize?.x;
   const yFontSize = options?.fontSize?.y;
   const labelWeight = options?.boldLabels ? 'bold' : 'normal';
+  const xTicks = getRecordConfig(xScaleConfig, 'ticks');
+  const yTicks = getRecordConfig(yScaleConfig, 'ticks');
+  const labelMap = new Map<number, string>();
+  const hasCustomLabels =
+    labels?.length === data.length &&
+    data.some((point, index) => {
+      const defaultLabel =
+        point.t instanceof Date ? String(point.t.toJSON() ?? point.t) : String(point.t);
+      return labels[index] !== defaultLabel;
+    });
+
+  if (hasCustomLabels) {
+    data.forEach((point, index) => {
+      const label = labels?.[index];
+
+      if (label !== undefined) {
+        labelMap.set(toTimestamp(point.t), label);
+      }
+    });
+  }
 
   return {
     ...options,
+    height:
+      options?.height ?? `var(--candlestick-chart-height, ${CANDLESTICK_CHART_CONFIG.height}px)`,
     responsive: true,
     maintainAspectRatio: false,
     parsing: false,
@@ -244,11 +266,22 @@ export const createCandlestickChartOptions = ({
         },
         ticks: {
           color: colors.axisText,
-          font: {
-            weight: labelWeight,
-            ...(xFontSize !== undefined ? { size: xFontSize } : {}),
-          },
-          ...getRecordConfig(xScaleConfig, 'ticks'),
+          ...(labelMap.size > 0
+            ? {
+                source: 'data',
+                callback: (value: string | number) => labelMap.get(Number(value)) ?? value,
+              }
+            : {}),
+          ...xTicks,
+          ...(typeof xTicks['font'] !== 'function'
+            ? {
+                font: {
+                  weight: labelWeight,
+                  ...(xFontSize !== undefined ? { size: xFontSize } : {}),
+                  ...getRecordConfig(xTicks, 'font'),
+                },
+              }
+            : {}),
         },
       },
       y: {
@@ -268,11 +301,16 @@ export const createCandlestickChartOptions = ({
         },
         ticks: {
           color: colors.axisText,
-          font: {
-            weight: labelWeight,
-            ...(yFontSize !== undefined ? { size: yFontSize } : {}),
-          },
-          ...getRecordConfig(yScaleConfig, 'ticks'),
+          ...yTicks,
+          ...(typeof yTicks['font'] !== 'function'
+            ? {
+                font: {
+                  weight: labelWeight,
+                  ...(yFontSize !== undefined ? { size: yFontSize } : {}),
+                  ...getRecordConfig(yTicks, 'font'),
+                },
+              }
+            : {}),
         },
       },
       volume: {
@@ -291,38 +329,59 @@ export const createCandlestickChartOptions = ({
 
     plugins: {
       ...pluginOptions,
-      candlestickCrosshair: {
-        enabled: options?.crosshair ?? true,
-        color: colors.crosshair,
-        labelBackground: colors.crosshairLabelBackground,
-        labelColor: colors.crosshairLabelText,
-        ...getRecordConfig(pluginOptions, 'candlestickCrosshair'),
-      },
-      legend: {
-        ...legendConfig,
-        display: options?.showLegend ?? false,
-        labels: {
-          color: colors.axisText,
-          font: {
-            weight: options?.boldLegends ? 'bold' : 'normal',
-          },
-          ...getRecordConfig(legendConfig, 'labels'),
-        },
-      },
-      tooltip: {
-        mode: 'index',
-        intersect: false,
-        backgroundColor: colors.tooltipBackground,
-        titleColor: colors.tooltipText,
-        bodyColor: colors.tooltipText,
-        borderColor: colors.tooltipBorder,
-        borderWidth: 1,
-        ...tooltipConfig,
-      },
-      datalabels: {
-        display: false,
-        ...getRecordConfig(pluginOptions, 'datalabels'),
-      },
+      candlestickCrosshair:
+        pluginOptions['candlestickCrosshair'] === false
+          ? false
+          : {
+              color: colors.crosshair,
+              labelBackground: colors.crosshairLabelBackground,
+              labelColor: colors.crosshairLabelText,
+              ...getRecordConfig(pluginOptions, 'candlestickCrosshair'),
+              enabled:
+                options?.crosshair ??
+                getRecordConfig(pluginOptions, 'candlestickCrosshair')['enabled'] ??
+                true,
+            },
+      legend:
+        pluginOptions['legend'] === false
+          ? false
+          : {
+              ...legendConfig,
+              display: options?.showLegend ?? legendConfig['display'] ?? false,
+              labels: {
+                color: colors.axisText,
+                ...legendLabels,
+                ...(typeof legendLabels['font'] !== 'function'
+                  ? {
+                      font: {
+                        weight: options?.boldLegends ? 'bold' : 'normal',
+                        ...getRecordConfig(legendLabels, 'font'),
+                      },
+                    }
+                  : {}),
+              },
+            },
+      tooltip:
+        pluginOptions['tooltip'] === false
+          ? false
+          : {
+              mode: 'index',
+              intersect: false,
+              backgroundColor: colors.tooltipBackground,
+              titleColor: colors.tooltipText,
+              bodyColor: colors.tooltipText,
+              footerColor: colors.tooltipText,
+              borderColor: colors.tooltipBorder,
+              borderWidth: 1,
+              ...tooltipConfig,
+            },
+      datalabels:
+        pluginOptions['datalabels'] === false
+          ? false
+          : {
+              display: false,
+              ...getRecordConfig(pluginOptions, 'datalabels'),
+            },
     },
   };
 };
@@ -357,11 +416,14 @@ export const createCandlestickChartData = ({
     yAxisID: 'volume',
     data: data.map((item) => ({
       x: toTimestamp(item.t),
-      y: toNumber(item.v),
+      y: toNumber(item.v, NaN),
     })),
-    backgroundColor: data.map((item) =>
-      toNumber(item.c) >= toNumber(item.o) ? colors.volumeUp : colors.volumeDown,
-    ),
+    backgroundColor: data.map((item) => {
+      const open = toNumber(item.o, NaN);
+      const close = toNumber(item.c, NaN);
+
+      return close > open ? colors.volumeUp : close < open ? colors.volumeDown : colors.unchanged;
+    }),
     borderWidth: 0,
     barPercentage: CANDLESTICK_CHART_CONFIG.volumeBarPercentage,
     categoryPercentage: CANDLESTICK_CHART_CONFIG.volumeCategoryPercentage,

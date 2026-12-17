@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useDoughnutChart } from '../hooks/useDoughnutChart';
 
+import { useStyles } from './BaseDoughnutChart.styles';
 import type { BaseDoughnutChartProps } from './BaseDoughnutChart.types';
 
 const BaseDoughnutChart = ({
@@ -21,6 +23,7 @@ const BaseDoughnutChart = ({
   className,
   testId = 'echarts-doughnut-chart-test-id',
 }: BaseDoughnutChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useDoughnutChart(
     compactObject({
       data,
@@ -33,7 +36,8 @@ const BaseDoughnutChart = ({
       testId,
     }),
   );
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
       {isReady && chartOptions ? (
@@ -44,7 +48,10 @@ const BaseDoughnutChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

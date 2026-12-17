@@ -1,4 +1,3 @@
-
 import type { BarSeriesOption, EChartsOption, LineSeriesOption } from 'echarts';
 import * as echarts from 'echarts';
 import { isFinite } from '@wci-tech/core-ui-premium';
@@ -114,16 +113,16 @@ const createBarSeries = ({
     id: `bar-line-bar-${item.label ?? item.name ?? 'series'}`,
     ...(item.label || item.name
       ? {
-        name: item.label ?? item.name,
-      }
+          name: item.label ?? item.name,
+        }
       : {}),
     type: 'bar',
     z: 2,
     data: item.data,
     ...(yAxisIndex !== undefined
       ? {
-        yAxisIndex,
-      }
+          yAxisIndex,
+        }
       : {}),
     barWidth: resolvedBarWidth,
     barMaxWidth: resolvedBarWidth,
@@ -208,16 +207,16 @@ const createLineSeries = ({
     id: `bar-line-line-${item.label ?? item.name ?? 'series'}`,
     ...(item.label || item.name
       ? {
-        name: item.label ?? item.name,
-      }
+          name: item.label ?? item.name,
+        }
       : {}),
     type: 'line',
     z: 3,
     data: resolvedData,
     ...(yAxisIndex !== undefined
       ? {
-        yAxisIndex,
-      }
+          yAxisIndex,
+        }
       : {}),
     smooth: appearance !== 'basic',
     showSymbol: true,
@@ -257,18 +256,18 @@ const createLineSeries = ({
       },
       ...(shouldFill
         ? {
-          areaStyle: {
-            opacity: 1,
-          },
-        }
+            areaStyle: {
+              opacity: 1,
+            },
+          }
         : {}),
     },
     ...(shouldFill
       ? {
-        areaStyle: {
-          color: createLineGradient(color),
-        },
-      }
+          areaStyle: {
+            color: createLineGradient(color),
+          },
+        }
       : {}),
   };
 };

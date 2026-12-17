@@ -37,17 +37,26 @@ export const CandlestickChartEngine = (props: CandlestickChartProps) => {
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
-    [customStyles, effectConfig],
+    [
+      customStyles?.wrapper,
+      customStyles?.chart,
+      effectConfig?.customStyles?.wrapper,
+      effectConfig?.customStyles?.chart,
+    ],
   );
 
   const mergedOptions = useMemo<CandlestickChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
-      animation: {
-        ...options?.animation,
-        ...effectConfig?.options?.animation,
-      },
+      ...options,
+      ...(effectConfig?.options?.animation || options?.animation
+        ? {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }
+        : {}),
     }),
     [effectConfig?.options, options],
   );

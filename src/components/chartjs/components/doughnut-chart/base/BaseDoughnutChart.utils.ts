@@ -1,5 +1,4 @@
-
-import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
+import { isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
@@ -8,6 +7,7 @@ import type {
   DoughnutChartColors,
   DoughnutChartOptions,
   DoughnutChartResolvedColors,
+  DoughnutChartSeries,
 } from '../DoughnutChart.types';
 
 import { DOUGHNUT_CHART_CONFIG } from './BaseDoughnutChart.constants';
@@ -113,37 +113,40 @@ export const resolveDoughnutChartColors = (
 export const createDoughnutChartData = ({
   labels,
   data,
+  series,
+  element,
   colors,
 }: {
   readonly labels: string[];
   readonly data: number[];
+  readonly series?: DoughnutChartSeries[];
+  readonly element?: HTMLElement;
   readonly colors: DoughnutChartResolvedColors;
 }): ChartJSData => {
   if (colors.series.length === 0) {
     throw new Error('[DoughnutChart] At least one series color is required.');
   }
 
-  const dataset: DoughnutChartDataset = {
-    label: 'Doughnut',
-    data,
-    backgroundColor: data.map((_, index) => {
-      const color = colors.series[index % colors.series.length];
+  const items: DoughnutChartSeries[] = series ?? [{ label: 'Doughnut', data }];
+  const datasets: DoughnutChartDataset[] = items.map((item) => {
+    const seriesColor =
+      item.color && element ? resolveColor(getComputedStyle(element), item.color) : item.color;
 
-      if (!color) {
-        throw new Error('[DoughnutChart] Unable to resolve series color.');
-      }
+    return {
+      label: item.label,
+      data: item.data,
+      backgroundColor: item.data.map((_, index) => {
+        const color = seriesColor || colors.series[index % colors.series.length];
+        if (!color) throw new Error('[DoughnutChart] Unable to resolve series color.');
+        return color;
+      }),
+      borderColor: item.data.map(() => colors.border),
+      borderWidth: DOUGHNUT_CHART_CONFIG.borderWidth,
+      hoverOffset: DOUGHNUT_CHART_CONFIG.hoverOffset,
+    };
+  });
 
-      return color;
-    }),
-    borderColor: data.map(() => colors.border),
-    borderWidth: DOUGHNUT_CHART_CONFIG.borderWidth,
-    hoverOffset: DOUGHNUT_CHART_CONFIG.hoverOffset,
-  };
-
-  return {
-    labels,
-    datasets: [dataset],
-  } as unknown as ChartJSData;
+  return { labels, datasets } as unknown as ChartJSData;
 };
 
 export const createDoughnutChartOptions = ({
@@ -159,13 +162,26 @@ export const createDoughnutChartOptions = ({
   const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
   const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
+  const nativeCutout = optionRecord?.['cutout'];
+  const nativeRadius = optionRecord?.['radius'];
 
   return {
     ...options,
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: options?.innerRadius ?? DOUGHNUT_CHART_CONFIG.innerRadius,
+    height: options?.height ?? DOUGHNUT_CHART_CONFIG.height,
+    responsive: options?.responsive ?? true,
+    maintainAspectRatio: options?.maintainAspectRatio ?? false,
+    cutout:
+      options?.innerRadius ??
+      (isString(nativeCutout) || typeof nativeCutout === 'number'
+        ? nativeCutout
+        : DOUGHNUT_CHART_CONFIG.innerRadius),
+    radius:
+      options?.outerRadius ??
+      (isString(nativeRadius) || typeof nativeRadius === 'number'
+        ? nativeRadius
+        : DOUGHNUT_CHART_CONFIG.outerRadius),
     scales: {
+      ...getRecordConfig(optionRecord, 'scales'),
       x: {
         display: false,
         grid: {
@@ -179,6 +195,7 @@ export const createDoughnutChartOptions = ({
         ticks: {
           display: false,
         },
+        ...getRecordConfig(getRecordConfig(optionRecord, 'scales'), 'x'),
       },
       y: {
         display: false,
@@ -193,32 +210,50 @@ export const createDoughnutChartOptions = ({
         ticks: {
           display: false,
         },
+        ...getRecordConfig(getRecordConfig(optionRecord, 'scales'), 'y'),
       },
     },
     plugins: {
       ...pluginOptions,
-      legend: {
-        ...legendConfig,
-        position: legendConfig['position'] ?? DOUGHNUT_CHART_CONFIG.legendPosition,
-        labels: {
-          color: colors.legendText,
-          font: {
-            weight: options?.boldLegends ? 'bold' : 'normal',
-          },
-          ...legendLabelsConfig,
-        },
-      },
-      tooltip: {
-        backgroundColor: colors.tooltipBackground,
-        titleColor: colors.tooltipText,
-        bodyColor: colors.tooltipText,
-        borderColor: colors.tooltipBorder,
-        ...tooltipConfig,
-      },
-      datalabels: {
-        display: false,
-        ...datalabelsConfig,
-      },
+      legend:
+        pluginOptions['legend'] === false
+          ? false
+          : {
+              ...legendConfig,
+              display: legendConfig['display'] ?? options?.showLegend ?? true,
+              position: legendConfig['position'] ?? DOUGHNUT_CHART_CONFIG.legendPosition,
+              labels: {
+                color: colors.legendText,
+                ...legendLabelsConfig,
+                ...(typeof legendLabelsConfig['font'] !== 'function'
+                  ? {
+                      font: {
+                        weight: (options?.boldLegends ?? options?.boldLabels) ? 'bold' : 'normal',
+                        ...getRecordConfig(legendLabelsConfig, 'font'),
+                      },
+                    }
+                  : {}),
+              },
+            },
+      tooltip:
+        pluginOptions['tooltip'] === false
+          ? false
+          : {
+              backgroundColor: colors.tooltipBackground,
+              titleColor: colors.tooltipText,
+              bodyColor: colors.tooltipText,
+              footerColor: colors.tooltipText,
+              borderColor: colors.tooltipBorder,
+              borderWidth: 1,
+              ...tooltipConfig,
+            },
+      datalabels:
+        pluginOptions['datalabels'] === false
+          ? false
+          : {
+              display: false,
+              ...datalabelsConfig,
+            },
     },
   };
 };

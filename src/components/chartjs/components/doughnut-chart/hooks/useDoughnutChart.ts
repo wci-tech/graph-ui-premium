@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
 import {
   createDoughnutChartData,
@@ -16,6 +16,7 @@ import type {
 export const useDoughnutChart = ({
   labels,
   data,
+  series,
   colors,
   options,
   effect,
@@ -24,6 +25,7 @@ export const useDoughnutChart = ({
   className,
   testId = 'doughnut-chart-test-id',
 }: DoughnutChartHookProps): DoughnutChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -31,31 +33,24 @@ export const useDoughnutChart = ({
   const [resolvedColors, setResolvedColors] = useState<DoughnutChartResolvedColors>();
 
   useLayoutEffect(() => {
-    setRootElement(wrapperRef.current);
-  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
-
-  useLayoutEffect(() => {
-    if (!rootElement) {
-      return;
-    }
-
-    setResolvedColors(resolveDoughnutChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+    const element = wrapperRef.current;
+    if (!element) return;
+    setRootElement(element);
+    setResolvedColors(resolveDoughnutChartColors(element, colors));
+  }, [theme, colors, className, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const processedData = useMemo<DoughnutChartHookReturn['processedData']>(() => {
-    if (!resolvedColors) {
+    if (!resolvedColors || !rootElement) {
       return {
         labels: Array.from(labels),
         datasets: [],
       };
     }
 
-    return createDoughnutChartData({
-      labels,
-      data,
-      colors: resolvedColors,
-    });
-  }, [data, labels, resolvedColors]);
+    return createDoughnutChartData(
+      compactObject({ labels, data, series, element: rootElement, colors: resolvedColors }),
+    );
+  }, [data, labels, series, rootElement, resolvedColors]);
 
   const doughnutOptions = useMemo<DoughnutChartHookReturn['doughnutOptions']>(() => {
     if (!resolvedColors) {

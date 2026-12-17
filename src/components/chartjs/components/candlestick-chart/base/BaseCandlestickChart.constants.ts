@@ -1,5 +1,5 @@
 export const CANDLESTICK_CHART_CONFIG = {
-  height: '450px',
+  height: 450,
   volumeScaleMultiplier: 4,
   volumeBarPercentage: 0.9,
   volumeCategoryPercentage: 0.9,

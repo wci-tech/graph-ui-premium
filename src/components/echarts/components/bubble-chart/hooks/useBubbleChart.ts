@@ -1,8 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
 
+import type { EChartsRendererOptions } from '@/components/echarts/ECharts.types';
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
 
@@ -45,7 +45,7 @@ export const useBubbleChart = ({
     }
 
     setResolvedColors(resolveBubbleChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [rootElement, colors, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const definition = useMemo<BubbleChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) {
@@ -58,12 +58,12 @@ export const useBubbleChart = ({
         data,
         series,
         colors: resolvedColors,
-        sizeMultiplier,
+        sizeMultiplier: options?.sizeMultiplier ?? sizeMultiplier,
       }),
     );
-  }, [data, resolvedColors, rootElement, series, sizeMultiplier]);
+  }, [data, resolvedColors, rootElement, series, sizeMultiplier, options?.sizeMultiplier]);
 
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<EChartsRendererOptions | undefined>(() => {
     if (!definition) {
       return undefined;
     }

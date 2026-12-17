@@ -1,6 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
+
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 
 import {
   createCandlestickChartData,
@@ -15,6 +17,7 @@ import type {
 
 export const useCandlestickChart = ({
   data,
+  labels,
   colors,
   options,
   effect,
@@ -23,6 +26,7 @@ export const useCandlestickChart = ({
   className,
   testId = 'candlestick-chart-test-id',
 }: CandlestickChartHookProps): CandlestickChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -30,16 +34,15 @@ export const useCandlestickChart = ({
   const [resolvedColors, setResolvedColors] = useState<CandlestickChartResolvedColors>();
 
   useLayoutEffect(() => {
-    setRootElement(wrapperRef.current);
-  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
+    const element = wrapperRef.current;
 
-  useLayoutEffect(() => {
-    if (!rootElement) {
+    if (!element) {
       return;
     }
 
-    setResolvedColors(resolveCandlestickChartColors(rootElement, colors));
-  }, [colors, rootElement]);
+    setRootElement(element);
+    setResolvedColors(resolveCandlestickChartColors(element, colors));
+  }, [theme, colors, className, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const processedData = useMemo<CandlestickChartHookReturn['processedData']>(() => {
     if (!resolvedColors) {
@@ -62,11 +65,14 @@ export const useCandlestickChart = ({
     return createCandlestickChartOptions(
       compactObject({
         data,
+        labels,
         options,
         colors: resolvedColors,
       }),
     );
-  }, [data, options, resolvedColors]);
+  }, [data, labels, options, resolvedColors]);
+
+  const plugins = useMemo<CandlestickChartHookReturn['plugins']>(() => [LegendSpacingPlugin], []);
 
   const wrapperProps = useMemo<CandlestickChartHookReturn['wrapperProps']>(
     () =>
@@ -85,6 +91,7 @@ export const useCandlestickChart = ({
     wrapperRef,
     processedData,
     candlestickOptions,
+    plugins,
     wrapperProps,
     isReady,
   };

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -29,34 +28,33 @@ export const useCandlestickChart = ({
   className,
   testId = 'echarts-candlestick-chart-test-id',
 }: CandlestickChartHookProps): CandlestickChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<CandlestickChartResolvedColors>();
 
   useLayoutEffect(() => {
-    setRootElement(wrapperRef.current);
-  }, [customStyles?.wrapper, rendererCustomStyles?.container]);
+    const element = wrapperRef.current;
 
-  useLayoutEffect(() => {
-    if (!rootElement) {
+    if (!element) {
       return;
     }
 
-    setResolvedColors(resolveCandlestickChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+    setRootElement(element);
+    setResolvedColors(resolveCandlestickChartColors(element, colors));
+  }, [theme, colors, className, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const definition = useMemo<CandlestickChartDefinition | undefined>(() => {
     if (!resolvedColors) {
       return undefined;
     }
 
-    return createCandlestickChartDefinition({
-      data,
-      colors: resolvedColors,
-    });
-  }, [data, resolvedColors]);
+    return createCandlestickChartDefinition(
+      compactObject({ data, colors: resolvedColors, timeUnit: options?.timeUnit }),
+    );
+  }, [data, resolvedColors, options?.timeUnit]);
 
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<CandlestickChartHookReturn['chartOptions']>(() => {
     if (!definition) {
       return undefined;
     }

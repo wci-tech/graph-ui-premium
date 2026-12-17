@@ -1,6 +1,8 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
+import type { EChartsRendererOptions } from '@/components/echarts/ECharts.types';
 
 import type {
   DoughnutChartColors,
@@ -9,6 +11,8 @@ import type {
   DoughnutChartResolvedColors,
   DoughnutChartSeries,
 } from '../DoughnutChart.types';
+
+import { DOUGHNUT_CHART_CONFIG } from './BaseDoughnutChart.constants';
 
 export interface DoughnutChartResolvedSeries extends DoughnutChartSeries {
   readonly color?: string;
@@ -26,13 +30,10 @@ const CHART_NAME = 'DoughnutChart';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[${CHART_NAME}] Missing required CSS variable "${variableName}".`);
@@ -42,7 +43,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
 
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
@@ -56,13 +57,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -96,15 +97,17 @@ export const resolveDoughnutChartColors = (
 ): DoughnutChartResolvedColors => {
   const styles = getComputedStyle(element);
 
+  const tooltipBackground = resolveTokenColor(
+    styles,
+    colors?.tooltipBackground,
+    CHART_TOKEN_VARIABLES.tooltipBackground,
+  );
+
   return {
     series: resolveSeriesColors(styles, colors?.series),
     legendText: resolveTokenColor(styles, colors?.legendText, CHART_TOKEN_VARIABLES.axisText),
-    border: resolveTokenColor(styles, colors?.border, CHART_TOKEN_VARIABLES.tooltipBackground),
-    tooltipBackground: resolveTokenColor(
-      styles,
-      colors?.tooltipBackground,
-      CHART_TOKEN_VARIABLES.tooltipBackground,
-    ),
+    border: colors?.border ? resolveColor(styles, colors.border) : tooltipBackground,
+    tooltipBackground,
     tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
     tooltipBorder: resolveTokenColor(
       styles,
@@ -155,14 +158,12 @@ export const createDoughnutChartDefinition = ({
 export const mergeDoughnutChartOptions = (
   generatedOptions: EChartsOption,
   options?: DoughnutChartOptions,
-): EChartsOption => {
-  if (!options) {
-    return generatedOptions;
-  }
-
+): EChartsRendererOptions => {
   const {
     showLegend,
-    boldLabels: _boldLabels,
+    boldLabels,
+    boldLegends,
+    chartBackground,
     isBoxVisible: _isBoxVisible,
     innerRadius: _innerRadius,
     outerRadius: _outerRadius,
@@ -170,16 +171,16 @@ export const mergeDoughnutChartOptions = (
     legend,
     series,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const generatedSeries = Array.isArray(generatedOptions.series) ? generatedOptions.series : [];
 
-  const customSeries = Array.isArray(series) ? series : [];
+  const customSeries = Array.isArray(series) ? series : series ? [series] : [];
 
   const mergedSeries = generatedSeries.map((seriesItem, index) => {
     const customItem = customSeries[index];
 
-    if (!isRecord(seriesItem) || !isRecord(customItem)) {
+    if (!isObject(seriesItem) || !isObject(customItem)) {
       return seriesItem;
     }
 
@@ -216,9 +217,22 @@ export const mergeDoughnutChartOptions = (
   return {
     ...generatedOptions,
     ...rest,
+    height: options?.height ?? DOUGHNUT_CHART_CONFIG.height,
+    ...(chartBackground !== undefined
+      ? {
+          chartBackground,
+          ...(!safeTrim(chartBackground).startsWith('var(')
+            ? { backgroundColor: options?.backgroundColor ?? chartBackground }
+            : {}),
+        }
+      : {}),
     tooltip: {
       ...asRecord(generatedOptions.tooltip),
       ...asRecord(tooltip),
+      textStyle: {
+        ...asRecord(asRecord(generatedOptions.tooltip)['textStyle']),
+        ...asRecord(asRecord(tooltip)['textStyle']),
+      },
     },
     legend: {
       ...asRecord(generatedOptions.legend),
@@ -228,6 +242,13 @@ export const mergeDoughnutChartOptions = (
           }
         : {}),
       ...asRecord(legend),
+      textStyle: {
+        ...asRecord(asRecord(generatedOptions.legend)['textStyle']),
+        ...((boldLegends ?? boldLabels) !== undefined
+          ? { fontWeight: (boldLegends ?? boldLabels) ? 'bold' : 'normal' }
+          : {}),
+        ...asRecord(asRecord(legend)['textStyle']),
+      },
     },
     series: mergedSeries,
   };

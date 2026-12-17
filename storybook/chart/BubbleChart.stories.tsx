@@ -19,7 +19,7 @@ const meta: Meta<typeof Chart> = {
 
 export default meta;
 
-type BubblePoint = readonly [x: number, y: number, radius: number];
+type BubblePoint = readonly [x: number, y: number, value: number];
 
 type BubbleSourceSeries = {
   readonly label: string;
@@ -66,7 +66,7 @@ const commonSourceData: BubbleSourceData = {
 };
 
 const singleSeriesSourceData: BubbleSourceData = {
-  series: [commonSourceData.series[0]],
+  series: commonSourceData.series.slice(0, 1),
 };
 
 const denseSourceData: BubbleSourceData = {
@@ -87,7 +87,7 @@ const denseSourceData: BubbleSourceData = {
 const largeBubbleSourceData: BubbleSourceData = {
   series: commonSourceData.series.map((seriesItem) => ({
     ...seriesItem,
-    data: seriesItem.data.map(([x, y, radius]): BubblePoint => [x, y, radius * 1.6]),
+    data: seriesItem.data.map(([x, y, value]): BubblePoint => [x, y, value * 1.6]),
   })),
 };
 
@@ -954,7 +954,6 @@ export const DarkBackground = () => (
                   boldLabels: true,
                   boldLegends: true,
                   chartBackground: '#0f172a',
-                  backgroundColor: '#0f172a',
                   xAxisTitle: 'Market Share (%)',
                   yAxisTitle: 'Growth Rate (%)',
                 }}
@@ -985,7 +984,6 @@ export const DarkBackground = () => (
                   boldLabels: true,
                   boldLegends: true,
                   chartBackground: '#0f172a',
-                  backgroundColor: '#0f172a',
                   xAxisTitle: 'Market Share (%)',
                   yAxisTitle: 'Growth Rate (%)',
                 }}

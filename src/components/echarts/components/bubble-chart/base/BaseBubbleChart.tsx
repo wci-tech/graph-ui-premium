@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useBubbleChart } from '../hooks/useBubbleChart';
 
+import { useStyles } from './BaseBubbleChart.styles';
 import type { BaseBubbleChartProps } from './BaseBubbleChart.types';
 
 const BaseBubbleChart = ({
@@ -23,6 +25,7 @@ const BaseBubbleChart = ({
   className,
   testId = 'echarts-bubble-chart-test-id',
 }: BaseBubbleChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useBubbleChart(
     compactObject({
       data,
@@ -38,7 +41,8 @@ const BaseBubbleChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -50,7 +54,10 @@ const BaseBubbleChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

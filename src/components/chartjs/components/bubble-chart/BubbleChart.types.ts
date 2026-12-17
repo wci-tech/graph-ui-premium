@@ -12,6 +12,8 @@ export interface BubblePoint {
   readonly x: number;
   readonly y: number;
   readonly r: number;
+  /** Original bubble value when the shared Chart adapter scales the radius. */
+  readonly value?: number;
 }
 
 export interface BubbleChartDataset {
@@ -45,6 +47,9 @@ export type BubbleChartOptions = ChartJSOptions & {
   readonly showLegend?: boolean;
   readonly isBoxVisible?: boolean;
   readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly sizeMultiplier?: number;
   readonly xAxisTitle?: string;
   readonly yAxisTitle?: string;
   readonly crosshair?: boolean;
@@ -80,6 +85,7 @@ export interface BubbleChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface BubbleChartHookReturn {
