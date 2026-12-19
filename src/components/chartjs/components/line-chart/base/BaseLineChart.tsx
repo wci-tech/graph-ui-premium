@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -41,7 +42,8 @@ export const BaseLineChart = ({
     }),
   );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -54,12 +56,15 @@ export const BaseLineChart = ({
     plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
-      <Chartjs {...chartjsProps} />
+      <Chartjs key={`${effect ?? 'none'}-${appearance}`} {...chartjsProps} />
     </div>
   );
 };

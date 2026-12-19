@@ -150,7 +150,6 @@ const chartCard = css`
 
 const chartShell = css`
   width: 100%;
-  height: 500px;
   min-width: 0;
 
   > div {
@@ -161,7 +160,7 @@ const chartShell = css`
 
 const heroChart = css`
   width: 100%;
-  height: 650px;
+  min-width: 0;
 `;
 
 const chartNamePill = css`
@@ -370,7 +369,14 @@ export const AutoEngine: Story = {
           description="The shared Chart component selects the appropriate renderer when engine is auto."
         />
         <div css={[pageSection, heroChart]}>
-          <Chart type="line" engine="auto" data={commonData} appearance="smooth" effect="none" />
+          <Chart
+            type="line"
+            engine="auto"
+            data={commonData}
+            appearance="smooth"
+            effect="none"
+            options={{ height: 650 }}
+          />
         </div>
       </div>
     </main>
@@ -514,8 +520,10 @@ export const Crosshair: Story = {
           />
           <div css={pageSection}>
             <EngineComparison
+              data={multiSeriesData}
               options={{
                 crosshair: false,
+                showLegend: true,
               }}
             />
           </div>
@@ -527,6 +535,7 @@ export const Crosshair: Story = {
           />
           <div css={pageSection}>
             <EngineComparison
+              data={multiSeriesData}
               options={{
                 crosshair: true,
                 showLegend: true,
@@ -710,6 +719,37 @@ export const SharedCssVariables: Story = {
             options={{
               showLegend: true,
               boldLabels: true,
+            }}
+          />
+        </section>
+      </div>
+    </main>
+  ),
+};
+
+export const SharedChartOptions: Story = {
+  render: () => (
+    <main role="main">
+      <div css={pageContainer}>
+        <PageIntro
+          title="Shared Chart Options"
+          description="Both engines honor chart height, background, font sizing and legend visibility."
+        />
+        <section css={pageSection}>
+          <EngineComparison
+            data={multiSeriesData}
+            options={{
+              height: 350,
+              chartBackground: '#F0F9FF',
+              isBoxVisible: false,
+              fontSize: { x: 12, y: 14 },
+              boldLabels: true,
+              boldLegends: true,
+              showLegend: true,
+              crosshair: true,
+            }}
+            customStyles={{
+              container: customVariables,
             }}
           />
         </section>

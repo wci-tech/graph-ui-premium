@@ -1,20 +1,28 @@
+import { isFinite, isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
+import { createHeatmapLabelColorResolver } from '@/common/utils/heatmapLabelColor.utils';
 
 import type {
   HeatmapCellSizeMode,
   HeatmapChartColors,
   HeatmapChartData,
   HeatmapChartOptions,
+  HeatmapChartPoint,
   HeatmapChartResolvedColors,
   HeatmapChartSeries,
 } from '../HeatmapChart.types';
 
 import { HEATMAP_CHART_CONFIG } from './BaseHeatmapChart.constants';
 
-export interface HeatmapChartResolvedSeries extends HeatmapChartSeries {
-  readonly color: string;
+export interface HeatmapChartResolvedPoint {
+  readonly value: HeatmapChartPoint;
+  readonly color?: string;
+}
+
+export interface HeatmapChartResolvedSeries extends Omit<HeatmapChartSeries, 'data'> {
+  readonly data: readonly HeatmapChartResolvedPoint[];
 }
 
 export interface HeatmapChartDefinition {
@@ -23,24 +31,24 @@ export interface HeatmapChartDefinition {
   readonly yLabels: string[];
   readonly series: HeatmapChartResolvedSeries[];
   readonly heatmapChartColors: HeatmapChartResolvedColors;
+  readonly enableHover: boolean;
   readonly showLabels: boolean;
   readonly boldLabels: boolean;
+  readonly usePalette: boolean;
   readonly cellSizeMode: HeatmapCellSizeMode;
   readonly cellMinSizeRatio: number;
   readonly cellGap: number;
   readonly cellBorderRadius: number;
   readonly crosshair: boolean;
+  readonly resolveLabelColor: (fill: string, opacity?: number) => string;
 }
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[HeatmapChart] Missing required CSS variable "${variableName}".`);
@@ -50,7 +58,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -59,18 +67,18 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
   throw new Error(`[HeatmapChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -114,23 +122,38 @@ export const resolveHeatmapChartColors = (
 
 const resolveSeries = (
   element: HTMLElement,
-  series: readonly HeatmapChartSeries[],
-  colors: HeatmapChartResolvedColors,
+  data: HeatmapChartData,
 ): HeatmapChartResolvedSeries[] => {
   const styles = getComputedStyle(element);
 
-  return series.map((item, index) => {
-    const fallbackColor = colors.series[index % colors.series.length];
+  return data.series.map((item) => ({
+    ...item,
+    data: item.data.flatMap((point) => {
+      const value = 'value' in point ? point.value : point;
+      const [x, y, intensity] = value;
 
-    if (!fallbackColor) {
-      throw new Error('[HeatmapChart] At least one series color is required.');
-    }
+      if (
+        !Number.isInteger(x) ||
+        !Number.isInteger(y) ||
+        x < 0 ||
+        y < 0 ||
+        x >= data.xLabels.length ||
+        y >= data.yLabels.length ||
+        !isFinite(intensity)
+      ) {
+        return [];
+      }
 
-    return {
-      ...item,
-      color: item.color ? resolveColor(styles, item.color) : fallbackColor,
-    };
-  });
+      const pointColor = ('color' in point ? point.color : undefined) ?? item.color;
+
+      return [
+        {
+          value,
+          ...(pointColor ? { color: resolveColor(styles, pointColor) } : {}),
+        },
+      ];
+    }),
+  }));
 };
 
 export const createHeatmapChartDefinition = ({
@@ -138,71 +161,181 @@ export const createHeatmapChartDefinition = ({
   data,
   colors,
   options,
+  getAccessibleTextColor,
 }: {
   readonly element: HTMLElement;
   readonly data: HeatmapChartData;
   readonly colors: HeatmapChartResolvedColors;
   readonly options?: HeatmapChartOptions;
-}): HeatmapChartDefinition => ({
-  type: 'heatmap',
-  xLabels: [...data.xLabels],
-  yLabels: [...data.yLabels],
-  series: resolveSeries(element, data.series, colors),
-  heatmapChartColors: colors,
-  showLabels: options?.showLabels ?? false,
-  boldLabels: options?.boldLabels ?? false,
-  cellSizeMode: options?.cellSizeMode ?? 'equal',
-  cellMinSizeRatio: options?.cellMinSizeRatio ?? HEATMAP_CHART_CONFIG.cellMinSizeRatio,
-  cellGap: options?.cellGap ?? HEATMAP_CHART_CONFIG.cellGap,
-  cellBorderRadius: options?.cellBorderRadius ?? HEATMAP_CHART_CONFIG.cellBorderRadius,
-  crosshair: options?.crosshair ?? false,
-});
+  readonly getAccessibleTextColor: (backgroundColor: string) => string;
+}): HeatmapChartDefinition => {
+  const backgroundColor = options?.backgroundColor ?? options?.chartBackground;
+
+  const nativeBackground = isString(backgroundColor)
+    ? resolveColor(getComputedStyle(element), backgroundColor)
+    : undefined;
+
+  return {
+    type: 'heatmap',
+    xLabels: [...data.xLabels],
+    yLabels: [...data.yLabels],
+    series: resolveSeries(element, data),
+    heatmapChartColors: colors,
+    enableHover: options?.enableHover ?? true,
+    showLabels: options?.showLabels ?? true,
+    boldLabels: options?.boldLabels ?? false,
+    usePalette: options?.usePalette ?? true,
+    cellSizeMode: options?.cellSizeMode ?? 'equal',
+    cellMinSizeRatio: options?.cellMinSizeRatio ?? HEATMAP_CHART_CONFIG.cellMinSizeRatio,
+    cellGap: Math.max(0, options?.cellGap ?? HEATMAP_CHART_CONFIG.cellGap),
+    cellBorderRadius: Math.max(
+      0,
+      options?.cellBorderRadius ?? HEATMAP_CHART_CONFIG.cellBorderRadius,
+    ),
+    crosshair: options?.enableHover !== false && options?.crosshair === true,
+    resolveLabelColor: createHeatmapLabelColorResolver(
+      element,
+      getAccessibleTextColor,
+      nativeBackground,
+    ),
+  };
+};
 
 export const mergeHeatmapChartOptions = (
   generatedOptions: EChartsOption,
   options?: HeatmapChartOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
-
+): HeatmapChartOptions => {
   const {
+    enableHover = true,
     showLabels: _showLabels,
     boldLabels: _boldLabels,
+    boldLegends,
+    usePalette: _usePalette,
     cellSizeMode: _cellSizeMode,
     cellMinSizeRatio: _cellMinSizeRatio,
     cellGap: _cellGap,
     cellBorderRadius: _cellBorderRadius,
-    crosshair: _crosshair,
+    crosshair = false,
     isBoxVisible: _isBoxVisible,
+    chartBackground,
     xAxis,
     yAxis,
     tooltip,
     visualMap,
     grid,
+    legend,
+    axisPointer,
     ...rest
-  } = options;
+  } = options ?? {};
+
+  const crosshairEnabled = enableHover && crosshair;
+
+  const mergeAxis = (
+    generated: EChartsOption['xAxis'] | EChartsOption['yAxis'],
+    custom: EChartsOption['xAxis'] | EChartsOption['yAxis'],
+  ) => {
+    const base = asRecord(generated);
+    const override = asRecord(custom);
+    const basePointer = asRecord(base['axisPointer']);
+    const customPointer = asRecord(override['axisPointer']);
+
+    return {
+      ...base,
+      ...override,
+      axisLabel: {
+        ...asRecord(base['axisLabel']),
+        ...asRecord(override['axisLabel']),
+      },
+      axisLine: {
+        ...asRecord(base['axisLine']),
+        ...asRecord(override['axisLine']),
+        lineStyle: {
+          ...asRecord(asRecord(base['axisLine'])['lineStyle']),
+          ...asRecord(asRecord(override['axisLine'])['lineStyle']),
+        },
+      },
+      axisPointer: {
+        ...basePointer,
+        ...customPointer,
+        lineStyle: {
+          ...asRecord(basePointer['lineStyle']),
+          ...asRecord(customPointer['lineStyle']),
+        },
+        show: crosshairEnabled,
+        triggerTooltip: false,
+      },
+    };
+  };
+
+  const generatedTooltip = asRecord(generatedOptions.tooltip);
+  const customTooltip = asRecord(tooltip);
+  const generatedVisualMap = asRecord(generatedOptions.visualMap);
+  const customVisualMap = asRecord(visualMap);
 
   return {
     ...generatedOptions,
+    ...(chartBackground !== undefined ? { backgroundColor: chartBackground } : {}),
     ...rest,
-    xAxis: {
-      ...asRecord(generatedOptions.xAxis),
-      ...asRecord(xAxis),
+    height: options?.height ?? `var(--heatmap-chart-height, ${HEATMAP_CHART_CONFIG.defaultHeight})`,
+    grid: Array.isArray(grid)
+      ? grid
+      : {
+        ...asRecord(generatedOptions.grid),
+        ...asRecord(grid),
+      },
+    xAxis: Array.isArray(xAxis) ? xAxis : mergeAxis(generatedOptions.xAxis, xAxis),
+    yAxis: Array.isArray(yAxis) ? yAxis : mergeAxis(generatedOptions.yAxis, yAxis),
+    axisPointer: {
+      ...asRecord(generatedOptions.axisPointer),
+      ...asRecord(axisPointer),
+      show: crosshairEnabled,
+      ...(enableHover ? {} : { triggerOn: 'none' as const }),
     },
-    yAxis: {
-      ...asRecord(generatedOptions.yAxis),
-      ...asRecord(yAxis),
-    },
-    tooltip: {
-      ...asRecord(generatedOptions.tooltip),
-      ...asRecord(tooltip),
-    },
-    visualMap: {
-      ...asRecord(generatedOptions.visualMap),
-      ...asRecord(visualMap),
-    },
-    grid: {
-      ...asRecord(generatedOptions.grid),
-      ...asRecord(grid),
-    },
+    tooltip: Array.isArray(tooltip)
+      ? tooltip
+      : {
+        ...generatedTooltip,
+        ...customTooltip,
+        textStyle: {
+          ...asRecord(generatedTooltip['textStyle']),
+          ...asRecord(customTooltip['textStyle']),
+        },
+        ...(enableHover ? {} : { show: false, triggerOn: 'none' as const }),
+      },
+    visualMap: Array.isArray(visualMap)
+      ? visualMap
+      : {
+        ...generatedVisualMap,
+        ...customVisualMap,
+        inRange: {
+          ...asRecord(generatedVisualMap['inRange']),
+          ...asRecord(customVisualMap['inRange']),
+        },
+        textStyle: {
+          ...asRecord(generatedVisualMap['textStyle']),
+          ...(boldLegends !== undefined
+            ? { fontWeight: boldLegends ? ('bold' as const) : ('normal' as const) }
+            : {}),
+          ...asRecord(customVisualMap['textStyle']),
+        },
+      },
+    ...(legend !== undefined
+      ? {
+        legend: Array.isArray(legend)
+          ? legend
+          : {
+            ...asRecord(generatedOptions.legend),
+            ...asRecord(legend),
+            textStyle: {
+              ...asRecord(generatedVisualMap['textStyle']),
+              ...asRecord(asRecord(generatedOptions.legend)['textStyle']),
+              ...(boldLegends !== undefined
+                ? { fontWeight: boldLegends ? ('bold' as const) : ('normal' as const) }
+                : {}),
+              ...asRecord(asRecord(legend)['textStyle']),
+            },
+          },
+      }
+      : {}),
   };
 };

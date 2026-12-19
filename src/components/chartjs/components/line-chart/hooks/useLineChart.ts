@@ -1,7 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
+import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import { LINE_CHART_CONFIG } from '../base/BaseLineChart.constants';
@@ -28,6 +30,7 @@ export const useLineChart = ({
   className,
   testId = 'line-chart-test-id',
 }: LineChartHookProps): LineChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<LineChartResolvedColors>();
@@ -40,7 +43,14 @@ export const useLineChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveLineChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const processedData = useMemo<LineChartHookReturn['processedData']>(() => {
     if (!resolvedColors || !rootElement) {
@@ -72,6 +82,8 @@ export const useLineChart = ({
 
   const plugins = useMemo<LineChartHookReturn['plugins']>(
     () => [
+      CrosshairPlugin,
+      LegendSpacingPlugin,
       createPointHaloPlugin({
         enabled: true,
         radiusOffset: LINE_CHART_CONFIG.haloRadiusOffset,
@@ -88,8 +100,9 @@ export const useLineChart = ({
         'data-testid': testId,
         'data-appearance': appearance,
         'data-effect': effect,
+        'data-crosshair': options?.crosshair === true,
       }),
-    [appearance, className, effect, testId],
+    [appearance, className, effect, options?.crosshair, testId],
   );
 
   const isReady = rootElement !== null && resolvedColors !== undefined && lineOptions !== undefined;

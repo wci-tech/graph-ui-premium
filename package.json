@@ -62,14 +62,14 @@
     "uplot": "^1.6.31"
   },
   "peerDependencies": {
-    "@wci-tech/core-ui-premium": "2.2.1-test-1797328078465",
+    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "react": ">=19 <20",
     "react-dom": ">=19 <20"
   },
   "devDependencies": {
-    "@wci-tech/core-ui-premium": "2.2.1-test-1797328078465",
+    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
     "@changesets/cli": "^2.27.7",
     "@chromatic-com/storybook": "^5.2.1",
     "@cypress/react": "^9.0.1",

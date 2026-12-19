@@ -81,26 +81,26 @@ export const transformCandlestickChartData: DataTransformer<
     volumeKey = 'v',
   },
 ) => {
-    const points: ChartCandlestickPoint[] = parseData(input).map((row, index) => {
-      assertValidRow(row, index);
-
-      return {
-        t: resolveDate(getOwnValue(row, dateKey), index),
-        o: resolveFinancialNumber(getOwnValue(row, openKey), openKey, index),
-        h: resolveFinancialNumber(getOwnValue(row, highKey), highKey, index),
-        l: resolveFinancialNumber(getOwnValue(row, lowKey), lowKey, index),
-        c: resolveFinancialNumber(getOwnValue(row, closeKey), closeKey, index),
-        v: resolveFinancialNumber(getOwnValue(row, volumeKey), volumeKey, index),
-      };
-    });
+  const points: ChartCandlestickPoint[] = parseData(input).map((row, index) => {
+    assertValidRow(row, index);
 
     return {
-      labels: points.map((point) => String(point.t)),
-      series: [
-        {
-          label,
-          data: points,
-        },
-      ],
+      t: resolveDate(getOwnValue(row, dateKey), index),
+      o: resolveFinancialNumber(getOwnValue(row, openKey), openKey, index),
+      h: resolveFinancialNumber(getOwnValue(row, highKey), highKey, index),
+      l: resolveFinancialNumber(getOwnValue(row, lowKey), lowKey, index),
+      c: resolveFinancialNumber(getOwnValue(row, closeKey), closeKey, index),
+      v: resolveFinancialNumber(getOwnValue(row, volumeKey), volumeKey, index),
     };
+  });
+
+  return {
+    labels: points.map((point) => String(point.t)),
+    series: [
+      {
+        label,
+        data: points,
+      },
+    ],
   };
+};

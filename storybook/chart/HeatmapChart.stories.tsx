@@ -415,9 +415,6 @@ export const DefaultRendering = () => (
                 effect="none"
                 options={{
                   height: CHART_HEIGHT,
-                  enableHover: true,
-                  showLabels: true,
-                  boldLabels: true,
                 }}
               />
             </ChartCard>
@@ -435,7 +432,6 @@ export const DefaultRendering = () => (
                 effect="none"
                 options={{
                   height: CHART_HEIGHT,
-                  showLabels: true,
                 }}
               />
             </ChartCard>
@@ -501,6 +497,7 @@ const EffectComparison = ({ title, description, effect }: EffectComparisonProps)
                 options={{
                   height: CHART_HEIGHT,
                   showLabels: true,
+                  boldLabels: true,
                 }}
               />
             </ChartCard>
@@ -565,9 +562,9 @@ export const CustomOptions = () => (
       <PageIntro
         title="Heatmap Chart Options"
         description="Labels, cell sizing, tooltips, crosshair, hover behavior, spacing, colors, timelines, and backgrounds are compared."
-        statValue="9"
+        statValue="11"
         statLabel="Option Groups"
-        secondaryStatValue="18"
+        secondaryStatValue="22"
         secondaryStatLabel="Examples"
       />
 
@@ -597,7 +594,7 @@ export const CustomOptions = () => (
           <ComparisonItem>
             <ChartCard
               chartName="Chart 2"
-              description="Chart 2 renders native ECharts heatmap labels."
+              description="Chart 2 renders cell values using the ECharts renderer."
             >
               <Chart
                 type="heatmap"
@@ -841,6 +838,7 @@ export const CustomOptions = () => (
                 options={{
                   height: CHART_HEIGHT,
                   showLabels: true,
+                  boldLabels: true,
                   crosshair: true,
                 }}
               />
@@ -852,7 +850,7 @@ export const CustomOptions = () => (
       <section css={pageSection}>
         <SectionHeading
           title="Hover Disabled"
-          description="Tooltip and pointer interaction are disabled for a static heatmap presentation."
+          description="Tooltip and crosshair are disabled when hover is turned off, even when crosshair is requested."
         />
 
         <ComparisonGrid>
@@ -867,14 +865,14 @@ export const CustomOptions = () => (
                   height: CHART_HEIGHT,
                   showLabels: true,
                   enableHover: false,
-                  crosshair: false,
+                  crosshair: true,
                 }}
               />
             </ChartCard>
           </ComparisonItem>
 
           <ComparisonItem>
-            <ChartCard chartName="Chart 2" description="Chart 2 disables tooltip interaction.">
+            <ChartCard chartName="Chart 2" description="Chart 2 disables hover interaction.">
               <Chart
                 type="heatmap"
                 engine="chart-2"
@@ -883,10 +881,8 @@ export const CustomOptions = () => (
                 options={{
                   height: CHART_HEIGHT,
                   showLabels: true,
-                  crosshair: false,
-                  tooltip: {
-                    show: false,
-                  },
+                  enableHover: false,
+                  crosshair: true,
                 }}
               />
             </ChartCard>
@@ -935,6 +931,7 @@ export const CustomOptions = () => (
                 options={{
                   height: CHART_HEIGHT,
                   showLabels: true,
+                  boldLabels: true,
                   cellGap: 12,
                   cellBorderRadius: 14,
                 }}
@@ -997,6 +994,8 @@ export const CustomOptions = () => (
                 options={{
                   height: CHART_HEIGHT,
                   showLabels: false,
+                  cellGap: 3,
+                  cellBorderRadius: 3,
                   xAxis: {
                     axisLabel: {
                       interval: 1,
@@ -1152,7 +1151,7 @@ export const CustomOptions = () => (
           <ComparisonItem>
             <ChartCard
               chartName="Chart 2"
-              description="Chart 2 uses backgroundColor with the same shared dark chart tokens."
+              description="Chart 2 uses chartBackground with the same shared dark chart tokens."
             >
               <Chart
                 type="heatmap"
@@ -1164,14 +1163,87 @@ export const CustomOptions = () => (
                 }}
                 options={{
                   height: CHART_HEIGHT,
-                  backgroundColor: '#0f172a',
+                  chartBackground: '#0f172a',
                   showLabels: true,
+                  boldLabels: true,
+                  usePalette: true,
                 }}
               />
             </ChartCard>
           </ComparisonItem>
         </ComparisonGrid>
       </section>
+    </div>
+  </main>
+);
+
+const colorOverrideData = {
+  ...heatmapData,
+  series: [
+    {
+      label: 'Server Load',
+      data: heatmapPoints.map((point, index) => ({
+        ...point,
+        ...(index === 0 ? { color: '#f59e0b' } : {}),
+      })),
+    },
+  ],
+};
+
+export const SharedPaletteAndCrosshair = () => (
+  <main role="main">
+    <div css={pageContainer}>
+      <PageIntro
+        title="Shared Heatmap Palette and Crosshair"
+        description="Both engines use the same cell colors and crosshair configuration in each size mode."
+      />
+
+      {([true, false] as const).map((usePalette) => (
+        <section key={String(usePalette)} css={pageSection}>
+          <SectionHeading
+            title={usePalette ? 'Gradient Palette' : 'Single Color Intensity'}
+            description="Hover a cell to inspect its value and row and column crosshair."
+          />
+          <ComparisonGrid>
+            {(['chart-1', 'chart-2'] as const).map((engine) => (
+              <ComparisonItem key={engine}>
+                <ChartCard
+                  chartName={engine === 'chart-1' ? 'Chart 1' : 'Chart 2'}
+                  description="The highlighted first cell uses its own shared data color."
+                >
+                  <Chart
+                    type="heatmap"
+                    engine={engine}
+                    data={colorOverrideData}
+                    colors={{
+                      series: ['#dbeafe', '#93c5fd', '#3b82f6', '#1d4ed8', '#1e3a8a'],
+                    }}
+                    effect="none"
+                    showDownload
+                    downloadPlacement={
+                      usePalette
+                        ? engine === 'chart-1'
+                          ? 'top-right'
+                          : 'top-left'
+                        : engine === 'chart-1'
+                          ? 'bottom-left'
+                          : 'bottom-right'
+                    }
+                    options={{
+                      height: CHART_HEIGHT,
+                      usePalette,
+                      crosshair: true,
+                      showLabels: true,
+                      boldLabels: true,
+                      cellSizeMode: usePalette ? 'equal' : 'value',
+                    }}
+                  />
+                </ChartCard>
+              </ComparisonItem>
+            ))}
+          </ComparisonGrid>
+        </section>
+      ))}
     </div>
   </main>
 );

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
@@ -30,6 +30,7 @@ export const useLineChart = ({
   className,
   testId = 'echarts-line-chart-test-id',
 }: LineChartHookProps): LineChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -44,7 +45,14 @@ export const useLineChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveLineChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<LineChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) {

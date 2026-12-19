@@ -3,7 +3,6 @@ import { type DataTransformer, transformCategoricalChartData } from '@/engines/t
 
 import type { CartesianChartTransformerConfig } from './CartesianChart.types';
 
-
 export const transformCartesianChartData: DataTransformer<
   CartesianChartTransformerConfig,
   ChartData

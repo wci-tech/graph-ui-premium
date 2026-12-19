@@ -41,6 +41,7 @@ export type HeatmapChartOptions = ChartJSOptions & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly chartBackground?: string;
   readonly crosshair?: boolean;
   readonly cellSizeMode?: HeatmapCellSizeMode;
   readonly cellMinSizeRatio?: number;
@@ -54,6 +55,7 @@ export interface HeatmapChartProps {
   readonly xLabels: string[];
   readonly yLabels: string[];
   readonly data: HeatmapPoint[];
+  readonly label?: string;
   readonly colors?: HeatmapChartColors;
   readonly effect?: HeatmapChartEffect;
   readonly options?: HeatmapChartOptions;
@@ -71,6 +73,7 @@ export type HeatmapChartHookProps = Pick<
   | 'xLabels'
   | 'yLabels'
   | 'data'
+  | 'label'
   | 'colors'
   | 'effect'
   | 'options'
