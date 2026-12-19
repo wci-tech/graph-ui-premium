@@ -38,8 +38,13 @@ export interface GanttChartCustomStyles {
 
 export type GanttChartOptions = EChartsOption & {
   readonly timeUnit?: GanttChartTimeUnit;
+  readonly crosshair?: boolean;
   readonly boldLabels?: boolean;
+  readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly height?: number | string;
+  readonly chartBackground?: string;
+  readonly fileName?: string;
 };
 
 export interface GanttChartProps {

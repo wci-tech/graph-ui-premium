@@ -35,11 +35,11 @@ export const LineChartEngine = (props: LineChartProps) => {
 
   const mergedOptions = useMemo<LineChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
+      ...options,
       animation: {
-        ...options?.animation,
         ...effectConfig?.options?.animation,
+        ...options?.animation,
       },
     }),
     [options, effectConfig?.options],

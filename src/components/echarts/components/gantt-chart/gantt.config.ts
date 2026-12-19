@@ -1,3 +1,4 @@
+import { isObject, isString } from '@wci-tech/core-ui-premium';
 import type {
   BarSeriesOption,
   EChartsOption,
@@ -10,19 +11,12 @@ import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 import type { GanttChartDefinition, GanttChartResolvedTask } from './base/BaseGanttChart.utils';
 import { GANTT_CHART_CONFIG } from './base/BaseGanttChart.constants';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const toTimestamp = (value: string | number | Date): number => {
   if (value instanceof Date) {
     return value.getTime();
   }
 
-  if (typeof value === 'number') {
-    return value;
-  }
-
-  return new Date(value).getTime();
+  return isString(value) ? new Date(value).getTime() : value;
 };
 
 const formatDate = (value: number): string =>
@@ -52,9 +46,16 @@ const getTimeBounds = (
 
   const values = tasks.flatMap((task) => [toTimestamp(task.start), toTimestamp(task.end)]);
 
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const buffer =
+    max === min
+      ? GANTT_CHART_CONFIG.dayMilliseconds
+      : (max - min) * GANTT_CHART_CONFIG.boundsBufferRatio;
+
   return {
-    min: Math.min(...values),
-    max: Math.max(...values),
+    min: min - buffer,
+    max: max + buffer,
   };
 };
 
@@ -62,26 +63,25 @@ const createXAxis = ({
   tasks,
   colors,
   timeUnit,
+  boldLabels,
 }: {
   readonly tasks: GanttChartResolvedTask[];
   readonly colors: GanttChartDefinition['ganttChartColors'];
   readonly timeUnit: 'day' | 'week' | 'month';
+  readonly boldLabels: boolean;
 }): XAXisComponentOption => {
   const { min, max } = getTimeBounds(tasks);
 
   return {
     type: 'value',
-    ...(min !== undefined
-      ? {
-          min,
-        }
-      : {}),
-    ...(max !== undefined
-      ? {
-          max,
-        }
-      : {}),
-    boundaryGap: [...GANTT_CHART_CONFIG.boundaryGap],
+    ...(min !== undefined ? { min } : {}),
+    ...(max !== undefined ? { max } : {}),
+    splitNumber: GANTT_CHART_CONFIG.maxTicksLimit,
+    // The native value axis uses numeric timestamps; keep the minimum
+    // tick spacing consistent with the selected calendar unit.
+    minInterval:
+      (timeUnit === 'month' ? 28 : timeUnit === 'week' ? 7 : 1) *
+      GANTT_CHART_CONFIG.dayMilliseconds,
     axisLine: {
       show: true,
       lineStyle: {
@@ -98,6 +98,8 @@ const createXAxis = ({
     axisLabel: {
       color: colors.axisText,
       margin: GANTT_CHART_CONFIG.axisLabelMargin,
+      fontSize: GANTT_CHART_CONFIG.axisLabelFontSize,
+      fontWeight: boldLabels ? 'bold' : 'normal',
       hideOverlap: true,
       formatter: (value: number) => formatAxisDate(value, timeUnit),
     },
@@ -123,7 +125,11 @@ const createYAxis = ({
   data: tasks.map((task) => task.label),
   inverse: true,
   axisLine: {
-    show: false,
+    show: true,
+    lineStyle: {
+      color: colors.axisLine,
+      width: GANTT_CHART_CONFIG.axisLineWidth,
+    },
   },
   axisTick: {
     show: false,
@@ -133,6 +139,7 @@ const createYAxis = ({
     color: colors.axisText,
     fontWeight: boldLabels ? 'bold' : 'normal',
     margin: GANTT_CHART_CONFIG.taskLabelMargin,
+    fontSize: GANTT_CHART_CONFIG.axisLabelFontSize,
     width: GANTT_CHART_CONFIG.taskLabelWidth,
     overflow: 'truncate',
     align: 'right',
@@ -164,11 +171,6 @@ const createDurationSeries = (tasks: GanttChartResolvedTask[]): BarSeriesOption 
   stack: 'gantt',
   barMaxWidth: GANTT_CHART_CONFIG.barMaxWidth,
   barCategoryGap: GANTT_CHART_CONFIG.barCategoryGap,
-  animation: true,
-  animationDuration: GANTT_CHART_CONFIG.animationDuration,
-  animationDurationUpdate: GANTT_CHART_CONFIG.animationDuration,
-  animationEasing: 'cubicOut',
-  animationEasingUpdate: 'cubicOut',
   itemStyle: {
     borderRadius: GANTT_CHART_CONFIG.borderRadius,
     color: (params) => tasks[params.dataIndex]?.color,
@@ -178,7 +180,6 @@ const createDurationSeries = (tasks: GanttChartResolvedTask[]): BarSeriesOption 
 
 export const getGanttConfig = (definition: EChartsDefinition): EChartsOption => {
   const resolvedDefinition = definition as unknown as GanttChartDefinition;
-
   const { data: tasks, ganttChartColors: colors, ganttChartOptions: options } = resolvedDefinition;
 
   if (!colors || colors.series.length === 0) {
@@ -204,31 +205,36 @@ export const getGanttConfig = (definition: EChartsDefinition): EChartsOption => 
       trigger: 'item',
       backgroundColor: colors.tooltipBackground,
       borderColor: colors.tooltipBorder,
+      borderWidth: GANTT_CHART_CONFIG.tooltipBorderWidth,
       textStyle: {
         color: colors.tooltipText,
       },
       formatter: (params: unknown) => {
-        if (!isRecord(params)) {
+        const item = Array.isArray(params) ? params[0] : params;
+
+        if (!isObject(item)) {
           return '';
         }
 
-        const dataIndex = Number(params['dataIndex']);
-
+        const dataIndex = Number(item['dataIndex']);
         const task = tasks[dataIndex];
 
         if (!task) {
           return '';
         }
 
-        return `${task.label}<br />${formatDate(toTimestamp(task.start))} - ${formatDate(
-          toTimestamp(task.end),
-        )}`;
+        const label = task.label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const start = new Date(toTimestamp(task.start)).toLocaleDateString();
+        const end = new Date(toTimestamp(task.end)).toLocaleDateString();
+
+        return `${label}<br />Duration: ${start} - ${end}`;
       },
     },
     xAxis: createXAxis({
       tasks,
       colors,
       timeUnit,
+      boldLabels: options?.boldLabels ?? false,
     }),
     yAxis: createYAxis({
       tasks,
@@ -239,7 +245,8 @@ export const getGanttConfig = (definition: EChartsDefinition): EChartsOption => 
       {
         type: 'slider',
         show: false,
-        filterMode: 'weakFilter',
+        // Offset and duration are stacked values; filtering either may hide a visible task.
+        filterMode: 'none',
         start: 0,
         end: 100,
       },

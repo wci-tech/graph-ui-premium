@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
+import { compactObject, useAccessibleTextColor, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -29,6 +28,8 @@ export const useHeatmapChart = ({
   className,
   testId = 'echarts-heatmap-chart-test-id',
 }: HeatmapChartHookProps): HeatmapChartHookReturn => {
+  const { theme } = useTheme();
+  const getAccessibleTextColor = useAccessibleTextColor();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<HeatmapChartResolvedColors>();
@@ -41,7 +42,14 @@ export const useHeatmapChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveHeatmapChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<HeatmapChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;
@@ -52,11 +60,12 @@ export const useHeatmapChart = ({
         data,
         colors: resolvedColors,
         options,
+        getAccessibleTextColor,
       }),
     );
-  }, [data, options, resolvedColors, rootElement]);
+  }, [data, options, resolvedColors, rootElement, getAccessibleTextColor]);
 
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<HeatmapChartHookReturn['chartOptions']>(() => {
     if (!definition) return undefined;
 
     const generatedOptions = createEChartsOptions(definition);
@@ -71,9 +80,9 @@ export const useHeatmapChart = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
-        'data-crosshair': options?.crosshair ?? false,
+        'data-crosshair': options?.enableHover !== false && options?.crosshair === true,
       }),
-    [className, effect, options?.crosshair, testId],
+    [className, effect, options?.crosshair, options?.enableHover, testId],
   );
 
   const isReady =

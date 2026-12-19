@@ -696,6 +696,7 @@ export const MonthlyTimeline = () => (
                 options={{
                   timeUnit: 'month',
                   height: 600,
+                  crosshair: true,
                 }}
               />
             </ChartCard>
@@ -711,6 +712,7 @@ export const MonthlyTimeline = () => (
                 options={{
                   timeUnit: 'month',
                   height: 600,
+                  crosshair: true,
                 }}
               />
             </ChartCard>
@@ -835,13 +837,14 @@ export const ZoomableTimeline = () => (
                 data={denseData}
                 effect="none"
                 options={{
+                  timeUnit: 'week',
                   height: 600,
                   dataZoom: [
                     {
                       type: 'slider',
                       show: true,
                       bottom: '3%',
-                      filterMode: 'weakFilter',
+                      filterMode: 'none',
                     },
                   ],
                   grid: {
@@ -1110,6 +1113,65 @@ export const TaskLevelColors = () => (
               <Chart type="gantt" engine="chart-2" data={taskColorData} effect="none" />
             </ChartCard>
           </ComparisonItem>
+        </ComparisonGrid>
+      </section>
+    </div>
+  </main>
+);
+
+export const CustomStyling = () => (
+  <main role="main">
+    <div css={pageContainer}>
+      <PageIntro
+        title="Gantt Chart Custom Styling"
+        description="Both engines use the shared container, chart background, and CSS color tokens."
+      />
+
+      <section css={pageSection}>
+        <SectionHeading
+          title="Shared Styles"
+          description="The same task data and styling options are applied to both engines."
+        />
+
+        <ComparisonGrid>
+          {(['chart-1', 'chart-2'] as const).map((engine) => (
+            <ComparisonItem key={engine}>
+              <ChartCard
+                chartName={engine === 'chart-1' ? 'Chart 1' : 'Chart 2'}
+                description="Task colors and scoped CSS variables are resolved by the renderer."
+              >
+                <Chart
+                  type="gantt"
+                  engine={engine}
+                  data={taskColorData}
+                  colors={customColors}
+                  effect="none"
+                  options={{
+                    height: 450,
+                    chartBackground: 'var(--gantt-chart-bg-color)',
+                    isBoxVisible: false,
+                    boldLabels: true,
+                  }}
+                  customStyles={{
+                    container: css`
+                      --gantt-chart-bg-color: #f0f9ff;
+                      --wci-chart-purple: #6d28d9;
+                      --wci-chart-teal: #0e7490;
+                      --wci-chart-green: #047857;
+                      --wci-chart-orange: #c2410c;
+                      --wci-chart-cyan: #0891b2;
+                      --wci-chart-axis-text: #334155;
+                      --wci-chart-axis-line: #94a3b8;
+                      --wci-chart-grid: rgba(100, 116, 139, 0.16);
+                      --wci-chart-tooltip-background: #102a43;
+                      --wci-chart-tooltip-text: #e0f2fe;
+                      --wci-chart-tooltip-border: #38bdf8;
+                    `,
+                  }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+          ))}
         </ComparisonGrid>
       </section>
     </div>

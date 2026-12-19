@@ -1,51 +1,34 @@
+import { isObject, isString } from '@wci-tech/core-ui-premium';
 import type {
   CustomSeriesOption,
   EChartsOption,
-  HeatmapSeriesOption,
   XAXisComponentOption,
   YAXisComponentOption,
 } from 'echarts';
 
-import { getEChartsAlphaColor } from '@/components/echarts/utils/EChartsPointHalo.utils';
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
+import { getEChartsAlphaColor } from '@/components/echarts/utils/EChartsPointHalo.utils';
 
 import { HEATMAP_CHART_CONFIG } from './base/BaseHeatmapChart.constants';
 import type {
   HeatmapChartDefinition,
-  HeatmapChartResolvedSeries,
+  HeatmapChartResolvedPoint,
 } from './base/BaseHeatmapChart.utils';
-import type { HeatmapChartResolvedColors } from './HeatmapChart.types';
-
-type MutableHeatmapPoint = [number, number, number];
 
 const getDefinition = (definition: EChartsDefinition): HeatmapChartDefinition =>
   definition as unknown as HeatmapChartDefinition;
 
-const getSeries = (definition: HeatmapChartDefinition): HeatmapChartResolvedSeries | undefined =>
-  definition.series[0];
-
-const getData = (definition: HeatmapChartDefinition): MutableHeatmapPoint[] => {
-  const data = getSeries(definition)?.data ?? [];
-  return data.map(([x, y, value]) => [x, y, value]);
-};
-
-const getSeriesName = (definition: HeatmapChartDefinition): string => {
-  const series = getSeries(definition);
-  return series?.label ?? series?.name ?? 'Density';
-};
-
-const getValueRange = (data: readonly MutableHeatmapPoint[]) => {
-  const values = data.map((item) => item[2]);
-
-  return {
-    min: values.length
-      ? Math.min(...values, HEATMAP_CHART_CONFIG.minValue)
-      : HEATMAP_CHART_CONFIG.minValue,
-    max: values.length
-      ? Math.max(...values, HEATMAP_CHART_CONFIG.maxValue)
-      : HEATMAP_CHART_CONFIG.maxValue,
-  };
-};
+const getValueRange = (data: readonly HeatmapChartResolvedPoint[]) =>
+  data.reduce(
+    (range, { value }) => ({
+      min: Math.min(range.min, value[2]),
+      max: Math.max(range.max, value[2]),
+    }),
+    {
+      min: Number(HEATMAP_CHART_CONFIG.minValue),
+      max: Number(HEATMAP_CHART_CONFIG.maxValue),
+    },
+  );
 
 const getCellSizeRatio = (value: number, minSizeRatio: number): number => {
   const safeMinRatio = Math.min(Math.max(minSizeRatio, HEATMAP_CHART_CONFIG.minCellSizeRatio), 1);
@@ -56,253 +39,225 @@ const getCellSizeRatio = (value: number, minSizeRatio: number): number => {
   return safeMinRatio + safeValue * (1 - safeMinRatio);
 };
 
-const getTooltipParams = (params: unknown): Record<string, unknown> | undefined => {
-  if (Array.isArray(params)) {
-    const firstItem = params[0];
-    return typeof firstItem === 'object' && firstItem !== null
-      ? (firstItem as Record<string, unknown>)
-      : undefined;
-  }
-
-  return typeof params === 'object' && params !== null
-    ? (params as Record<string, unknown>)
-    : undefined;
+const HTML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
 };
 
-const formatTooltip = ({
-  params,
-  xLabels,
-  yLabels,
-  seriesName,
-}: {
-  readonly params: unknown;
-  readonly xLabels: readonly string[];
-  readonly yLabels: readonly string[];
-  readonly seriesName: string;
-}): string => {
-  const resolvedParams = getTooltipParams(params);
-  const value = resolvedParams?.['value'];
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character] ?? character);
 
-  if (!Array.isArray(value)) return '';
+const formatTooltip = (params: unknown, definition: HeatmapChartDefinition): string => {
+  const item: unknown = Array.isArray(params) ? params[0] : params;
 
-  const xIndex = Number(value[0]);
-  const yIndex = Number(value[1]);
-  const heatValue = Number(value[2]);
+  if (!isObject(item) || !Array.isArray(item['value'])) {
+    return '';
+  }
 
-  return `${seriesName}<br />${xLabels[xIndex] ?? xIndex} × ${
-    yLabels[yIndex] ?? yIndex
-  }: <b>${heatValue}</b>`;
+  const xIndex = Number(item['value'][0]);
+  const yIndex = Number(item['value'][1]);
+  const heatValue = Number(item['value'][2]);
+  const xLabel = definition.xLabels[xIndex] ?? String(xIndex);
+  const yLabel = definition.yLabels[yIndex] ?? String(yIndex);
+
+  return `${escapeHtml(xLabel)} / ${escapeHtml(yLabel)}: <b>${heatValue}</b>`;
 };
 
 const createAxis = ({
   labels,
-  colors,
-  crosshair,
+  definition,
 }: {
   readonly labels: readonly string[];
-  readonly colors: HeatmapChartResolvedColors;
-  readonly crosshair: boolean;
-}): XAXisComponentOption | YAXisComponentOption => ({
-  type: 'category',
-  data: [...labels],
-  boundaryGap: true,
-  splitArea: {
-    show: true,
-    areaStyle: {
-      color: [getEChartsAlphaColor(colors.grid, 0.02), getEChartsAlphaColor(colors.grid, 0.05)],
-    },
-  },
-  axisLine: {
-    lineStyle: {
-      color: colors.axisLine,
-    },
-  },
-  axisTick: {
-    show: false,
-  },
-  axisLabel: {
-    color: colors.axisText,
-  },
-  axisPointer: {
-    show: crosshair,
-    type: 'line',
-    snap: true,
-    lineStyle: {
-      color: colors.axisLine,
-      width: HEATMAP_CHART_CONFIG.crosshairWidth,
-      type: 'dashed',
-    },
-    label: {
+  readonly definition: HeatmapChartDefinition;
+}): XAXisComponentOption | YAXisComponentOption => {
+  const { heatmapChartColors: colors, boldLabels, crosshair } = definition;
+
+  return {
+    type: 'category',
+    data: [...labels],
+    boundaryGap: true,
+    splitArea: { show: false },
+    splitLine: {
       show: false,
+      lineStyle: { color: colors.grid },
     },
-  },
-});
+    axisLine: {
+      show: true,
+      lineStyle: { color: colors.axisLine },
+    },
+    axisTick: { show: false },
+    axisLabel: {
+      color: colors.axisText,
+      fontSize: HEATMAP_CHART_CONFIG.labelFontSize,
+      fontWeight: boldLabels ? 'bold' : 'normal',
+    },
+    axisPointer: {
+      show: crosshair,
+      type: 'line',
+      snap: true,
+      triggerTooltip: false,
+      lineStyle: {
+        color: colors.axisText,
+        width: HEATMAP_CHART_CONFIG.crosshairWidth,
+        type: 'dashed',
+      },
+      label: { show: false },
+    },
+  };
+};
 
-const createEqualSeries = ({
+/**
+ * Both size modes use the existing custom rectangle renderer, so gaps,
+ * corner radii and accessible value labels are supported in either mode.
+ */
+const createHeatmapSeries = ({
   definition,
   data,
   seriesName,
 }: {
   readonly definition: HeatmapChartDefinition;
-  readonly data: MutableHeatmapPoint[];
+  readonly data: readonly HeatmapChartResolvedPoint[];
   readonly seriesName: string;
-}): HeatmapSeriesOption => ({
-  name: seriesName,
-  type: 'heatmap',
-  data,
-  label: {
-    show: definition.showLabels,
-    color: definition.heatmapChartColors.tooltipText,
-    fontWeight: definition.boldLabels ? 'bold' : 'normal',
-  },
-  itemStyle: {
-    borderWidth: definition.cellGap,
-    borderColor: definition.heatmapChartColors.grid,
-    borderRadius: definition.cellBorderRadius,
-  },
-  emphasis: {
-    itemStyle: {
-      borderWidth: definition.cellGap,
-      borderColor: definition.heatmapChartColors.grid,
-      borderRadius: definition.cellBorderRadius,
-      shadowBlur: HEATMAP_CHART_CONFIG.emphasisShadowBlur,
-      shadowColor: getEChartsAlphaColor(
-        definition.heatmapChartColors.axisText,
-        HEATMAP_CHART_CONFIG.emphasisShadowOpacity,
-      ),
+}): CustomSeriesOption => {
+  const { heatmapChartColors: colors, resolveLabelColor } = definition;
+  const primaryColor = colors.series[0] ?? colors.axisLine;
+
+  return {
+    name: seriesName,
+    type: 'custom',
+    coordinateSystem: 'cartesian2d',
+    silent: !definition.enableHover,
+    data: data.map(({ value, color }) => ({
+      value: [...value],
+      ...(color ? { itemStyle: { color } } : {}),
+    })),
+    encode: {
+      x: 0,
+      y: 1,
+      tooltip: 2,
     },
-  },
-});
+    renderItem: (params, api) => {
+      const value = Number(api.value(2));
+      const [x, y] = api.coord([Number(api.value(0)), Number(api.value(1))]);
+      const size = api.size?.([1, 1]) ?? [24, 24];
 
-const createVariableSizeSeries = ({
-  definition,
-  data,
-  seriesName,
-}: {
-  readonly definition: HeatmapChartDefinition;
-  readonly data: MutableHeatmapPoint[];
-  readonly seriesName: string;
-}): CustomSeriesOption => ({
-  name: seriesName,
-  type: 'custom',
-  coordinateSystem: 'cartesian2d',
-  data,
-  encode: {
-    x: 0,
-    y: 1,
-    tooltip: 2,
-  },
-  renderItem: (_params, api) => {
-    const xValue = Number(api.value(0));
-    const yValue = Number(api.value(1));
-    const value = Number(api.value(2));
-    const point = api.coord([xValue, yValue]);
-    const size = api.size?.([1, 1]) ?? [24, 24];
-    const ratio = getCellSizeRatio(value, definition.cellMinSizeRatio);
-    const cellWidth = Array.isArray(size) ? Number(size[0] ?? 24) : Number(size);
-    const cellHeight = Array.isArray(size) ? Number(size[1] ?? 24) : Number(size);
-    const availableWidth = Math.max(cellWidth - definition.cellGap, 2);
-    const availableHeight = Math.max(cellHeight - definition.cellGap, 2);
-    const width = Math.max(availableWidth * ratio, 2);
-    const height = Math.max(availableHeight * ratio, 2);
+      const ratio =
+        definition.cellSizeMode === 'value'
+          ? getCellSizeRatio(value, definition.cellMinSizeRatio)
+          : 1;
 
-    return {
-      type: 'rect',
-      shape: {
-        x: point[0] - width / 2,
-        y: point[1] - height / 2,
-        width,
-        height,
-        r: definition.cellBorderRadius,
-      },
-      style: {
-        ...api.style(),
-        stroke: definition.heatmapChartColors.grid,
-        lineWidth: 0,
-      },
-    };
-  },
-});
+      const cellWidth = Array.isArray(size)
+        ? Math.abs(Number(size[0] ?? 24))
+        : Math.abs(Number(size));
+
+      const cellHeight = Array.isArray(size)
+        ? Math.abs(Number(size[1] ?? 24))
+        : Math.abs(Number(size));
+
+      const width = Math.max(cellWidth - definition.cellGap, 0) * ratio;
+      const height = Math.max(cellHeight - definition.cellGap, 0) * ratio;
+
+      if (x === undefined || y === undefined || width <= 0 || height <= 0) return;
+
+      const pointColor = data[params.dataIndex]?.color;
+      const style = api.style();
+      const fill = pointColor ?? ('fill' in style ? style.fill : undefined) ?? primaryColor;
+      const opacity = typeof style.opacity === 'number' ? style.opacity : 1;
+
+      return {
+        type: 'rect',
+        shape: {
+          x: x - width / 2,
+          y: y - height / 2,
+          width,
+          height,
+          r: Math.min(definition.cellBorderRadius, width / 2, height / 2),
+        },
+        style: {
+          ...style,
+          fill,
+          stroke: colors.grid,
+          lineWidth: definition.cellGap > 0 ? 1 : 0,
+        },
+        emphasis: {
+          style: {
+            shadowBlur: 10,
+            shadowColor: getEChartsAlphaColor(colors.axisText, 0.35),
+          },
+        },
+        // Keep the accessible label attached to the cell in both size modes.
+        ...(definition.showLabels
+          ? {
+              textContent: {
+                type: 'text' as const,
+                silent: true,
+                style: {
+                  text: String(value),
+                  fill: resolveLabelColor(isString(fill) ? fill : primaryColor, opacity),
+                  fontSize: HEATMAP_CHART_CONFIG.labelFontSize,
+                  fontWeight: definition.boldLabels ? ('bold' as const) : ('normal' as const),
+                },
+              },
+              textConfig: { position: 'inside' as const },
+            }
+          : {}),
+      };
+    },
+  };
+};
 
 export const getHeatmapConfig = (genericDefinition: EChartsDefinition): EChartsOption => {
   const definition = getDefinition(genericDefinition);
   const { heatmapChartColors: colors } = definition;
-
-  if (colors.series.length === 0) return {};
-
-  const data = getData(definition);
-  const seriesName = getSeriesName(definition);
+  const data = definition.series.flatMap((series) => series.data);
+  const firstSeries = definition.series[0];
+  const seriesName = firstSeries?.label ?? firstSeries?.name ?? 'Heatmap';
   const { min, max } = getValueRange(data);
+  const primaryColor = colors.series[0] ?? colors.axisLine;
 
-  const xAxis = createAxis({
-    labels: definition.xLabels,
-    colors,
-    crosshair: definition.crosshair,
-  }) as XAXisComponentOption;
-
-  const yAxis = createAxis({
-    labels: definition.yLabels,
-    colors,
-    crosshair: definition.crosshair,
-  }) as YAXisComponentOption;
-
-  const equalSeries = createEqualSeries({
-    definition,
-    data,
-    seriesName,
-  });
-
-  const variableSizeSeries = createVariableSizeSeries({
-    definition,
-    data,
-    seriesName,
-  });
+  const palette = definition.usePalette
+    ? [...colors.series]
+    : [getEChartsAlphaColor(primaryColor, HEATMAP_CHART_CONFIG.minCellOpacity), primaryColor];
 
   return {
+    animation: true,
+    animationDuration: HEATMAP_CHART_CONFIG.animationDuration,
+    animationDurationUpdate: HEATMAP_CHART_CONFIG.animationDuration,
+    animationEasing: 'cubicOut',
+    animationEasingUpdate: 'cubicOut',
     grid: {
-      left: HEATMAP_CHART_CONFIG.grid.left,
-      right: HEATMAP_CHART_CONFIG.grid.right,
-      top: HEATMAP_CHART_CONFIG.grid.top,
-      bottom: HEATMAP_CHART_CONFIG.grid.bottom,
+      ...HEATMAP_CHART_CONFIG.grid,
       containLabel: true,
     },
+    // Category axis pointers are independent of the item tooltip, so crosshair
+    // never replaces the hovered cell's value with an entire row or column.
+    axisPointer: {
+      show: definition.crosshair,
+      triggerOn: definition.enableHover ? 'mousemove|click' : 'none',
+      label: { show: false },
+    },
     tooltip: {
-      trigger: definition.crosshair ? 'axis' : 'item',
+      show: definition.enableHover,
+      trigger: 'item',
       position: 'top',
       confine: true,
       backgroundColor: colors.tooltipBackground,
       borderColor: colors.tooltipBorder,
-      borderWidth: 1,
-      textStyle: {
-        color: colors.tooltipText,
-      },
-      axisPointer: {
-        type: 'cross',
-        snap: true,
-        lineStyle: {
-          color: colors.axisLine,
-          width: HEATMAP_CHART_CONFIG.crosshairWidth,
-          type: 'dashed',
-        },
-        crossStyle: {
-          color: colors.axisLine,
-          width: HEATMAP_CHART_CONFIG.crosshairWidth,
-          type: 'dashed',
-        },
-        label: {
-          show: false,
-        },
-      },
-      formatter: (params: unknown) =>
-        formatTooltip({
-          params,
-          xLabels: definition.xLabels,
-          yLabels: definition.yLabels,
-          seriesName,
-        }),
+      borderWidth: HEATMAP_CHART_CONFIG.tooltipBorderWidth,
+      textStyle: { color: colors.tooltipText },
+      formatter: (params: unknown) => formatTooltip(params, definition),
     },
-    xAxis,
-    yAxis,
+    xAxis: createAxis({
+      labels: definition.xLabels,
+      definition,
+    }) as XAXisComponentOption,
+    yAxis: {
+      ...createAxis({ labels: definition.yLabels, definition }),
+      inverse: true,
+    } as YAXisComponentOption,
     visualMap: {
       min,
       max,
@@ -311,13 +266,9 @@ export const getHeatmapConfig = (genericDefinition: EChartsDefinition): EChartsO
       left: 'center',
       bottom: HEATMAP_CHART_CONFIG.visualMap.bottom,
       dimension: 2,
-      inRange: {
-        color: [...colors.series],
-      },
-      textStyle: {
-        color: colors.axisText,
-      },
+      inRange: { color: palette },
+      textStyle: { color: colors.axisText },
     },
-    series: [definition.cellSizeMode === 'value' ? variableSizeSeries : equalSeries],
+    series: [createHeatmapSeries({ definition, data, seriesName })],
   };
 };

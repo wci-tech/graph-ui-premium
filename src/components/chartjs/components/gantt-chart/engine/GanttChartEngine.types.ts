@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
-import type { ChartJSEffectStyleModule } from '../../../common-effects';
+import type { ChartJSEffectStyleModule } from '@/components/chartjs/common-effects';
+
 import type {
   GanttChartCustomStyles,
   GanttChartEffect,

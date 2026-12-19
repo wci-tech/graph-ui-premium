@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { DataZoomComponentOption, EChartsOption, SeriesOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -8,6 +9,8 @@ import type {
   GanttChartResolvedColors,
   GanttChartTask,
 } from '../GanttChart.types';
+
+import { GANTT_CHART_CONFIG } from './BaseGanttChart.constants';
 
 export interface GanttChartResolvedTask extends GanttChartTask {
   readonly color: string;
@@ -24,13 +27,10 @@ const CHART_NAME = 'GanttChart';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[${CHART_NAME}] Missing required CSS variable "${variableName}".`);
@@ -40,8 +40,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
-
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -54,13 +53,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -74,7 +73,7 @@ const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
-const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: string[]): string[] =>
+const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: readonly string[]): string[] =>
   colors?.length
     ? colors.map((color) => resolveColor(styles, color))
     : resolveDefaultSeriesColors(styles);
@@ -96,21 +95,15 @@ export const resolveGanttChartColors = (
 
   return {
     series: resolveSeriesColors(styles, colors?.series),
-
     axisText: resolveTokenColor(styles, colors?.axisText, CHART_TOKEN_VARIABLES.axisText),
-
     axisLine: resolveTokenColor(styles, colors?.axisLine, CHART_TOKEN_VARIABLES.axisLine),
-
     grid: resolveTokenColor(styles, colors?.grid, CHART_TOKEN_VARIABLES.grid),
-
     tooltipBackground: resolveTokenColor(
       styles,
       colors?.tooltipBackground,
       CHART_TOKEN_VARIABLES.tooltipBackground,
     ),
-
     tooltipText: resolveTokenColor(styles, colors?.tooltipText, CHART_TOKEN_VARIABLES.tooltipText),
-
     tooltipBorder: resolveTokenColor(
       styles,
       colors?.tooltipBorder,
@@ -139,7 +132,6 @@ const resolveTasks = (
 
     return {
       ...task,
-
       color: task.color ? resolveColor(styles, task.color) : paletteColor,
     };
   });
@@ -157,11 +149,8 @@ export const createGanttChartDefinition = ({
   readonly options?: GanttChartOptions;
 }): GanttChartDefinition => ({
   type: 'gantt',
-
   data: resolveTasks(element, data, colors),
-
   ganttChartColors: colors,
-
   ...(options
     ? {
         ganttChartOptions: options,
@@ -181,60 +170,136 @@ const getSeries = (
 ): SeriesOption | SeriesOption[] | undefined =>
   customSeries !== undefined ? customSeries : generatedSeries;
 
+/**
+ * Merges native overrides with the generated Gantt options while retaining
+ * theme colors in nested axis and tooltip styles.
+ */
 export const mergeGanttChartOptions = (
   generatedOptions: EChartsOption,
   options?: GanttChartOptions,
-): EChartsOption => {
-  if (!options) {
-    return generatedOptions;
-  }
-
+): GanttChartOptions => {
   const {
     timeUnit: _timeUnit,
+    crosshair = false,
     boldLabels: _boldLabels,
+    boldLegends,
     isBoxVisible: _isBoxVisible,
     grid,
     xAxis,
     yAxis,
     tooltip,
+    legend,
     toolbox,
     dataZoom,
     series,
     ...rest
-  } = options;
+  } = options ?? {};
 
-  const mergedOptions: EChartsOption = {
+  const mergeAxis = (
+    generated: EChartsOption['xAxis'] | EChartsOption['yAxis'],
+    custom: EChartsOption['xAxis'] | EChartsOption['yAxis'],
+  ) => {
+    const base = asRecord(generated);
+    const override = asRecord(custom);
+
+    return {
+      ...base,
+      ...override,
+      axisLabel: {
+        ...asRecord(base['axisLabel']),
+        ...asRecord(override['axisLabel']),
+      },
+      axisLine: {
+        ...asRecord(base['axisLine']),
+        ...asRecord(override['axisLine']),
+        lineStyle: {
+          ...asRecord(asRecord(base['axisLine'])['lineStyle']),
+          ...asRecord(asRecord(override['axisLine'])['lineStyle']),
+        },
+      },
+      axisTick: {
+        ...asRecord(base['axisTick']),
+        ...asRecord(override['axisTick']),
+        lineStyle: {
+          ...asRecord(asRecord(base['axisTick'])['lineStyle']),
+          ...asRecord(asRecord(override['axisTick'])['lineStyle']),
+        },
+      },
+      splitLine: {
+        ...asRecord(base['splitLine']),
+        ...asRecord(override['splitLine']),
+        lineStyle: {
+          ...asRecord(asRecord(base['splitLine'])['lineStyle']),
+          ...asRecord(asRecord(override['splitLine'])['lineStyle']),
+        },
+      },
+    };
+  };
+
+  const generatedTooltip = asRecord(generatedOptions.tooltip);
+  const customTooltip = asRecord(tooltip);
+
+  const mergedOptions: GanttChartOptions = {
     ...generatedOptions,
     ...rest,
-
-    grid: {
-      ...asRecord(generatedOptions.grid),
-      ...asRecord(grid),
-    },
-
-    xAxis: {
-      ...asRecord(generatedOptions.xAxis),
-      ...asRecord(xAxis),
-    },
-
-    yAxis: {
-      ...asRecord(generatedOptions.yAxis),
-      ...asRecord(yAxis),
-    },
-
-    tooltip: {
-      ...asRecord(generatedOptions.tooltip),
-      ...asRecord(tooltip),
-    },
-
-    toolbox: {
-      ...asRecord(generatedOptions.toolbox),
-      ...asRecord(toolbox),
-    },
+    height: options?.height ?? `var(--gantt-chart-height, ${GANTT_CHART_CONFIG.defaultHeight})`,
+    ...(legend !== undefined
+      ? {
+          legend: Array.isArray(legend)
+            ? legend
+            : {
+                ...asRecord(generatedOptions.legend),
+                ...asRecord(legend),
+                textStyle: {
+                  ...asRecord(asRecord(generatedOptions.legend)['textStyle']),
+                  ...(boldLegends !== undefined
+                    ? ({ fontWeight: boldLegends ? 'bold' : 'normal' } as const)
+                    : {}),
+                  ...asRecord(asRecord(legend)['textStyle']),
+                },
+              },
+        }
+      : {}),
+    grid: Array.isArray(grid)
+      ? grid
+      : {
+          ...asRecord(generatedOptions.grid),
+          ...asRecord(grid),
+        },
+    xAxis: Array.isArray(xAxis) ? xAxis : mergeAxis(generatedOptions.xAxis, xAxis),
+    yAxis: Array.isArray(yAxis) ? yAxis : mergeAxis(generatedOptions.yAxis, yAxis),
+    tooltip: Array.isArray(tooltip)
+      ? tooltip
+      : {
+          ...generatedTooltip,
+          ...customTooltip,
+          ...(crosshair
+            ? {
+                trigger: 'axis' as const,
+                axisPointer: {
+                  ...asRecord(generatedTooltip['axisPointer']),
+                  ...asRecord(customTooltip['axisPointer']),
+                  show: true,
+                  type: 'cross' as const,
+                  axis: 'y' as const,
+                  snap: false,
+                },
+              }
+            : {}),
+          textStyle: {
+            ...asRecord(generatedTooltip['textStyle']),
+            ...asRecord(customTooltip['textStyle']),
+          },
+        },
+    toolbox: Array.isArray(toolbox)
+      ? toolbox
+      : {
+          ...asRecord(generatedOptions.toolbox),
+          ...asRecord(toolbox),
+        },
   };
 
   const resolvedDataZoom = getDataZoom(generatedOptions.dataZoom, dataZoom);
-
   const resolvedSeries = getSeries(generatedOptions.series, series);
 
   if (resolvedDataZoom !== undefined) {

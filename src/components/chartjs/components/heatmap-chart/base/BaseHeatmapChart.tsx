@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -12,11 +13,12 @@ import type { BaseHeatmapChartProps } from './BaseHeatmapChart.types';
 
 export const BaseHeatmapChart = ({
   data,
+  label,
   xLabels,
   yLabels,
   colors,
   options,
-  effect,
+  effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
   rendererCustomStyles,
@@ -30,6 +32,7 @@ export const BaseHeatmapChart = ({
     useHeatmapChart(
       compactObject({
         data,
+        label,
         xLabels,
         yLabels,
         colors,
@@ -42,7 +45,8 @@ export const BaseHeatmapChart = ({
       }),
     );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -55,12 +59,15 @@ export const BaseHeatmapChart = ({
     plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
-      <Chartjs {...chartjsProps} />
+      <Chartjs key={effect} {...chartjsProps} />
     </div>
   );
 };

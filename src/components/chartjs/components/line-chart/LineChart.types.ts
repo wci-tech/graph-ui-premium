@@ -45,6 +45,7 @@ export type LineChartOptions = ChartJSOptions & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly crosshair?: boolean;
+  readonly chartBackground?: string;
 };
 
 export interface LineChartProps {
@@ -82,6 +83,7 @@ export interface LineChartWrapperProps {
   readonly 'data-testid'?: string;
   readonly 'data-appearance'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface LineChartHookReturn {

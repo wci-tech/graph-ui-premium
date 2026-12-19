@@ -44,6 +44,10 @@ export interface LineChartCustomStyles {
 
 export type LineChartOptions = EChartsOption & {
   readonly crosshair?: boolean;
+  readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly fontSize?: { readonly x?: number; readonly y?: number };
   readonly showLegend?: boolean;
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
