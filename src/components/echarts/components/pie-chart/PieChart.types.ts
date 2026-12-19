@@ -11,6 +11,7 @@ import type { PieChartDefinition } from './base/BasePieChart.utils';
 export type PieChartEffect = EChartsEffect;
 
 export interface PieChartData {
+  readonly label?: string;
   readonly labels: string[];
   readonly data: number[];
 }
@@ -34,6 +35,7 @@ export interface PieChartCustomStyles {
 
 export type PieChartOptions = EChartsOption & {
   readonly height?: number | string;
+  readonly fileName?: string;
   readonly crosshair?: boolean;
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
@@ -72,24 +74,27 @@ export interface PieChartWrapperProps {
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
   readonly 'data-crosshair-enabled'?: boolean;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface CrosshairPosition {
   readonly x: number;
   readonly y: number;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
   readonly visible: boolean;
 }
 
-export interface CrosshairStyleProps {
-  readonly x: number;
-  readonly y: number;
+export interface CrosshairStyleProps extends Omit<CrosshairPosition, 'visible'> {
   readonly color: string;
 }
 
 export interface PieChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: PieChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: PieChartOptions | undefined;
   readonly wrapperProps: PieChartWrapperProps;
   readonly crosshairPosition: CrosshairPosition;
   readonly crosshairEnabled: boolean;

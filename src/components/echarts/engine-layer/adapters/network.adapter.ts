@@ -17,16 +17,17 @@ const NETWORK_GRAPH_EFFECTS = [
   'progressive-trace',
   'elastic-glide',
   'staggered-reveal',
-] as const satisfies EChartsEffect[];
+] as const satisfies readonly EChartsEffect[];
 
 const isNetworkGraphEffect = (effect: ChartEffect | undefined): effect is EChartsEffect =>
-  effect !== undefined && (NETWORK_GRAPH_EFFECTS as ChartEffect[]).includes(effect);
+  effect !== undefined && (NETWORK_GRAPH_EFFECTS as readonly ChartEffect[]).includes(effect);
 
 const resolveEffect = (effect: ChartEffect | undefined): EChartsEffect | undefined =>
   isNetworkGraphEffect(effect) ? effect : undefined;
 
 const resolveColors = (colors: EngineRendererProps['colors']): NetworkGraphColors | undefined => {
   if (!colors) return undefined;
+
   return compactObject({
     series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
@@ -38,27 +39,35 @@ const resolveColors = (colors: EngineRendererProps['colors']): NetworkGraphColor
   });
 };
 
-const resolveData = (data: EngineRendererProps['data']): NetworkGraphData => ({
-  series: [
-    {
-      label: data.series[0]?.label ?? 'Network',
-      nodes: (data.nodes ?? []).map((node) =>
-        compactObject({
-          id: node.id,
-          name: node.label,
-          symbolSize: node.size,
-          color: node.color,
-        }),
-      ),
-      links: (data.edges ?? []).map((edge) =>
-        compactObject({
-          source: edge.from,
-          target: edge.to,
-        }),
-      ),
-    },
-  ],
-});
+const resolveData = (data: EngineRendererProps['data']): NetworkGraphData => {
+  const nodes = data.nodes ?? [];
+  const nodeIds = new Set(nodes.map((node) => String(node.id)));
+
+  return {
+    series: [
+      {
+        label: data.series[0]?.label ?? 'Network',
+        nodes: nodes.map((node) =>
+          compactObject({
+            id: node.id,
+            name: node.label,
+            symbolSize: node.size,
+            color: node.color,
+          }),
+        ),
+        links: (data.edges ?? [])
+          .filter((edge) => nodeIds.has(String(edge.from)) && nodeIds.has(String(edge.to)))
+          .map((edge) =>
+            compactObject({
+              source: edge.from,
+              target: edge.to,
+              color: edge.color,
+            }),
+          ),
+      },
+    ],
+  };
+};
 
 export const adaptEChartsNetworkGraphProps = (props: EngineRendererProps): NetworkGraphProps => {
   const {
@@ -72,6 +81,7 @@ export const adaptEChartsNetworkGraphProps = (props: EngineRendererProps): Netwo
     className,
     testId,
   } = props;
+
   return compactObject({
     data: resolveData(data),
     colors: resolveColors(colors),

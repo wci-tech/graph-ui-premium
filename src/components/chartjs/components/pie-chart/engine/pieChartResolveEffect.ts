@@ -10,7 +10,7 @@ export const resolvePieChartEffect = (
 ): PieChartResolvedConfig | undefined => {
   if (!effect || effect === 'none') return undefined;
 
-  const module = getComponent(effect) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule | undefined;
 
-  return module.resolve() as PieChartResolvedConfig | undefined;
+  return module?.resolve() as PieChartResolvedConfig | undefined;
 };

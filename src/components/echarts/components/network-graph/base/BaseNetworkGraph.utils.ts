@@ -37,6 +37,8 @@ export interface NetworkGraphDefinition {
   readonly type: 'network';
   readonly series: NetworkGraphResolvedSeries[];
   readonly networkGraphColors: NetworkGraphResolvedColors;
+  readonly options?: NetworkGraphOptions;
+  readonly chartBackground?: string;
 }
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
@@ -89,22 +91,22 @@ export const resolveNetworkGraphColors = (
     series,
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -142,6 +144,7 @@ const resolveSeries = (
       source: String(link.source),
       target: String(link.target),
       ...(link.value !== undefined ? { value: link.value } : {}),
+      ...(link.color !== undefined ? { color: resolveColor(styles, link.color) } : {}),
     })),
   }));
 };
@@ -150,14 +153,20 @@ export const createNetworkGraphDefinition = ({
   element,
   data,
   colors,
+  options,
 }: {
   readonly element: HTMLElement;
   readonly data: NetworkGraphData;
   readonly colors: NetworkGraphResolvedColors;
+  readonly options?: NetworkGraphOptions;
 }): NetworkGraphDefinition => ({
   type: 'network',
   series: resolveSeries(element, data.series, colors),
   networkGraphColors: colors,
+  ...(options !== undefined ? { options } : {}),
+  ...(options?.chartBackground !== undefined
+    ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+    : {}),
 });
 
 const isGraphSeriesOption = (value: unknown): value is GraphSeriesOption =>
@@ -172,7 +181,16 @@ const mergeGraphSeries = (
     ...generatedSeries,
     ...customSeries,
     type: 'graph',
-    data: customSeries.data ?? generatedSeries.data ?? [],
+    // An explicit series symbol size must not be masked by generated per-node sizes.
+    data:
+      customSeries.data ??
+      (customSeries.symbolSize !== undefined && Array.isArray(generatedSeries.data)
+        ? generatedSeries.data.map((node) => {
+          if (!isRecord(node)) return node;
+          const { symbolSize: _symbolSize, ...rest } = node;
+          return rest;
+        })
+        : generatedSeries.data ?? []),
     links: customSeries.links ?? generatedSeries.links ?? [],
     label: {
       ...asRecord(generatedSeries.label),
@@ -189,6 +207,10 @@ const mergeGraphSeries = (
     emphasis: {
       ...asRecord(generatedSeries.emphasis),
       ...asRecord(customSeries.emphasis),
+      lineStyle: {
+        ...asRecord(generatedSeries.emphasis?.lineStyle),
+        ...asRecord(customSeries.emphasis?.lineStyle),
+      },
     },
     force: {
       ...asRecord(generatedSeries.force),
@@ -200,16 +222,19 @@ const mergeGraphSeries = (
 export const mergeNetworkGraphOptions = (
   generatedOptions: EChartsOption,
   options?: NetworkGraphOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
+): NetworkGraphOptions => {
   const generatedSeries = Array.isArray(generatedOptions.series)
     ? generatedOptions.series.filter(isGraphSeriesOption)
     : [];
-  const customSeries = Array.isArray(options.series) ? options.series : [];
+  const customSeries = Array.isArray(options?.series)
+    ? options.series
+    : options?.series
+      ? [options.series]
+      : [];
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
-  const customTooltip = asTooltip(options.tooltip);
+  const customTooltip = asTooltip(options?.tooltip);
   const generatedLegend = asLegend(generatedOptions.legend);
-  const customLegend = asLegend(options.legend);
+  const customLegend = asLegend(options?.legend);
   const {
     crosshair: _crosshair,
     showLegend,
@@ -226,19 +251,26 @@ export const mergeNetworkGraphOptions = (
     tooltip: _tooltip,
     legend: _legend,
     ...rest
-  } = options;
+  } = options ?? {};
   return {
     ...generatedOptions,
     ...rest,
-    tooltip: {
-      ...generatedTooltip,
-      ...customTooltip,
-    },
-    legend: {
-      ...generatedLegend,
-      ...(showLegend !== undefined ? { show: showLegend } : {}),
-      ...customLegend,
-    },
+    height: options?.height ?? `var(--network-graph-height, ${NETWORK_GRAPH_CONFIG.defaultHeight})`,
+    tooltip: Array.isArray(options?.tooltip)
+      ? options.tooltip
+      : {
+        ...generatedTooltip,
+        ...customTooltip,
+        textStyle: { ...asRecord(generatedTooltip.textStyle), ...asRecord(customTooltip.textStyle) },
+      },
+    legend: Array.isArray(options?.legend)
+      ? options.legend
+      : {
+        ...generatedLegend,
+        ...(showLegend !== undefined ? { show: showLegend } : {}),
+        ...customLegend,
+        textStyle: { ...asRecord(generatedLegend.textStyle), ...asRecord(customLegend.textStyle) },
+      },
     series: generatedSeries.map((series, index) =>
       mergeGraphSeries(
         series,

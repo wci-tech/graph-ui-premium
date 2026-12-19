@@ -47,7 +47,7 @@ const browserData: ChartData = {
   series: [
     {
       label: 'Browser Usage',
-      data: [62, 19, 9, 6, 4],
+      data: [620, 190, 90, 60, 40],
     },
   ],
 };
@@ -513,9 +513,9 @@ export const CustomOptions = () => (
       <PageIntro
         title="Pie Chart Options"
         description="Crosshair, colors, labels, legends, backgrounds, tooltips, and combined Pie Chart configurations are compared."
-        statValue="7"
+        statValue="8"
         statLabel="Option Groups"
-        secondaryStatValue="14"
+        secondaryStatValue="16"
         secondaryStatLabel="Examples"
       />
 
@@ -806,7 +806,7 @@ export const CustomOptions = () => (
       <section css={pageSection}>
         <SectionHeading
           title="Dark Presentation"
-          description="Both engines use the same shared dark color configuration."
+          description="Both engines use the same shared dark color configuration and compute percentages from raw browser totals."
         />
 
         <ComparisonGrid>
@@ -884,7 +884,8 @@ export const CustomOptions = () => (
                   crosshair: true,
                   boldLabels: true,
                   boldLegends: true,
-                  hoverOffset: 20,
+                  radius: '85%',
+                  hoverOffset: 16,
                   elements: {
                     arc: {
                       borderRadius: 6,
@@ -926,13 +927,16 @@ export const CustomOptions = () => (
                   boldLegends: true,
                   legend: {
                     show: true,
-                    bottom: 0,
+                    bottom: 24,
                     left: 'center',
+                  },
+                  tooltip: {
+                    show: true,
+                    borderWidth: 2,
                   },
                   series: [
                     {
-                      radius: ['40%', '68%'],
-                      center: ['50%', '46%'],
+                      radius: '85%',
                       avoidLabelOverlap: true,
                       padAngle: 1,
                       itemStyle: {
@@ -940,12 +944,12 @@ export const CustomOptions = () => (
                       },
                       label: {
                         show: true,
-                        position: 'outside',
+                        position: 'inside',
                         fontWeight: 'bold',
-                        formatter: '{b}: {d}%',
+                        formatter: '{d}%',
                       },
                       labelLine: {
-                        show: true,
+                        show: false,
                         length: 16,
                         length2: 10,
                       },
@@ -953,6 +957,153 @@ export const CustomOptions = () => (
                         scale: true,
                         scaleSize: 16,
                       },
+                    },
+                  ],
+                }}
+              />
+            </ChartCard>
+          </ComparisonItem>
+        </ComparisonGrid>
+      </section>
+    </div>
+  </main>
+);
+
+export const DownloadPlacements = () => (
+  <main role="main">
+    <div css={pageContainer}>
+      <PageIntro
+        title="Pie Chart Downloads"
+        description="The chart height is applied to the renderer while the download action is positioned independently."
+      />
+      {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((placement) => (
+        <section key={placement} css={pageSection}>
+          <SectionHeading
+            title={placement}
+            description="Both engines receive the same chart height and download placement."
+          />
+          <ComparisonGrid>
+            {(['chart-1', 'chart-2'] as const).map((engine) => (
+              <ComparisonItem key={engine}>
+                <ChartCard
+                  chartName={engine === 'chart-1' ? 'Chart 1' : 'Chart 2'}
+                  description="The download action remains outside the chart."
+                >
+                  <Chart
+                    type="pie"
+                    engine={engine}
+                    data={browserData}
+                    effect="none"
+                    options={{ height: 400, fileName: 'browser-usage' }}
+                    showDownload
+                    downloadPlacement={placement}
+                  />
+                </ChartCard>
+              </ComparisonItem>
+            ))}
+          </ComparisonGrid>
+        </section>
+      ))}
+    </div>
+  </main>
+);
+
+export const NativeLabels = () => (
+  <main role="main">
+    <div css={pageContainer}>
+      <PageIntro
+        title="Pie Chart Native Labels"
+        description="Both renderers support native label visibility and positioning while preserving shared slice values."
+      />
+      <section css={pageSection}>
+        <SectionHeading
+          title="Outside Labels"
+          description="Labels use the native placement configuration rather than Cartesian options."
+        />
+        <ComparisonGrid>
+          <ComparisonItem>
+            <ChartCard
+              chartName="Chart 1"
+              description="Chart.js positions labels outside the arcs."
+            >
+              <Chart
+                type="pie"
+                engine="chart-1"
+                data={browserData}
+                effect="none"
+                options={{
+                  height: CHART_HEIGHT,
+                  radius: '70%',
+                  plugins: { datalabels: { anchor: 'end', align: 'end', offset: 8 } },
+                }}
+              />
+            </ChartCard>
+          </ComparisonItem>
+          <ComparisonItem>
+            <ChartCard
+              chartName="Chart 2"
+              description="ECharts displays outside labels and label lines."
+            >
+              <Chart
+                type="pie"
+                engine="chart-2"
+                data={browserData}
+                effect="none"
+                options={{
+                  height: CHART_HEIGHT,
+                  series: [
+                    {
+                      radius: '70%',
+                      label: { position: 'outside', formatter: '{b}: {d}%' },
+                      labelLine: { show: true, length: 16, length2: 10 },
+                    },
+                  ],
+                }}
+              />
+            </ChartCard>
+          </ComparisonItem>
+        </ComparisonGrid>
+      </section>
+
+      <section css={pageSection}>
+        <SectionHeading
+          title="Native Slice Geometry"
+          description="The existing native radius and inner spacing options remain available."
+        />
+        <ComparisonGrid>
+          <ComparisonItem>
+            <ChartCard chartName="Chart 1" description="Chart.js uses a native cutout and radius.">
+              <Chart
+                type="pie"
+                engine="chart-1"
+                data={commonData}
+                effect="none"
+                options={{
+                  height: CHART_HEIGHT,
+                  radius: '68%',
+                  cutout: '59%',
+                  elements: { arc: { borderRadius: 6 } },
+                }}
+              />
+            </ChartCard>
+          </ComparisonItem>
+          <ComparisonItem>
+            <ChartCard
+              chartName="Chart 2"
+              description="ECharts uses a native inner and outer radius."
+            >
+              <Chart
+                type="pie"
+                engine="chart-2"
+                data={commonData}
+                effect="none"
+                options={{
+                  height: CHART_HEIGHT,
+                  series: [
+                    {
+                      radius: ['40%', '68%'],
+                      center: ['50%', '46%'],
+                      itemStyle: { borderRadius: 6 },
                     },
                   ],
                 }}

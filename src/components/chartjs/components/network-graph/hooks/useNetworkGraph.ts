@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 
 import {
@@ -25,6 +25,10 @@ export const useNetworkGraph = ({
   className,
   testId = 'network-graph-test-id',
 }: NetworkGraphHookProps): NetworkGraphHookReturn => {
+  const { theme } = useTheme();
+  const events = options?.['events'];
+  const crosshairEnabled =
+    options?.crosshair === true && !(Array.isArray(events) && events.length === 0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<NetworkGraphResolvedColors>();
@@ -46,40 +50,45 @@ export const useNetworkGraph = ({
       return;
     }
     setResolvedColors(resolveNetworkGraphColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   /**
    * Build the Chart.js NetworkGraph data after all
    * semantic colors have been resolved.
    */
   const processedData = useMemo<NetworkGraphHookReturn['processedData']>(() => {
-    if (!resolvedColors) {
+    if (!rootElement || !resolvedColors) {
       return {
         labels: [],
         datasets: [],
       };
     }
-    return createNetworkGraphData({
-      data,
-      colors: resolvedColors,
-    });
-  }, [data, resolvedColors]);
+    return createNetworkGraphData(
+      compactObject({
+        element: rootElement,
+        data,
+        colors: resolvedColors,
+        options,
+      }),
+    );
+  }, [rootElement, data, resolvedColors, options]);
 
   /**
    * Build the Chart.js NetworkGraph options using
    * resolved semantic colors.
    */
   const networkOptions = useMemo<NetworkGraphHookReturn['networkOptions']>(() => {
-    if (!resolvedColors) {
+    if (!rootElement || !resolvedColors) {
       return undefined;
     }
     return createNetworkGraphOptions(
       compactObject({
+        element: rootElement,
         options,
         colors: resolvedColors,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [rootElement, options, resolvedColors]);
 
   /**
    * NetworkGraph-specific Chart.js plugins.
@@ -103,9 +112,9 @@ export const useNetworkGraph = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
-        'data-crosshair': options?.crosshair ?? false,
+        'data-crosshair': crosshairEnabled,
       }),
-    [className, effect, options?.crosshair, testId],
+    [className, effect, crosshairEnabled, testId],
   );
 
   const isReady =

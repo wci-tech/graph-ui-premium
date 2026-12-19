@@ -19,6 +19,7 @@ export interface NetworkGraphNode {
 }
 
 export interface NetworkGraphLink {
+  readonly color?: string;
   readonly source: string | number;
   readonly target: string | number;
   readonly value?: number;
@@ -102,13 +103,17 @@ export interface NetworkGraphWrapperProps {
 export interface NetworkGraphCrosshair {
   readonly x: number;
   readonly y: number;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
   readonly visible: boolean;
 }
 
 export interface NetworkGraphHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: NetworkGraphDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: NetworkGraphOptions | undefined;
   readonly wrapperProps: NetworkGraphWrapperProps;
   readonly crosshair: NetworkGraphCrosshair;
   readonly handlePointerMove: (event: React.PointerEvent<HTMLDivElement>) => void;

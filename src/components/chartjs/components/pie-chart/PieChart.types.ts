@@ -36,6 +36,7 @@ export type PieChartOptions = ChartJSOptions & {
 };
 
 export interface PieChartProps {
+  readonly label?: string;
   readonly labels: string[];
   readonly data: number[];
 
@@ -67,6 +68,7 @@ export interface PieChartProps {
 
 export type PieChartHookProps = Pick<
   PieChartProps,
+  | 'label'
   | 'labels'
   | 'data'
   | 'colors'
@@ -82,6 +84,7 @@ export interface PieChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface PieChartHookReturn {
