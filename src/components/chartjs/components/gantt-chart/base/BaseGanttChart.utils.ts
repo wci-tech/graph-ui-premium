@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { TooltipItem } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -20,12 +21,10 @@ type GanttChartDataset = {
   readonly backgroundColor: string[];
   readonly borderRadius: number;
   readonly borderSkipped: false;
+  readonly maxBarThickness: number;
   readonly barPercentage: number;
   readonly categoryPercentage: number;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
@@ -33,11 +32,11 @@ const getRecordConfig = (
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[GanttChart] Missing required CSS variable "${variableName}".`);
@@ -47,7 +46,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -60,13 +59,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -80,7 +79,7 @@ const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
-const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: string[]): string[] =>
+const resolveSeriesColors = (styles: CSSStyleDeclaration, colors?: readonly string[]): string[] =>
   colors?.length
     ? colors.map((color) => resolveColor(styles, color))
     : resolveDefaultSeriesColors(styles);
@@ -147,13 +146,14 @@ const getGanttBounds = (
   }
 
   const starts = ranges.map(([start]) => start);
-
   const ends = ranges.map(([, end]) => end);
+  const min = Math.min(...starts, ...ends);
+  const max = Math.max(...starts, ...ends);
 
-  const min = Math.min(...starts);
-  const max = Math.max(...ends);
-
-  const buffer = (max - min) * GANTT_CHART_CONFIG.boundsBufferRatio;
+  const buffer =
+    max === min
+      ? GANTT_CHART_CONFIG.dayMilliseconds
+      : (max - min) * GANTT_CHART_CONFIG.boundsBufferRatio;
 
   return {
     minTime: min - buffer,
@@ -198,6 +198,7 @@ export const createGanttChartData = ({
     backgroundColor: data.map((task, index) => resolveTaskColor(task, index, colors, styles)),
     borderRadius: GANTT_CHART_CONFIG.borderRadius,
     borderSkipped: false,
+    maxBarThickness: GANTT_CHART_CONFIG.barMaxThickness,
     barPercentage: GANTT_CHART_CONFIG.barPercentage,
     categoryPercentage: GANTT_CHART_CONFIG.categoryPercentage,
   };
@@ -217,50 +218,60 @@ export const createGanttChartOptions = ({
   readonly options?: GanttChartOptions;
   readonly colors: GanttChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
-
+  const optionRecord = isObject(options) ? options : undefined;
   const labels = getGanttLabels(data);
   const ranges = getGanttRanges(data);
-
   const { minTime, maxTime } = getGanttBounds(ranges);
 
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
-
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
-
   const yScaleConfig = getRecordConfig(scalesConfig, 'y');
-
   const xTimeConfig = getRecordConfig(xScaleConfig, 'time');
-
   const xGridConfig = getRecordConfig(xScaleConfig, 'grid');
-
   const xBorderConfig = getRecordConfig(xScaleConfig, 'border');
-
   const xTicksConfig = getRecordConfig(xScaleConfig, 'ticks');
-
   const yGridConfig = getRecordConfig(yScaleConfig, 'grid');
-
   const yBorderConfig = getRecordConfig(yScaleConfig, 'border');
-
   const yTicksConfig = getRecordConfig(yScaleConfig, 'ticks');
-
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
-
+  const crosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
+  const interactionConfig = getRecordConfig(optionRecord, 'interaction');
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
-
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
-
   const tooltipCallbacksConfig = getRecordConfig(tooltipConfig, 'callbacks');
-
   const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
-
   const layoutConfig = getRecordConfig(optionRecord, 'layout');
+  const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
+
+  const {
+    timeUnit: _timeUnit,
+    crosshair = false,
+    boldLabels: _boldLabels,
+    boldLegends: _boldLegends,
+    ...rendererOptions
+  } = options ?? {};
 
   return {
-    ...options,
+    ...rendererOptions,
+    height: options?.height ?? `var(--gantt-chart-height, ${GANTT_CHART_CONFIG.defaultHeight})`,
+    animation: {
+      duration: GANTT_CHART_CONFIG.animationDuration,
+      easing: 'easeOutCubic',
+      ...options?.animation,
+    },
     indexAxis: 'y',
     responsive: true,
     maintainAspectRatio: false,
+    ...(crosshair
+      ? {
+          interaction: {
+            mode: 'index' as const,
+            intersect: false,
+            axis: 'y' as const,
+            ...interactionConfig,
+          },
+        }
+      : {}),
     layout: {
       padding: GANTT_CHART_CONFIG.layoutPadding,
       ...layoutConfig,
@@ -268,10 +279,10 @@ export const createGanttChartOptions = ({
     scales: {
       ...scalesConfig,
       x: {
+        ...(minTime !== undefined ? { min: minTime } : {}),
+        ...(maxTime !== undefined ? { max: maxTime } : {}),
         ...xScaleConfig,
         type: 'time',
-        min: minTime,
-        max: maxTime,
         time: {
           unit: options?.timeUnit ?? GANTT_CHART_CONFIG.defaultTimeUnit,
           displayFormats: GANTT_CHART_DISPLAY_FORMATS,
@@ -283,6 +294,7 @@ export const createGanttChartOptions = ({
         },
         border: {
           color: colors.axisLine,
+          width: GANTT_CHART_CONFIG.axisLineWidth,
           ...xBorderConfig,
         },
         ticks: {
@@ -292,8 +304,18 @@ export const createGanttChartOptions = ({
           color: colors.axisText,
           font: {
             weight: options?.boldLabels ? 'bold' : 'normal',
+            size: GANTT_CHART_CONFIG.yTickFontSize,
           },
           ...xTicksConfig,
+          ...(isObject(xTicksConfig['font'])
+            ? {
+                font: {
+                  weight: options?.boldLabels ? 'bold' : 'normal',
+                  size: GANTT_CHART_CONFIG.yTickFontSize,
+                  ...xTicksConfig['font'],
+                },
+              }
+            : {}),
         },
       },
       y: {
@@ -306,31 +328,60 @@ export const createGanttChartOptions = ({
         },
         border: {
           color: colors.axisLine,
+          width: GANTT_CHART_CONFIG.axisLineWidth,
           ...yBorderConfig,
         },
         ticks: {
           color: colors.axisText,
+          padding: GANTT_CHART_CONFIG.yTickPadding,
           font: {
             weight: options?.boldLabels ? 'bold' : 'normal',
             size: GANTT_CHART_CONFIG.yTickFontSize,
           },
-          padding: GANTT_CHART_CONFIG.yTickPadding,
           ...yTicksConfig,
+          ...(isObject(yTicksConfig['font'])
+            ? {
+                font: {
+                  weight: options?.boldLabels ? 'bold' : 'normal',
+                  size: GANTT_CHART_CONFIG.yTickFontSize,
+                  ...yTicksConfig['font'],
+                },
+              }
+            : {}),
         },
       },
     },
     plugins: {
       ...pluginOptions,
+      crosshair: {
+        color: colors.axisText,
+        lineWidth: 1,
+        lineDash: [4, 4],
+        showVertical: true,
+        showHorizontal: true,
+        ...crosshairConfig,
+        enabled: crosshair,
+      },
       legend: {
         display: false,
         ...legendConfig,
+        labels: {
+          color: colors.axisText,
+          ...legendLabelsConfig,
+          font: {
+            weight: options?.boldLegends ? 'bold' : 'normal',
+            ...getRecordConfig(legendLabelsConfig, 'font'),
+          },
+        },
       },
       tooltip: {
-        enabled: true,
+        enabled: pluginOptions['tooltip'] !== false,
+        ...(crosshair ? { mode: 'index' as const, intersect: false } : {}),
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
+        borderWidth: GANTT_CHART_CONFIG.tooltipBorderWidth,
         ...tooltipConfig,
         callbacks: {
           label: (context: TooltipItem<'bar'>) => {
@@ -341,9 +392,7 @@ export const createGanttChartOptions = ({
             }
 
             const [start, end] = raw;
-
             const startDate = new Date(Number(start)).toLocaleDateString();
-
             const endDate = new Date(Number(end)).toLocaleDateString();
 
             return `Duration: ${startDate} - ${endDate}`;
@@ -356,6 +405,5 @@ export const createGanttChartOptions = ({
         ...datalabelsConfig,
       },
     },
-    onClick: options?.onClick,
   };
 };

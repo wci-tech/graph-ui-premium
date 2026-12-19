@@ -1,7 +1,9 @@
 export const LINE_CHART_CONFIG = {
+  defaultHeight: '400px',
   lineWidth: 3,
-  pointRadius: 14,
-  pointHoverScale: 1.4,
+  pointRadius: 5,
+  pointHoverRadius: 8,
+  pointBorderWidth: 2,
   haloRadius: 10,
   haloOpacity: 0.3,
   animationDuration: 1800,
@@ -11,13 +13,14 @@ export const LINE_CHART_CONFIG = {
   legend: {
     top: 8,
     itemWidth: 14,
-    itemHeight: 14,
-    itemGap: 20,
+    itemHeight: 10,
+    itemGap: 16,
   },
   grid: {
-    left: 24,
-    right: 24,
-    top: 56,
-    bottom: 24,
+    left: 8,
+    right: 8,
+    top: 52,
+    topWithoutLegend: 16,
+    bottom: 0,
   },
 } as const;

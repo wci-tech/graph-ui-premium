@@ -13,6 +13,9 @@ import type {
 } from '../GanttChart.types';
 
 import { resolveGanttChartEffect } from './ganttChartResolveEffect';
+import { registerGanttChart } from './registerGanttChart';
+
+registerGanttChart();
 
 export const GanttChartEngine = (props: GanttChartProps) => {
   const {
@@ -34,16 +37,21 @@ export const GanttChartEngine = (props: GanttChartProps) => {
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
-    [effectConfig, customStyles],
+    [
+      effectConfig?.customStyles?.wrapper,
+      effectConfig?.customStyles?.chart,
+      customStyles?.wrapper,
+      customStyles?.chart,
+    ],
   );
 
   const mergedOptions = useMemo<GanttChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
+      ...options,
       animation: {
-        ...options?.animation,
         ...effectConfig?.options?.animation,
+        ...options?.animation,
       },
     }),
     [options, effectConfig?.options],

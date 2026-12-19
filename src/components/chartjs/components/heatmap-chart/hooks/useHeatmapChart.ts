@@ -1,11 +1,12 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useAccessibleTextColor, useTheme } from '@wci-tech/core-ui-premium';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 
 import {
   createHeatmapChartData,
   createHeatmapChartOptions,
+  heatmapCrosshairPlugin,
   resolveHeatmapChartColors,
 } from '../base/BaseHeatmapChart.utils';
 import type {
@@ -16,16 +17,19 @@ import type {
 
 export const useHeatmapChart = ({
   data,
+  label,
   xLabels,
   yLabels,
   colors,
   options,
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'heatmap-chart-test-id',
 }: HeatmapChartHookProps): HeatmapChartHookReturn => {
+  const { theme } = useTheme();
+  const getAccessibleTextColor = useAccessibleTextColor();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -50,14 +54,21 @@ export const useHeatmapChart = ({
     }
 
     setResolvedColors(resolveHeatmapChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js matrix dataset after all colors
    * have been resolved.
    */
   const processedData = useMemo<HeatmapChartHookReturn['processedData']>(() => {
-    if (!resolvedColors) {
+    if (!rootElement || !resolvedColors) {
       return {
         datasets: [],
       };
@@ -65,37 +76,45 @@ export const useHeatmapChart = ({
 
     return createHeatmapChartData(
       compactObject({
+        element: rootElement,
         data,
+        label,
         xLabels,
         yLabels,
         colors: resolvedColors,
         options,
       }),
     );
-  }, [data, xLabels, yLabels, resolvedColors, options]);
+  }, [rootElement, data, label, xLabels, yLabels, resolvedColors, options]);
 
   /**
-   * Build Chart.js options using resolved semantic colors.
+   * Build Chart.js options using resolved semantic colors
+   * and accessible cell label colors.
    */
   const heatmapOptions = useMemo<HeatmapChartHookReturn['heatmapOptions']>(() => {
-    if (!resolvedColors) {
+    if (!rootElement || !resolvedColors) {
       return undefined;
     }
 
     return createHeatmapChartOptions(
       compactObject({
+        element: rootElement,
         options,
         xLabels,
         yLabels,
         colors: resolvedColors,
+        getAccessibleTextColor,
       }),
     );
-  }, [options, xLabels, yLabels, resolvedColors]);
+  }, [rootElement, options, xLabels, yLabels, resolvedColors, getAccessibleTextColor]);
 
   /**
    * Heatmap-specific Chart.js plugins.
    */
-  const plugins = useMemo<HeatmapChartHookReturn['plugins']>(() => [ChartDataLabels], []);
+  const plugins = useMemo<HeatmapChartHookReturn['plugins']>(
+    () => [heatmapCrosshairPlugin, ChartDataLabels],
+    [],
+  );
 
   /**
    * Wrapper attributes used by tests, styling and effects.
@@ -106,9 +125,9 @@ export const useHeatmapChart = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
-        'data-crosshair': options?.crosshair ?? false,
+        'data-crosshair': options?.enableHover !== false && options?.crosshair === true,
       }),
-    [className, testId, effect, options?.crosshair],
+    [className, testId, effect, options?.crosshair, options?.enableHover],
   );
 
   const isReady =

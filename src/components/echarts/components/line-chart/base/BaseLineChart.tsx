@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useLineChart } from '../hooks/useLineChart';
 
+import { useStyles } from './BaseLineChart.styles';
 import type { BaseLineChartProps } from './BaseLineChart.types';
 
 const BaseLineChart = ({
@@ -22,6 +24,8 @@ const BaseLineChart = ({
   className,
   testId = 'echarts-line-chart-test-id',
 }: BaseLineChartProps) => {
+  const styles = useStyles(options);
+
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useLineChart(
     compactObject({
       data,
@@ -36,12 +40,11 @@ const BaseLineChart = ({
     }),
   );
 
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
+
   return (
-    <div
-      ref={wrapperRef}
-      {...wrapperProps}
-      css={[customStyles?.wrapper, customStyles?.chart, rendererCustomStyles?.container]}
-    >
+    <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
       {isReady && chartOptions ? (
         <ECharts
           key={`${chartId ?? 'line'}-${effect}-${appearance}`}
@@ -50,7 +53,10 @@ const BaseLineChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

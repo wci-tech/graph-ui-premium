@@ -14,11 +14,16 @@ export type HeatmapCellSizeMode = 'equal' | 'value';
 
 export type HeatmapChartPoint = readonly [number, number, number];
 
+export interface HeatmapChartColoredPoint {
+  readonly value: HeatmapChartPoint;
+  readonly color: string;
+}
+
 export interface HeatmapChartSeries {
   readonly label?: string;
   readonly name?: string;
   readonly color?: string;
-  readonly data: readonly HeatmapChartPoint[];
+  readonly data: readonly (HeatmapChartPoint | HeatmapChartColoredPoint)[];
 }
 
 export interface HeatmapChartData {
@@ -45,14 +50,20 @@ export interface HeatmapChartCustomStyles {
 }
 
 export type HeatmapChartOptions = EChartsOption & {
+  readonly enableHover?: boolean;
   readonly showLabels?: boolean;
   readonly boldLabels?: boolean;
+  readonly boldLegends?: boolean;
   readonly cellSizeMode?: HeatmapCellSizeMode;
   readonly cellMinSizeRatio?: number;
   readonly cellGap?: number;
   readonly cellBorderRadius?: number;
   readonly crosshair?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly usePalette?: boolean;
+  readonly height?: number | string;
+  readonly chartBackground?: string;
+  readonly fileName?: string;
 };
 
 export interface HeatmapChartProps {
@@ -95,7 +106,7 @@ export interface HeatmapChartWrapperProps {
 export interface HeatmapChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: HeatmapChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: HeatmapChartOptions | undefined;
   readonly wrapperProps: HeatmapChartWrapperProps;
   readonly isReady: boolean;
 }

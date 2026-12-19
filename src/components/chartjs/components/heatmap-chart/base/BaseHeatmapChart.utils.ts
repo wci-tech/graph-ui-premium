@@ -1,6 +1,9 @@
-import { Chart, type Plugin } from 'chart.js';
+import { isFinite, isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
+import type { Plugin } from 'chart.js';
+import { color } from 'chart.js/helpers';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
+import { createHeatmapLabelColorResolver } from '@/common/utils/heatmapLabelColor.utils';
 import type { ChartJSData, ChartJSOptions } from '@/components/chartjs/ChartJS.types';
 
 import type {
@@ -63,22 +66,19 @@ interface CenterPointElement {
   };
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 /**
  * Reads a required CSS custom property from the chart element.
  */
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[HeatmapChart] Missing required CSS variable "${variableName}".`);
@@ -94,7 +94,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
  * so custom properties are resolved to computed color values.
  */
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -103,11 +103,11 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
@@ -162,30 +162,26 @@ export const resolveHeatmapChartColors = (
   };
 };
 
-const getPaletteColor = (value: number, palette: readonly string[]): string => {
-  if (palette.length === 0) return '';
+const getValueRatio = (value: number, min: number, max: number): number =>
+  Math.min(Math.max((value - min) / (max - min), 0), 1);
 
-  const safeValue = Math.min(Math.max(value, 0), HEATMAP_CHART_CONFIG.maxCellValue);
-  const index = Math.min(
-    Math.floor((safeValue / HEATMAP_CHART_CONFIG.maxCellValue) * palette.length),
-    palette.length - 1,
-  );
+const getPaletteColor = (ratio: number, palette: readonly string[], fallback: string): string => {
+  const position = ratio * (palette.length - 1);
+  const index = Math.floor(position);
+  const start = palette[index] ?? fallback;
+  const end = palette[index + 1] ?? start;
 
-  return palette[index] ?? palette[0] ?? '';
+  return start === end
+    ? start
+    : color(start)
+        .mix(color(end), 1 - (position - index))
+        .rgbString();
 };
 
-const withAlpha = (color: string, alpha: number): string => {
-  const safeAlpha = Math.min(Math.max(alpha, HEATMAP_CHART_CONFIG.minCellOpacity), 1);
-
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) {
-    const alphaHex = Math.floor(safeAlpha * 255)
-      .toString(16)
-      .padStart(2, '0');
-    return `${color}${alphaHex}`;
-  }
-
-  return color;
-};
+const withAlpha = (value: string, ratio: number): string =>
+  color(value)
+    .alpha(HEATMAP_CHART_CONFIG.minCellOpacity + ratio * (1 - HEATMAP_CHART_CONFIG.minCellOpacity))
+    .rgbString();
 
 const getCellSizeRatio = (value: number, options?: HeatmapChartOptions): number => {
   if (options?.cellSizeMode !== 'value') return 1;
@@ -193,17 +189,16 @@ const getCellSizeRatio = (value: number, options?: HeatmapChartOptions): number 
   const minRatio = options.cellMinSizeRatio ?? HEATMAP_CHART_CONFIG.cellMinSizeRatio;
   const safeMinRatio = Math.min(Math.max(minRatio, HEATMAP_CHART_CONFIG.minCellSizeRatio), 1);
   const safeValue =
-    Math.min(Math.max(value, 0), HEATMAP_CHART_CONFIG.maxCellValue) /
-    HEATMAP_CHART_CONFIG.maxCellValue;
+    Math.min(Math.max(value, 0), HEATMAP_CHART_CONFIG.maxValue) / HEATMAP_CHART_CONFIG.maxValue;
 
   return safeMinRatio + safeValue * (1 - safeMinRatio);
 };
 
-const heatmapCrosshairPlugin: Plugin<'matrix'> = {
+export const heatmapCrosshairPlugin: Plugin = {
   id: 'heatmapCrosshair',
 
   afterDatasetsDraw: (chart) => {
-    const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
+    const plugins = isObject(chart.options.plugins) ? chart.options.plugins : undefined;
     const config = getRecordConfig(plugins, 'heatmapCrosshair') as HeatmapCrosshairOptions;
 
     if (config.enabled !== true) return;
@@ -213,7 +208,7 @@ const heatmapCrosshairPlugin: Plugin<'matrix'> = {
     if (!activeElement) return;
 
     const matrixElement = activeElement as unknown as CenterPointElement;
-    const { x, y } = matrixElement.getCenterPoint(true);
+    const { x, y } = matrixElement.getCenterPoint();
     const { ctx, chartArea } = chart;
 
     ctx.save();
@@ -239,30 +234,45 @@ const heatmapCrosshairPlugin: Plugin<'matrix'> = {
   },
 };
 
-Chart.register(heatmapCrosshairPlugin);
-
 /**
  * Creates the Chart.js matrix dataset used by the Heatmap.
  */
 export const createHeatmapChartData = ({
+  element,
   data,
+  label = 'Heatmap',
   xLabels,
   yLabels,
   colors,
   options,
 }: {
+  readonly element: HTMLElement;
   readonly data: HeatmapPoint[];
+  readonly label?: string;
   readonly xLabels: string[];
   readonly yLabels: string[];
   readonly colors: HeatmapChartResolvedColors;
   readonly options?: HeatmapChartOptions;
 }): ChartJSData => {
-  const gap = options?.cellGap ?? HEATMAP_CHART_CONFIG.cellGap;
+  const gap = Math.max(0, options?.cellGap ?? HEATMAP_CHART_CONFIG.cellGap);
   const primaryColor = colors.series[0] ?? colors.axisLine;
 
+  const styles = getComputedStyle(element);
+  const points = data
+    .filter((point) => xLabels.includes(point.x) && yLabels.includes(point.y) && isFinite(point.v))
+    .map((point) => (point.color ? { ...point, color: resolveColor(styles, point.color) } : point));
+
+  const { min, max } = points.reduce(
+    (range, point) => ({
+      min: Math.min(range.min, point.v),
+      max: Math.max(range.max, point.v),
+    }),
+    { min: Number(HEATMAP_CHART_CONFIG.minValue), max: Number(HEATMAP_CHART_CONFIG.maxValue) },
+  );
+
   const dataset: MatrixDataset = {
-    label: 'Heatmap',
-    data,
+    label,
+    data: points,
 
     backgroundColor: (context) => {
       const item = context.dataset.data[context.dataIndex];
@@ -270,11 +280,11 @@ export const createHeatmapChartData = ({
 
       if (item?.color) return item.color;
 
-      if (options?.usePalette) {
-        return getPaletteColor(value, colors.series);
-      }
+      const ratio = getValueRatio(value, min, max);
 
-      return withAlpha(primaryColor, value / HEATMAP_CHART_CONFIG.maxCellValue);
+      return options?.usePalette !== false
+        ? getPaletteColor(ratio, colors.series, primaryColor)
+        : withAlpha(primaryColor, ratio);
     },
 
     width: ({ chart, dataset: currentDataset, dataIndex }) => {
@@ -295,7 +305,7 @@ export const createHeatmapChartData = ({
       return baseHeight * getCellSizeRatio(value, options);
     },
 
-    borderRadius: options?.cellBorderRadius ?? HEATMAP_CHART_CONFIG.cellBorderRadius,
+    borderRadius: Math.max(0, options?.cellBorderRadius ?? HEATMAP_CHART_CONFIG.cellBorderRadius),
     borderWidth: gap > 0 ? 1 : 0,
     borderColor: colors.grid,
   };
@@ -309,17 +319,27 @@ export const createHeatmapChartData = ({
  * Creates the Chart.js options used by the Heatmap.
  */
 export const createHeatmapChartOptions = ({
+  element,
   options,
   xLabels,
   yLabels,
   colors,
+  getAccessibleTextColor,
 }: {
+  readonly element: HTMLElement;
+  readonly getAccessibleTextColor: (backgroundColor: string) => string;
   readonly options?: HeatmapChartOptions;
   readonly xLabels: string[];
   readonly yLabels: string[];
   readonly colors: HeatmapChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord = isObject(options) ? options : undefined;
+  const chartBackground = optionRecord?.['chartBackground'];
+  const resolveLabelColor = createHeatmapLabelColorResolver(
+    element,
+    getAccessibleTextColor,
+    isString(chartBackground) ? chartBackground : undefined,
+  );
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
   const yScaleConfig = getRecordConfig(scalesConfig, 'y');
@@ -345,9 +365,12 @@ export const createHeatmapChartOptions = ({
   const hoverConfig = getRecordConfig(optionRecord, 'hover');
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
 
+  const layoutConfig = getRecordConfig(optionRecord, 'layout');
+  const layoutPadding = getRecordConfig(layoutConfig, 'padding');
+
   const isHoverEnabled = options?.enableHover ?? true;
   const showLabels = options?.showLabels ?? true;
-  const crosshairEnabled = options?.crosshair === true;
+  const crosshairEnabled = isHoverEnabled && options?.crosshair === true;
 
   const {
     crosshair: _crosshair,
@@ -370,13 +393,31 @@ export const createHeatmapChartOptions = ({
 
   return {
     ...remainingOptions,
+    height: options?.height ?? `var(--heatmap-chart-height, ${HEATMAP_CHART_CONFIG.defaultHeight})`,
     responsive: true,
     maintainAspectRatio: false,
+    animation: {
+      duration: HEATMAP_CHART_CONFIG.animationDuration,
+      easing: 'easeOutCubic',
+      ...options?.animation,
+    },
 
-    events: isHoverEnabled ? ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'] : [],
+    layout: {
+      ...layoutConfig,
+      padding:
+        typeof layoutConfig['padding'] === 'number'
+          ? layoutConfig['padding']
+          : { ...HEATMAP_CHART_CONFIG.layoutPadding, ...layoutPadding },
+    },
+
+    events: isHoverEnabled
+      ? Array.isArray(optionRecord?.['events'])
+        ? optionRecord['events']
+        : ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove']
+      : [],
 
     hover: {
-      mode: isHoverEnabled ? 'nearest' : undefined,
+      mode: 'nearest',
       ...hoverConfig,
     },
 
@@ -412,6 +453,7 @@ export const createHeatmapChartOptions = ({
 
           font: {
             weight: options?.boldLabels ? 'bold' : 'normal',
+            size: options?.fontSize?.x ?? HEATMAP_CHART_CONFIG.labelFontSize,
             ...xTickFontConfig,
           },
         },
@@ -440,6 +482,7 @@ export const createHeatmapChartOptions = ({
 
           font: {
             weight: options?.boldLabels ? 'bold' : 'normal',
+            size: options?.fontSize?.y ?? HEATMAP_CHART_CONFIG.labelFontSize,
             ...yTickFontConfig,
           },
         },
@@ -450,7 +493,7 @@ export const createHeatmapChartOptions = ({
       ...pluginOptions,
 
       heatmapCrosshair: {
-        color: colors.axisLine,
+        color: colors.axisText,
         width: HEATMAP_CHART_CONFIG.crosshairWidth,
         dash: HEATMAP_CHART_CONFIG.crosshairDash,
         showHorizontal: true,
@@ -462,6 +505,7 @@ export const createHeatmapChartOptions = ({
       legend: {
         display: false,
         ...legendConfig,
+        ...(pluginOptions['legend'] === false ? { display: false } : {}),
 
         labels: {
           color: colors.axisText,
@@ -475,14 +519,20 @@ export const createHeatmapChartOptions = ({
       },
 
       tooltip: {
-        enabled: isHoverEnabled,
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
+        borderWidth: HEATMAP_CHART_CONFIG.tooltipBorderWidth,
+        displayColors: false,
         ...tooltipConfig,
+        enabled:
+          isHoverEnabled &&
+          pluginOptions['tooltip'] !== false &&
+          tooltipConfig['enabled'] !== false,
 
         callbacks: {
+          title: () => '',
           label: (context: {
             readonly dataset: {
               readonly data: HeatmapPoint[];
@@ -500,33 +550,24 @@ export const createHeatmapChartOptions = ({
 
       datalabels: {
         display: showLabels,
+
+        color: (
+          context: MatrixDataContext & {
+            readonly dataset: Pick<MatrixDataset, 'backgroundColor'>;
+          },
+        ): string => resolveLabelColor(context.dataset.backgroundColor(context)),
+
+        formatter: (value: HeatmapPoint): number => value.v,
+        anchor: 'center',
+        align: 'center',
         ...datalabelsConfig,
-
-        color: (context: {
-          readonly dataset: {
-            readonly data: HeatmapPoint[];
-          };
-          readonly dataIndex: number;
-        }): string => {
-          const value = context.dataset.data[context.dataIndex]?.v ?? 0;
-
-          return value >= HEATMAP_CHART_CONFIG.labelContrastThreshold
-            ? colors.tooltipText
-            : colors.axisText;
-        },
-
+        ...(pluginOptions['datalabels'] === false ? { display: false } : {}),
         font: {
           weight: options?.boldLabels ? 'bold' : 'normal',
           size: HEATMAP_CHART_CONFIG.labelFontSize,
           ...datalabelsFontConfig,
         },
-
-        formatter: (value: HeatmapPoint): number => value.v,
-        anchor: 'center',
-        align: 'center',
       },
     },
-
-    onClick: options?.onClick,
   };
 };

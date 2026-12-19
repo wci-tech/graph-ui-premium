@@ -12,7 +12,7 @@ export const resolveHeatmapChartEffect = (
     return undefined;
   }
 
-  const module = getComponent(effect) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule | undefined;
 
-  return module.resolve() as HeatmapChartResolvedConfig | undefined;
+  return module?.resolve() as HeatmapChartResolvedConfig | undefined;
 };

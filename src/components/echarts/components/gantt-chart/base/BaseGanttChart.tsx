@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useGanttChart } from '../hooks/useGanttChart';
 
+import { useStyles } from './BaseGanttChart.styles';
 import type { BaseGanttChartProps } from './BaseGanttChart.types';
 
 const BaseGanttChart = ({
@@ -21,6 +23,8 @@ const BaseGanttChart = ({
   className,
   testId = 'echarts-gantt-chart-test-id',
 }: BaseGanttChartProps) => {
+  const styles = useStyles(options);
+
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useGanttChart(
     compactObject({
       data,
@@ -34,7 +38,8 @@ const BaseGanttChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -46,7 +51,10 @@ const BaseGanttChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

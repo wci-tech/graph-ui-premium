@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, SeriesOption, TooltipComponentOption } from 'echarts';
 import type { AxisPointerOption } from 'echarts/types/dist/shared';
 
@@ -11,6 +12,8 @@ import type {
   LineChartResolvedColors,
   LineChartSeries,
 } from '../LineChart.types';
+
+import { LINE_CHART_CONFIG } from './BaseLineChart.constants';
 
 export interface LineChartResolvedSeries extends LineChartSeries {
   readonly color: string;
@@ -27,6 +30,8 @@ export interface LineChartDefinition {
   readonly showLegend: boolean;
   readonly boldLabels: boolean;
   readonly boldLegends: boolean;
+  readonly fontSize?: { readonly x?: number; readonly y?: number };
+  readonly chartBackground?: string;
 }
 
 type TooltipTrigger = 'item' | 'axis' | 'none';
@@ -34,19 +39,16 @@ type AxisPointerType = 'line' | 'shadow' | 'none' | 'cross';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
-  isRecord(value) ? (value as TooltipComponentOption) : {};
+  isObject(value) ? (value as TooltipComponentOption) : {};
 
 const asAxisPointer = (value: unknown): AxisPointerOption =>
-  isRecord(value) ? (value as AxisPointerOption) : {};
+  isObject(value) ? (value as AxisPointerOption) : {};
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[LineChart] Missing required CSS variable "${variableName}".`);
@@ -56,7 +58,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -65,13 +67,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -80,7 +82,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   throw new Error(`[LineChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -173,6 +175,10 @@ export const createLineChartDefinition = ({
   showLegend: options?.showLegend ?? false,
   boldLabels: options?.boldLabels ?? false,
   boldLegends: options?.boldLegends ?? false,
+  ...(options?.fontSize !== undefined ? { fontSize: options.fontSize } : {}),
+  ...(options?.chartBackground !== undefined
+    ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+    : {}),
 });
 
 const mergeRecord = (baseValue: unknown, overrideValue: unknown): Record<string, unknown> => ({
@@ -217,18 +223,39 @@ const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): Axis
     ? value
     : fallback;
 
+const mergeAxis = (baseValue: unknown, overrideValue: unknown): Record<string, unknown> => {
+  const base = asRecord(baseValue);
+  const override = asRecord(overrideValue);
+  const mergeLineStyle = (key: string) => ({
+    ...mergeRecord(base[key], override[key]),
+    lineStyle: mergeRecord(asRecord(base[key])['lineStyle'], asRecord(override[key])['lineStyle']),
+  });
+
+  return {
+    ...base,
+    ...override,
+    axisLabel: mergeRecord(base['axisLabel'], override['axisLabel']),
+    axisLine: mergeLineStyle('axisLine'),
+    axisTick: mergeLineStyle('axisTick'),
+    splitLine: mergeLineStyle('splitLine'),
+    ...(base['axisPointer'] !== undefined || override['axisPointer'] !== undefined
+      ? { axisPointer: mergeRecord(base['axisPointer'], override['axisPointer']) }
+      : {}),
+  };
+};
+
 export const mergeLineChartOptions = (
   generatedOptions: EChartsOption,
   options?: LineChartOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
-
+): LineChartOptions => {
   const {
-    crosshair = false,
+    crosshair = asRecord(generatedOptions.axisPointer)['show'] === true,
     showLegend,
     boldLabels: _boldLabels,
     boldLegends: _boldLegends,
     isBoxVisible: _isBoxVisible,
+    fontSize: _fontSize,
+    chartBackground: _chartBackground,
     tooltip,
     legend,
     grid,
@@ -237,42 +264,79 @@ export const mergeLineChartOptions = (
     axisPointer,
     series,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
   const customTooltip = asTooltip(tooltip);
   const generatedTooltipPointer = asAxisPointer(generatedTooltip.axisPointer);
   const customTooltipPointer = asAxisPointer(customTooltip.axisPointer);
+  const customPointerType = resolveAxisPointerType(customTooltipPointer.type, 'none');
   const generatedAxisPointer = asAxisPointer(generatedOptions.axisPointer);
   const customAxisPointer = asAxisPointer(axisPointer);
+  const generatedLegend = asRecord(generatedOptions.legend);
+  const mergeLegend = (value: unknown, defaultVisible: boolean) => {
+    const customLegend = asRecord(value);
 
-  const mergedOptions: EChartsOption = {
+    return {
+      ...generatedLegend,
+      ...customLegend,
+      show:
+        showLegend ??
+        (typeof customLegend['show'] === 'boolean' ? customLegend['show'] : defaultVisible),
+      textStyle: mergeRecord(generatedLegend['textStyle'], customLegend['textStyle']),
+    };
+  };
+  const resolvedLegend = Array.isArray(legend)
+    ? legend.map((item) => mergeLegend(item, true))
+    : mergeLegend(legend, generatedLegend['show'] === true);
+  const legendVisible = Array.isArray(resolvedLegend)
+    ? resolvedLegend.some((item) => item.show)
+    : resolvedLegend.show;
+
+  const mergedOptions: LineChartOptions = {
     ...generatedOptions,
     ...rest,
-    grid: mergeRecord(generatedOptions.grid, grid),
-    xAxis: mergeRecord(generatedOptions.xAxis, xAxis),
-    yAxis: mergeRecord(generatedOptions.yAxis, yAxis),
-    legend: {
-      ...asRecord(generatedOptions.legend),
-      ...asRecord(legend),
-      ...(showLegend !== undefined ? { show: showLegend } : {}),
-    },
+    height: options?.height ?? `var(--line-chart-height, ${LINE_CHART_CONFIG.defaultHeight})`,
+    grid: Array.isArray(grid)
+      ? grid
+      : {
+          ...asRecord(generatedOptions.grid),
+          top: legendVisible ? LINE_CHART_CONFIG.grid.top : LINE_CHART_CONFIG.grid.topWithoutLegend,
+          ...asRecord(grid),
+        },
+    xAxis: Array.isArray(xAxis)
+      ? xAxis.map((axis, index) => (index === 0 ? mergeAxis(generatedOptions.xAxis, axis) : axis))
+      : mergeAxis(generatedOptions.xAxis, xAxis),
+    yAxis: Array.isArray(yAxis)
+      ? yAxis.map((axis, index) => (index === 0 ? mergeAxis(generatedOptions.yAxis, axis) : axis))
+      : mergeAxis(generatedOptions.yAxis, yAxis),
+    legend: resolvedLegend,
     tooltip: {
       ...generatedTooltip,
       ...customTooltip,
-      trigger: resolveTooltipTrigger(
-        customTooltip.trigger,
-        resolveTooltipTrigger(generatedTooltip.trigger, 'axis'),
-      ),
+      trigger: crosshair ? 'axis' : resolveTooltipTrigger(customTooltip.trigger, 'item'),
+      textStyle: {
+        ...generatedTooltip.textStyle,
+        ...customTooltip.textStyle,
+      },
       axisPointer: {
         ...generatedTooltipPointer,
         ...customTooltipPointer,
-        type: crosshair
-          ? 'cross'
-          : resolveAxisPointerType(
-              customTooltipPointer.type,
-              resolveAxisPointerType(generatedTooltipPointer.type, 'line'),
-            ),
+        show: crosshair,
+        type: crosshair ? 'cross' : customPointerType === 'cross' ? 'none' : customPointerType,
+        snap: customTooltipPointer.snap ?? true,
+        lineStyle: {
+          ...generatedTooltipPointer.lineStyle,
+          ...customTooltipPointer.lineStyle,
+        },
+        crossStyle: mergeRecord(
+          asRecord(generatedTooltipPointer)['crossStyle'],
+          asRecord(customTooltipPointer)['crossStyle'],
+        ),
+        label: {
+          ...generatedTooltipPointer.label,
+          ...customTooltipPointer.label,
+        },
       },
     },
     axisPointer: {

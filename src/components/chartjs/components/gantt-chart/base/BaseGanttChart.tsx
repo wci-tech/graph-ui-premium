@@ -1,20 +1,24 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
 import type { ChartjsProps } from '@/components/chartjs/ChartJS.types';
+import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
 
 import { useGanttChart } from '../hooks/useGanttChart';
 
 import { useStyles } from './BaseGanttChart.styles';
 import type { BaseGanttChartProps } from './BaseGanttChart.types';
 
+const plugins: NonNullable<ChartjsProps['plugins']> = [CrosshairPlugin];
+
 export const BaseGanttChart = ({
   data,
   colors,
   options,
-  effect,
+  effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
   rendererCustomStyles,
@@ -37,7 +41,8 @@ export const BaseGanttChart = ({
     }),
   );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -47,9 +52,13 @@ export const BaseGanttChart = ({
     type: 'bar' as const,
     data: processedData,
     options: ganttOptions,
+    plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (

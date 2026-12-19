@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useHeatmapChart } from '../hooks/useHeatmapChart';
 
+import { useStyles } from './BaseHeatmapChart.styles';
 import type { BaseHeatmapChartProps } from './BaseHeatmapChart.types';
 
 const BaseHeatmapChart = ({
@@ -21,6 +23,8 @@ const BaseHeatmapChart = ({
   className,
   testId = 'echarts-heatmap-chart-test-id',
 }: BaseHeatmapChartProps) => {
+  const styles = useStyles(options);
+
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useHeatmapChart(
     compactObject({
       data,
@@ -34,7 +38,8 @@ const BaseHeatmapChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -46,7 +51,10 @@ const BaseHeatmapChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

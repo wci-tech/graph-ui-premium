@@ -1,4 +1,4 @@
-import { Chart, type Plugin } from 'chart.js';
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type {
@@ -17,19 +17,7 @@ import type {
 
 import { LINE_CHART_APPEARANCE_CONFIG, LINE_CHART_CONFIG } from './BaseLineChart.constants';
 
-interface LineCrosshairOptions {
-  readonly enabled?: boolean;
-  readonly color?: string;
-  readonly width?: number;
-  readonly dash?: number[];
-  readonly showHorizontal?: boolean;
-  readonly showVertical?: boolean;
-}
-
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
@@ -37,11 +25,11 @@ const getRecordConfig = (
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[LineChart] Missing required CSS variable "${variableName}".`);
@@ -51,7 +39,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -60,13 +48,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -85,12 +73,11 @@ export const resolveLineChartColors = (
   colors?: LineChartColors,
 ): LineChartResolvedColors => {
   const styles = getComputedStyle(element);
-  const defaultSeries = resolveDefaultSeriesColors(styles);
 
   return {
     series: colors?.series?.length
       ? colors.series.map((color) => resolveColor(styles, color))
-      : defaultSeries,
+      : resolveDefaultSeriesColors(styles),
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
       : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
@@ -127,47 +114,6 @@ const getSeriesColor = (colors: LineChartResolvedColors, index: number): string 
 
   return color;
 };
-
-const lineCrosshairPlugin: Plugin<'line'> = {
-  id: 'lineCrosshair',
-  afterDatasetsDraw: (chart) => {
-    const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
-    const config = getRecordConfig(plugins, 'lineCrosshair') as LineCrosshairOptions;
-
-    if (config.enabled !== true) return;
-
-    const activeElement = chart.getActiveElements()[0]?.element;
-
-    if (!activeElement) return;
-
-    const { ctx, chartArea } = chart;
-    const crosshairX = activeElement.x;
-    const crosshairY = activeElement.y;
-
-    ctx.save();
-    ctx.strokeStyle = config.color ?? '#000000';
-    ctx.lineWidth = config.width ?? LINE_CHART_CONFIG.crosshairWidth;
-    ctx.setLineDash([...(config.dash ?? LINE_CHART_CONFIG.crosshairDash)]);
-
-    if (config.showHorizontal !== false) {
-      ctx.beginPath();
-      ctx.moveTo(chartArea.left, crosshairY);
-      ctx.lineTo(chartArea.right, crosshairY);
-      ctx.stroke();
-    }
-
-    if (config.showVertical !== false) {
-      ctx.beginPath();
-      ctx.moveTo(crosshairX, chartArea.top);
-      ctx.lineTo(crosshairX, chartArea.bottom);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  },
-};
-
-Chart.register(lineCrosshairPlugin);
 
 export const createLineChartData = ({
   labels,
@@ -222,7 +168,7 @@ export const createLineChartOptions = ({
   readonly options?: LineChartOptions;
   readonly colors: LineChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord = isObject(options) ? options : undefined;
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
   const yScaleConfig = getRecordConfig(scalesConfig, 'y');
@@ -239,10 +185,13 @@ export const createLineChartOptions = ({
   const tooltipCallbacksConfig = getRecordConfig(tooltipConfig, 'callbacks');
   const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
   const genericCrosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
-  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
   const lineCrosshairConfig = getRecordConfig(pluginOptions, 'lineCrosshair');
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
   const crosshairEnabled = options?.crosshair === true;
+  const layoutConfig = getRecordConfig(optionRecord, 'layout');
+  const layoutPadding = getRecordConfig(layoutConfig, 'padding');
+  // Preserve existing line-specific overrides through the shared crosshair plugin.
+  const { lineCrosshair: _lineCrosshair, ...nativePlugins } = pluginOptions;
 
   const {
     crosshair: _crosshair,
@@ -252,21 +201,38 @@ export const createLineChartOptions = ({
     boldLabels: _boldLabels,
     boldLegends: _boldLegends,
     showLegend: _showLegend,
+    isBoxVisible: _isBoxVisible,
+    layout: _layout,
     ...remainingOptions
   } = options ?? {};
 
   return {
     ...remainingOptions,
+    height: options?.height ?? `var(--line-chart-height, ${LINE_CHART_CONFIG.defaultHeight})`,
+    animation: {
+      duration: LINE_CHART_CONFIG.animationDuration,
+      easing: 'easeOutCubic',
+      ...options?.animation,
+    },
     responsive: true,
     maintainAspectRatio: false,
+    layout: {
+      ...layoutConfig,
+      padding:
+        typeof layoutConfig['padding'] === 'number'
+          ? layoutConfig['padding']
+          : { bottom: LINE_CHART_CONFIG.chartBottomPadding, ...layoutPadding },
+    },
     interaction: {
-      mode: 'index',
-      intersect: false,
+      mode: crosshairEnabled ? 'index' : 'nearest',
+      intersect: !crosshairEnabled,
+      ...(crosshairEnabled ? { axis: 'x' } : {}),
       ...interactionConfig,
     },
     scales: {
       ...scalesConfig,
       x: {
+        offset: false,
         ...xScaleConfig,
         border: {
           color: colors.axisLine,
@@ -274,20 +240,26 @@ export const createLineChartOptions = ({
         },
         grid: {
           display: false,
+          color: colors.grid,
           ...xGridConfig,
         },
         ticks: {
           color: colors.axisText,
+          autoSkip: false,
+          minRotation: 0,
+          maxRotation: 0,
+          padding: LINE_CHART_CONFIG.xTickPadding,
           ...xTicksConfig,
           font: {
             weight: options?.boldLabels ? 'bold' : 'normal',
+            ...(options?.fontSize?.x !== undefined ? { size: options.fontSize.x } : {}),
             ...getRecordConfig(xTicksConfig, 'font'),
           },
         },
       },
       y: {
-        ...yScaleConfig,
         beginAtZero: true,
+        ...yScaleConfig,
         border: {
           color: colors.axisLine,
           ...yBorderConfig,
@@ -301,33 +273,31 @@ export const createLineChartOptions = ({
           ...yTicksConfig,
           font: {
             weight: options?.boldLabels ? 'bold' : 'normal',
+            ...(options?.fontSize?.y !== undefined ? { size: options.fontSize.y } : {}),
             ...getRecordConfig(yTicksConfig, 'font'),
           },
         },
       },
     },
     plugins: {
-      ...pluginOptions,
+      ...nativePlugins,
       crosshair: {
+        color: lineCrosshairConfig['color'] ?? colors.axisText,
+        lineWidth: lineCrosshairConfig['width'] ?? LINE_CHART_CONFIG.crosshairWidth,
+        lineDash: lineCrosshairConfig['dash'] ?? Array.from(LINE_CHART_CONFIG.crosshairDash),
+        showHorizontal: lineCrosshairConfig['showHorizontal'] ?? true,
+        showVertical: lineCrosshairConfig['showVertical'] ?? true,
         ...genericCrosshairConfig,
         enabled: crosshairEnabled,
       },
-      candlestickCrosshair: {
-        ...candlestickCrosshairConfig,
-        enabled: crosshairEnabled,
-      },
-      lineCrosshair: {
-        color: colors.axisText,
-        width: LINE_CHART_CONFIG.crosshairWidth,
-        dash: Array.from(LINE_CHART_CONFIG.crosshairDash),
-        showHorizontal: true,
-        showVertical: true,
-        ...lineCrosshairConfig,
-        enabled: crosshairEnabled,
-      },
       legend: {
+        position: 'top',
+        align: 'center',
         ...legendConfig,
-        display: options?.showLegend ?? false,
+        display:
+          pluginOptions['legend'] === false
+            ? false
+            : (options?.showLegend ?? legendConfig['display'] === true),
         labels: {
           color: colors.axisText,
           ...legendLabelsConfig,
@@ -338,16 +308,18 @@ export const createLineChartOptions = ({
         },
       },
       tooltip: {
-        mode: 'nearest',
-        intersect: true,
+        mode: crosshairEnabled ? 'index' : 'nearest',
+        intersect: !crosshairEnabled,
         position: 'nearest',
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
+        footerColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
         borderWidth: 1,
-        ...tooltipConfig,
         caretPadding: LINE_CHART_CONFIG.tooltipCaretPadding,
+        ...tooltipConfig,
+        ...(pluginOptions['tooltip'] === false ? { enabled: false } : {}),
         callbacks: {
           ...tooltipCallbacksConfig,
         },
@@ -355,6 +327,7 @@ export const createLineChartOptions = ({
       datalabels: {
         display: false,
         ...datalabelsConfig,
+        ...(pluginOptions['datalabels'] === false ? { display: false } : {}),
       },
     },
   };

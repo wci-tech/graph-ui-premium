@@ -13,3 +13,8 @@ export {
   type BarLineChartTransformerConfig,
   transformBarLineChartData,
 } from './BarLineChart.transformer';
+export {
+  type LineChartSeriesConfig,
+  type LineChartTransformerConfig,
+  transformLineChartData,
+} from './LineChart.transformer';

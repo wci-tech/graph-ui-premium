@@ -23,7 +23,12 @@ export const GanttChartEngine = (props: GanttChartProps) => {
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
-    [effectConfig?.customStyles, customStyles],
+    [
+      effectConfig?.customStyles?.wrapper,
+      effectConfig?.customStyles?.chart,
+      customStyles?.wrapper,
+      customStyles?.chart,
+    ],
   );
 
   const mergedOptions = useMemo<GanttChartOptions>(
