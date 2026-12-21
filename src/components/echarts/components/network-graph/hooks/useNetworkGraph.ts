@@ -54,7 +54,14 @@ export const useNetworkGraph = ({
   useLayoutEffect(() => {
     if (!rootElement) return;
     setResolvedColors(resolveNetworkGraphColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<NetworkGraphDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;
@@ -87,9 +94,7 @@ export const useNetworkGraph = ({
   );
 
   const handlePointerLeave = useCallback(() => {
-    setCrosshair((current) =>
-      current.visible ? { ...current, visible: false } : current,
-    );
+    setCrosshair((current) => (current.visible ? { ...current, visible: false } : current));
   }, []);
 
   const handlePointerMove = useCallback(

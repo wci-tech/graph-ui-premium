@@ -17,7 +17,7 @@ export interface PieChartData {
 }
 
 export interface PieChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly label?: string;
   readonly border?: string;
   readonly crosshair?: string;

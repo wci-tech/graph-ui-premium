@@ -10,7 +10,7 @@ import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.type
 export type PieChartEffect = ChartJSEffect;
 
 export interface PieChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly label?: string;
   readonly border?: string;
   readonly crosshair?: string;

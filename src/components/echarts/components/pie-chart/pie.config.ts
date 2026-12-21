@@ -1,3 +1,4 @@
+import { isFinite, isObject } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, PieSeriesOption } from 'echarts';
 
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
@@ -43,9 +44,11 @@ export const getPieConfig = (genericDefinition: EChartsDefinition): EChartsOptio
       color: colors.label,
       fontSize: PIE_CHART_CONFIG.labelFontSize,
       formatter: (params: unknown): string => {
-        if (typeof params !== 'object' || params === null || !('value' in params) ||
-          typeof params.value !== 'number' || params.value <= 0) return '';
-        return 'percent' in params && typeof params.percent === 'number' ? `${params.percent}%` : '';
+        if (!isObject(params) || typeof params['value'] !== 'number' || params['value'] <= 0) {
+          return '';
+        }
+
+        return typeof params['percent'] === 'number' ? `${params['percent']}%` : '';
       },
     },
     labelLine: {
@@ -55,17 +58,22 @@ export const getPieConfig = (genericDefinition: EChartsDefinition): EChartsOptio
     },
     data: labels.map((label, index) => {
       const value = data[index];
+
       return {
         name: label,
-        value: typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0,
-        itemStyle: { color: colors.series[index % colors.series.length] ?? colors.border },
+        value: isFinite(value) && value >= 0 ? value : 0,
+        itemStyle: {
+          color: colors.series[index % colors.series.length] ?? colors.border,
+        },
       };
     }),
   };
 
   return {
     color: [...colors.series],
-    ...(definition.chartBackground !== undefined ? { backgroundColor: definition.chartBackground } : {}),
+    ...(definition.chartBackground !== undefined
+      ? { backgroundColor: definition.chartBackground }
+      : {}),
     animation: true,
     animationThreshold: 10000,
     animationDuration: PIE_CHART_CONFIG.animationDuration,

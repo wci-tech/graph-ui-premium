@@ -58,17 +58,26 @@ export const usePieChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolvePieChartColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<PieChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;
 
-    return createPieChartDefinition(compactObject({
-      element: rootElement,
-      data,
-      colors: resolvedColors,
-      options,
-    }));
+    return createPieChartDefinition(
+      compactObject({
+        element: rootElement,
+        data,
+        colors: resolvedColors,
+        options,
+      }),
+    );
   }, [rootElement, data, resolvedColors, options]);
 
   const chartOptions = useMemo<PieChartHookReturn['chartOptions']>(() => {
@@ -97,9 +106,7 @@ export const usePieChart = ({
   );
 
   const handlePointerLeave = useCallback(() => {
-    setCrosshairPosition((current) =>
-      current.visible ? { ...current, visible: false } : current,
-    );
+    setCrosshairPosition((current) => (current.visible ? { ...current, visible: false } : current));
   }, []);
 
   const handlePointerMove = useCallback<React.PointerEventHandler<HTMLDivElement>>(

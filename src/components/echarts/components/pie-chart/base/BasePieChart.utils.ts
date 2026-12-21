@@ -1,3 +1,4 @@
+import { isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 import type {
   EChartsOption,
   LegendComponentOption,
@@ -30,16 +31,13 @@ type PieCenter = NonNullable<PieSeriesOption['center']>;
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
-  isRecord(value) ? (value as TooltipComponentOption) : {};
+  isObject(value) ? (value as TooltipComponentOption) : {};
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[PieChart] Missing required CSS variable "${variableName}".`);
@@ -49,7 +47,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -62,13 +60,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -77,7 +75,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   throw new Error(`[PieChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -138,21 +136,21 @@ export const createPieChartDefinition = ({
 });
 
 const isPieRadius = (value: unknown): value is PieRadius => {
-  if (typeof value === 'string' || typeof value === 'number') {
+  if (isString(value) || typeof value === 'number') {
     return true;
   }
 
   return (
     Array.isArray(value) &&
     value.length === 2 &&
-    value.every((item) => typeof item === 'string' || typeof item === 'number')
+    value.every((item) => isString(item) || typeof item === 'number')
   );
 };
 
 const isPieCenter = (value: unknown): value is PieCenter =>
   Array.isArray(value) &&
   value.length === 2 &&
-  value.every((item) => typeof item === 'string' || typeof item === 'number');
+  value.every((item) => isString(item) || typeof item === 'number');
 
 export const resolvePieRadius = (value: unknown, fallback: PieRadius): PieRadius =>
   isPieRadius(value) ? value : fallback;
@@ -203,12 +201,8 @@ export const mergePieChartOptions = (
     const positioned = {
       ...generatedLegend,
       ...custom,
-      ...(custom['top'] !== undefined && custom['bottom'] === undefined
-        ? { bottom: 'auto' }
-        : {}),
-      ...(custom['right'] !== undefined && custom['left'] === undefined
-        ? { left: 'auto' }
-        : {}),
+      ...(custom['top'] !== undefined && custom['bottom'] === undefined ? { bottom: 'auto' } : {}),
+      ...(custom['right'] !== undefined && custom['left'] === undefined ? { left: 'auto' } : {}),
     };
 
     return {
@@ -244,39 +238,39 @@ export const mergePieChartOptions = (
     (labelPosition === 'inside' || labelPosition === 'inner') &&
     customLabel['color'] === undefined &&
     asRecord(customEmphasis['label'])['color'] === undefined &&
-    (nativeColor === undefined || typeof nativeColor === 'string');
+    (nativeColor === undefined || isString(nativeColor));
 
   const data = Array.isArray(generatedPieSeries['data'])
     ? generatedPieSeries['data'].map((point, index) => {
-      const item = asRecord(point);
-      const { color: generatedColor, ...pointStyle } = asRecord(item['itemStyle']);
+        const item = asRecord(point);
+        const { color: generatedColor, ...pointStyle } = asRecord(item['itemStyle']);
 
-      const paletteColor =
-        Array.isArray(palette) && palette.length > 0
-          ? palette[customPieSeries['colorBy'] === 'series' ? 0 : index % palette.length]
-          : generatedColor;
+        const paletteColor =
+          Array.isArray(palette) && palette.length > 0
+            ? palette[customPieSeries['colorBy'] === 'series' ? 0 : index % palette.length]
+            : generatedColor;
 
-      const fill = nativeColor ?? paletteColor;
+        const fill = nativeColor ?? paletteColor;
 
-      return {
-        ...item,
-        // An explicit series-level color (including a callback or gradient) is native.
-        itemStyle: {
-          ...pointStyle,
-          ...(nativeColor === undefined && paletteColor !== undefined
-            ? { color: paletteColor }
+        return {
+          ...item,
+          // An explicit series-level color (including a callback or gradient) is native.
+          itemStyle: {
+            ...pointStyle,
+            ...(nativeColor === undefined && paletteColor !== undefined
+              ? { color: paletteColor }
+              : {}),
+          },
+          ...(useSliceContrast && isString(fill)
+            ? {
+                label: {
+                  ...asRecord(item['label']),
+                  color: resolveLabelColor(fill),
+                },
+              }
             : {}),
-        },
-        ...(useSliceContrast && typeof fill === 'string'
-          ? {
-            label: {
-              ...asRecord(item['label']),
-              color: resolveLabelColor(fill),
-            },
-          }
-          : {}),
-      };
-    })
+        };
+      })
     : [];
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
@@ -304,9 +298,7 @@ export const mergePieChartOptions = (
     ...(options?.animationDurationUpdate !== undefined
       ? { animationDurationUpdate: options.animationDurationUpdate }
       : {}),
-    ...(options?.animationEasing !== undefined
-      ? { animationEasing: options.animationEasing }
-      : {}),
+    ...(options?.animationEasing !== undefined ? { animationEasing: options.animationEasing } : {}),
     ...(options?.animationEasingUpdate !== undefined
       ? { animationEasingUpdate: options.animationEasingUpdate }
       : {}),

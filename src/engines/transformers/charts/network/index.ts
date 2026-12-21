@@ -1,4 +1,4 @@
 export {
-    type NetworkGraphTransformerConfig,
-    transformNetworkGraphData,
+  type NetworkGraphTransformerConfig,
+  transformNetworkGraphData,
 } from './NetworkGraph.transformer';

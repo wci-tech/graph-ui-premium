@@ -23,17 +23,17 @@ export interface HeatmapChartSeries {
   readonly label?: string;
   readonly name?: string;
   readonly color?: string;
-  readonly data: readonly (HeatmapChartPoint | HeatmapChartColoredPoint)[];
+  readonly data: (HeatmapChartPoint | HeatmapChartColoredPoint)[];
 }
 
 export interface HeatmapChartData {
-  readonly xLabels: readonly string[];
-  readonly yLabels: readonly string[];
-  readonly series: readonly HeatmapChartSeries[];
+  readonly xLabels: string[];
+  readonly yLabels: string[];
+  readonly series: HeatmapChartSeries[];
 }
 
 export interface HeatmapChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;

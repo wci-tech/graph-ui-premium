@@ -55,7 +55,14 @@ export const usePieChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolvePieChartColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js Pie Chart data after all colors
@@ -69,13 +76,15 @@ export const usePieChart = ({
       };
     }
 
-    return createPieChartData(compactObject({
-      label,
-      labels,
-      data,
-      colors: resolvedColors,
-      options,
-    }));
+    return createPieChartData(
+      compactObject({
+        label,
+        labels,
+        data,
+        colors: resolvedColors,
+        options,
+      }),
+    );
   }, [label, data, labels, resolvedColors, options]);
 
   /**

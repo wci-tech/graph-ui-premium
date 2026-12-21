@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type {
   EChartsOption,
   GraphSeriesOption,
@@ -43,33 +44,40 @@ export interface NetworkGraphDefinition {
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
-  isRecord(value) ? (value as TooltipComponentOption) : {};
+  isObject(value) ? (value as TooltipComponentOption) : {};
 
 const asLegend = (value: unknown): LegendComponentOption =>
-  isRecord(value) ? (value as LegendComponentOption) : {};
+  isObject(value) ? (value as LegendComponentOption) : {};
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
+
   if (!value) throw new Error(`[NetworkGraph] Missing required CSS variable "${variableName}".`);
+
   return value;
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
+
   if (!match) return normalizedColor;
+
   const variableName = match[1];
+
   if (!variableName) return normalizedColor;
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
+
   if (resolvedColor) return resolveColor(styles, resolvedColor);
-  const fallback = match[2]?.trim();
+
+  const fallback = safeTrim(match[2]);
+
   if (fallback) return resolveColor(styles, fallback);
+
   throw new Error(`[NetworkGraph] Unable to resolve CSS color variable "${variableName}".`);
 };
 
@@ -83,10 +91,12 @@ export const resolveNetworkGraphColors = (
   colors?: NetworkGraphColors,
 ): NetworkGraphResolvedColors => {
   const styles = getComputedStyle(element);
+
   const series =
     colors?.series && colors.series.length > 0
       ? colors.series.map((color) => resolveColor(styles, color))
       : resolveDefaultSeriesColors(styles);
+
   return {
     series,
     axisText: colors?.axisText
@@ -120,7 +130,9 @@ const resolveNode = (
     node.color !== undefined
       ? resolveColor(styles, node.color)
       : colors.series[index % colors.series.length];
+
   if (!color) throw new Error('[NetworkGraph] At least one series color is required.');
+
   return {
     ...(node.id !== undefined ? { id: String(node.id) } : {}),
     name: node.name,
@@ -137,6 +149,7 @@ const resolveSeries = (
 ): NetworkGraphResolvedSeries[] => {
   const styles = getComputedStyle(element);
   let nodeIndex = 0;
+
   return series.map((item) => ({
     ...(item.label !== undefined ? { label: item.label } : {}),
     nodes: item.nodes.map((node) => resolveNode(styles, node, nodeIndex++, colors)),
@@ -170,13 +183,14 @@ export const createNetworkGraphDefinition = ({
 });
 
 const isGraphSeriesOption = (value: unknown): value is GraphSeriesOption =>
-  isRecord(value) && value['type'] === 'graph';
+  isObject(value) && value['type'] === 'graph';
 
 const mergeGraphSeries = (
   generatedSeries: GraphSeriesOption,
   customSeries: Partial<GraphSeriesOption> | undefined,
 ): GraphSeriesOption => {
   if (!customSeries) return generatedSeries;
+
   return {
     ...generatedSeries,
     ...customSeries,
@@ -186,11 +200,13 @@ const mergeGraphSeries = (
       customSeries.data ??
       (customSeries.symbolSize !== undefined && Array.isArray(generatedSeries.data)
         ? generatedSeries.data.map((node) => {
-          if (!isRecord(node)) return node;
-          const { symbolSize: _symbolSize, ...rest } = node;
-          return rest;
-        })
-        : generatedSeries.data ?? []),
+            if (!isObject(node)) return node;
+
+            const { symbolSize: _symbolSize, ...rest } = node;
+
+            return rest;
+          })
+        : (generatedSeries.data ?? [])),
     links: customSeries.links ?? generatedSeries.links ?? [],
     label: {
       ...asRecord(generatedSeries.label),
@@ -226,15 +242,18 @@ export const mergeNetworkGraphOptions = (
   const generatedSeries = Array.isArray(generatedOptions.series)
     ? generatedOptions.series.filter(isGraphSeriesOption)
     : [];
+
   const customSeries = Array.isArray(options?.series)
     ? options.series
     : options?.series
       ? [options.series]
       : [];
+
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
   const customTooltip = asTooltip(options?.tooltip);
   const generatedLegend = asLegend(generatedOptions.legend);
   const customLegend = asLegend(options?.legend);
+
   const {
     crosshair: _crosshair,
     showLegend,
@@ -252,6 +271,7 @@ export const mergeNetworkGraphOptions = (
     legend: _legend,
     ...rest
   } = options ?? {};
+
   return {
     ...generatedOptions,
     ...rest,
@@ -259,22 +279,28 @@ export const mergeNetworkGraphOptions = (
     tooltip: Array.isArray(options?.tooltip)
       ? options.tooltip
       : {
-        ...generatedTooltip,
-        ...customTooltip,
-        textStyle: { ...asRecord(generatedTooltip.textStyle), ...asRecord(customTooltip.textStyle) },
-      },
+          ...generatedTooltip,
+          ...customTooltip,
+          textStyle: {
+            ...asRecord(generatedTooltip.textStyle),
+            ...asRecord(customTooltip.textStyle),
+          },
+        },
     legend: Array.isArray(options?.legend)
       ? options.legend
       : {
-        ...generatedLegend,
-        ...(showLegend !== undefined ? { show: showLegend } : {}),
-        ...customLegend,
-        textStyle: { ...asRecord(generatedLegend.textStyle), ...asRecord(customLegend.textStyle) },
-      },
+          ...generatedLegend,
+          ...(showLegend !== undefined ? { show: showLegend } : {}),
+          ...customLegend,
+          textStyle: {
+            ...asRecord(generatedLegend.textStyle),
+            ...asRecord(customLegend.textStyle),
+          },
+        },
     series: generatedSeries.map((series, index) =>
       mergeGraphSeries(
         series,
-        isRecord(customSeries[index])
+        isObject(customSeries[index])
           ? (customSeries[index] as Partial<GraphSeriesOption>)
           : undefined,
       ),

@@ -1,49 +1,39 @@
 import type { EChartsOption, RadarComponentOption, RadarSeriesOption } from 'echarts';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, isFinite } from '@wci-tech/core-ui-premium';
 
+import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 import { getEChartsAlphaColor } from '@/components/echarts/utils/EChartsPointHalo.utils';
-import type {
-  EChartsDefinition,
-  EChartsSeriesDefinition,
-} from '@/components/echarts/ECharts.types';
 
 import { RADAR_CHART_CONFIG } from './base/BaseRadarChart.constants';
-
-interface RadarChartColors {
-  readonly series: readonly string[];
-  readonly axisText: string;
-  readonly axisLine: string;
-  readonly grid: string;
-  readonly tooltipBackground: string;
-  readonly tooltipText: string;
-  readonly tooltipBorder: string;
-}
+import type { RadarChartDefinition, RadarChartResolvedSeries } from './base/BaseRadarChart.utils';
 
 export type RadarDataItem = NonNullable<RadarSeriesOption['data']>[number];
 
-const getSeriesColor = (
-  item: EChartsSeriesDefinition,
-  index: number,
-  colors: RadarChartColors,
-): string =>
-  typeof item.color === 'string' ? item.color : colors.series[index % colors.series.length]!;
+type ResolvedRadarChartDefinition = RadarChartDefinition & {
+  readonly series: RadarChartResolvedSeries[];
+};
 
-const getSeriesData = (item: EChartsSeriesDefinition): number[] =>
-  Array.isArray(item.data)
-    ? item.data.filter(
-        (value): value is number => typeof value === 'number' && Number.isFinite(value),
-      )
-    : [];
+const getValueRange = (series: RadarChartResolvedSeries[]) => {
+  const range = series.reduce(
+    (current, item) =>
+      item.data.reduce(
+        (bounds, value) =>
+          isFinite(value)
+            ? {
+                min: Math.min(bounds.min, value),
+                max: Math.max(bounds.max, value),
+              }
+            : bounds,
+        current,
+      ),
+    { min: 0, max: Number(RADAR_CHART_CONFIG.minimumMaxValue) },
+  );
 
-const getMaxValue = (series: readonly EChartsSeriesDefinition[]): number => {
-  const values = series.flatMap(getSeriesData);
-
-  const maxValue = values.length
-    ? Math.max(...values, RADAR_CHART_CONFIG.minimumMaxValue)
-    : RADAR_CHART_CONFIG.minimumMaxValue;
-
-  return Math.ceil(maxValue * RADAR_CHART_CONFIG.maxValueScale);
+  return {
+    min: range.min,
+    max: Math.ceil(range.max * RADAR_CHART_CONFIG.maxValueScale),
+  };
 };
 
 export const getRadarPointSymbolSize = (): number => RADAR_CHART_CONFIG.pointSize;
@@ -54,26 +44,25 @@ export const getRadarPointHoverSymbolSize = (): number =>
 const createRadarDataItem = ({
   item,
   index,
-  colors,
 }: {
-  readonly item: EChartsSeriesDefinition;
+  readonly item: RadarChartResolvedSeries;
   readonly index: number;
-  readonly colors: RadarChartColors;
 }): RadarDataItem => {
-  const color = getSeriesColor(item, index, colors);
+  const color = item.color;
+  const pointColor = item.pointColor ?? color;
+  const borderWidth = item.borderWidth ?? RADAR_CHART_CONFIG.lineWidth;
+  const symbolSize =
+    item.pointRadius !== undefined ? Math.max(0, item.pointRadius * 2) : getRadarPointSymbolSize();
 
   return compactObject({
-    value: getSeriesData(item),
-
+    value: [...item.data],
     name: item.label ?? item.name ?? `Series ${index + 1}`,
-
     symbol: 'circle',
-
-    symbolSize: RADAR_CHART_CONFIG.pointSize,
+    symbolSize,
 
     itemStyle: {
-      color,
-      borderColor: color,
+      color: pointColor,
+      borderColor: pointColor,
       borderWidth: 0,
       shadowBlur: 0,
       shadowOffsetX: 0,
@@ -82,7 +71,7 @@ const createRadarDataItem = ({
 
     lineStyle: {
       color,
-      width: RADAR_CHART_CONFIG.lineWidth,
+      width: borderWidth,
     },
 
     areaStyle: {
@@ -94,14 +83,10 @@ const createRadarDataItem = ({
       focus: 'none',
 
       itemStyle: {
-        color,
-
-        borderColor: getEChartsAlphaColor(color, RADAR_CHART_CONFIG.haloOpacity),
-
+        color: pointColor,
+        borderColor: getEChartsAlphaColor(pointColor, RADAR_CHART_CONFIG.haloOpacity),
         borderWidth: RADAR_CHART_CONFIG.haloRadius,
-
         borderType: 'solid',
-
         shadowBlur: 0,
         shadowOffsetX: 0,
         shadowOffsetY: 0,
@@ -109,7 +94,7 @@ const createRadarDataItem = ({
 
       lineStyle: {
         color,
-        width: RADAR_CHART_CONFIG.lineWidth,
+        width: borderWidth,
       },
 
       areaStyle: {
@@ -120,49 +105,45 @@ const createRadarDataItem = ({
   }) as RadarDataItem;
 };
 
-export const getRadarConfig = (definition: EChartsDefinition): EChartsOption => {
-  const colors = definition['radarChartColors'] as RadarChartColors | undefined;
+export const getRadarConfig = (genericDefinition: EChartsDefinition): EChartsOption => {
+  const definition = genericDefinition as ResolvedRadarChartDefinition;
+  const colors = definition.radarChartColors;
 
-  if (!colors || colors.series.length === 0) {
-    return {};
-  }
+  if (!colors || colors.series.length === 0) return {};
 
-  const labels = definition.labels ?? [];
+  const { labels = [], boldLabels, boldLegends, showLegend = true, chartBackground } = definition;
 
-  const series = definition.series ?? [];
-
-  const boldLabels = definition['boldLabels'] === true;
-
-  const boldLegends = definition['boldLegends'] === true;
+  const series: RadarChartResolvedSeries[] = definition.series ?? [];
+  const range = getValueRange(series);
 
   const radar: RadarComponentOption = {
     indicator: labels.map((label) => ({
       name: String(label),
-      max: getMaxValue(series),
+      ...range,
     })),
 
     shape: 'polygon',
-
     radius: RADAR_CHART_CONFIG.radius,
-
-    center: [...RADAR_CHART_CONFIG.center],
-
+    center: showLegend ? [...RADAR_CHART_CONFIG.center] : ['50%', '50%'],
+    axisNameGap: RADAR_CHART_CONFIG.labelPadding,
     splitNumber: RADAR_CHART_CONFIG.splitNumber,
 
     axisName: {
       color: colors.axisText,
-
+      fontSize: RADAR_CHART_CONFIG.labelFontSize,
       fontWeight: boldLabels ? 'bold' : 'normal',
     },
 
     // Keep radial spoke lines hidden.
     axisLine: {
       show: false,
+      lineStyle: {
+        color: colors.axisLine,
+      },
     },
 
     splitLine: {
       show: true,
-
       lineStyle: {
         color: [colors.grid],
       },
@@ -175,19 +156,16 @@ export const getRadarConfig = (definition: EChartsDefinition): EChartsOption => 
 
   const radarSeries: RadarSeriesOption = {
     id: 'radar-series',
-
     type: 'radar',
 
     data: series.map((item, index) =>
       createRadarDataItem({
         item,
         index,
-        colors,
       }),
     ),
 
     symbol: 'circle',
-
     symbolSize: RADAR_CHART_CONFIG.pointSize,
 
     itemStyle: {
@@ -202,7 +180,6 @@ export const getRadarConfig = (definition: EChartsDefinition): EChartsOption => 
 
       itemStyle: {
         borderWidth: RADAR_CHART_CONFIG.haloRadius,
-
         shadowBlur: 0,
         shadowOffsetX: 0,
         shadowOffsetY: 0,
@@ -229,24 +206,22 @@ export const getRadarConfig = (definition: EChartsDefinition): EChartsOption => 
   };
 
   return {
+    ...(chartBackground !== undefined ? { backgroundColor: chartBackground } : {}),
+
     animation: true,
-
     animationDuration: RADAR_CHART_CONFIG.animationDuration,
-
     animationDurationUpdate: RADAR_CHART_CONFIG.animationDuration,
-
     animationEasing: 'cubicOut',
-
     animationEasingUpdate: 'cubicOut',
 
     color: [...colors.series],
 
     tooltip: {
       trigger: 'item',
-
+      confine: true,
       backgroundColor: colors.tooltipBackground,
-
       borderColor: colors.tooltipBorder,
+      borderWidth: RADAR_CHART_CONFIG.tooltipBorderWidth,
 
       textStyle: {
         color: colors.tooltipText,
@@ -258,23 +233,17 @@ export const getRadarConfig = (definition: EChartsDefinition): EChartsOption => 
     },
 
     legend: {
-      show: true,
-
+      show: showLegend,
       bottom: RADAR_CHART_CONFIG.legend.bottom,
-
       left: 'center',
-
       itemWidth: RADAR_CHART_CONFIG.legend.itemWidth,
-
       itemHeight: RADAR_CHART_CONFIG.legend.itemHeight,
-
       itemGap: RADAR_CHART_CONFIG.legend.itemGap,
-
       icon: 'circle',
 
       textStyle: {
         color: colors.axisText,
-
+        fontSize: RADAR_CHART_CONFIG.labelFontSize,
         fontWeight: boldLegends ? 'bold' : 'normal',
       },
     },

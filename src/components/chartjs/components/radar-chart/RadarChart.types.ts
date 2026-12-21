@@ -21,7 +21,7 @@ export interface RadarChartDataset {
 }
 
 export interface RadarChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;
@@ -79,6 +79,7 @@ export interface RadarChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface RadarChartHookReturn {

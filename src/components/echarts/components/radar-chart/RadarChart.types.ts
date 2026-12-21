@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { PointerEventHandler, RefObject } from 'react';
 
 import type { StyleType } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
@@ -14,6 +14,9 @@ export interface RadarChartSeries {
   readonly label: string;
   readonly data: number[];
   readonly color?: string;
+  readonly pointColor?: string;
+  readonly pointRadius?: number;
+  readonly borderWidth?: number;
 }
 
 export interface RadarChartData {
@@ -44,6 +47,9 @@ export type RadarChartOptions = EChartsOption & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly chartBackground?: string;
 };
 
 export interface RadarChartProps {
@@ -76,12 +82,31 @@ export interface RadarChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
+}
+
+export interface CrosshairPosition {
+  readonly x: number;
+  readonly y: number;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly visible: boolean;
+}
+
+export interface CrosshairStyleProps extends Omit<CrosshairPosition, 'visible'> {
+  readonly color: string;
 }
 
 export interface RadarChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: RadarChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: RadarChartOptions | undefined;
   readonly wrapperProps: RadarChartWrapperProps;
+  readonly crosshairPosition: CrosshairPosition;
+  readonly crosshairEnabled: boolean;
+  readonly handlePointerMove: PointerEventHandler<HTMLDivElement>;
+  readonly handlePointerLeave: () => void;
   readonly isReady: boolean;
 }

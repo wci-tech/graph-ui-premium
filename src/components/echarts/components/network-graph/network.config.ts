@@ -1,12 +1,10 @@
+import { isObject } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, GraphSeriesOption } from 'echarts';
 
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 
 import { NETWORK_GRAPH_CONFIG } from './base/BaseNetworkGraph.constants';
 import type { NetworkGraphDefinition } from './base/BaseNetworkGraph.utils';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const HTML_ENTITIES: Record<string, string> = {
   '&': '&amp;',
@@ -26,8 +24,10 @@ export const getNetworkConfig = (definition: EChartsDefinition): EChartsOption =
   const networkDefinition = getDefinition(definition);
   const colors = networkDefinition.networkGraphColors;
   const options = networkDefinition.options;
+
   const series: GraphSeriesOption[] = networkDefinition.series.map((item, seriesIndex) => {
     const edgeColor = colors.series[(seriesIndex + 1) % colors.series.length] ?? colors.axisLine;
+
     return {
       id: `network-series-${seriesIndex}`,
       name: item.label ?? `Network ${seriesIndex + 1}`,
@@ -87,13 +87,16 @@ export const getNetworkConfig = (definition: EChartsDefinition): EChartsOption =
       },
     };
   });
+
   return {
     animation: true,
     animationDuration: NETWORK_GRAPH_CONFIG.animationDuration,
     animationDurationUpdate: NETWORK_GRAPH_CONFIG.animationDuration,
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
-    ...(networkDefinition.chartBackground !== undefined ? { backgroundColor: networkDefinition.chartBackground } : {}),
+    ...(networkDefinition.chartBackground !== undefined
+      ? { backgroundColor: networkDefinition.chartBackground }
+      : {}),
     tooltip: {
       trigger: 'item',
       confine: true,
@@ -104,12 +107,15 @@ export const getNetworkConfig = (definition: EChartsDefinition): EChartsOption =
         color: colors.tooltipText,
       },
       formatter: (params: unknown): string => {
-        if (!isRecord(params)) return '';
+        if (!isObject(params)) return '';
+
         const dataType = params['dataType'];
         const name = params['name'];
         const data = params['data'];
+
         if (dataType === 'node') return escapeHtml(String(name ?? ''));
-        if (!isRecord(data)) return '';
+        if (!isObject(data)) return '';
+
         return `<b>Connection:</b> ${escapeHtml(String(data['source'] ?? ''))} &gt; ${escapeHtml(String(data['target'] ?? ''))}`;
       },
     },

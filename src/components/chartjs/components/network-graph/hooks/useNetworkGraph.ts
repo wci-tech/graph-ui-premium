@@ -50,7 +50,14 @@ export const useNetworkGraph = ({
       return;
     }
     setResolvedColors(resolveNetworkGraphColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js NetworkGraph data after all

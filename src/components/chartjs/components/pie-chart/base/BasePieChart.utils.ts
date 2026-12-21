@@ -1,3 +1,4 @@
+import { isFinite, isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 import type { Plugin, TooltipItem } from 'chart.js';
 import type { Context } from 'chartjs-plugin-datalabels';
 
@@ -16,23 +17,20 @@ type PieChartDataset = {
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 /**
  * Reads a required CSS custom property from the chart element.
  */
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[PieChart] Missing required CSS variable "${variableName}".`);
@@ -48,7 +46,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
  * therefore CSS variables are converted to their computed values.
  */
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -57,18 +55,18 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
   throw new Error(`[PieChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -181,10 +179,10 @@ export const createPieCrosshairPlugin = (): Plugin => {
 
       const next =
         config.enabled === true &&
-          args.inChartArea &&
-          type !== 'mouseout' &&
-          typeof x === 'number' &&
-          typeof y === 'number'
+        args.inChartArea &&
+        type !== 'mouseout' &&
+        typeof x === 'number' &&
+        typeof y === 'number'
           ? { x, y }
           : undefined;
 
@@ -237,18 +235,16 @@ export const createPieCrosshairPlugin = (): Plugin => {
 
 const getPercentage = (
   dataIndex: number,
-  values: readonly unknown[],
+  values: unknown[],
   isVisible: (index: number) => boolean,
 ): number => {
   const visibleValues = Array.from(values, (value, index) =>
-    typeof value === 'number' && Number.isFinite(value) && value > 0 && isVisible(index)
-      ? value
-      : 0,
+    isFinite(value) && value > 0 && isVisible(index) ? value : 0,
   );
 
   const total = visibleValues.reduce((sum, value) => sum + value, 0);
 
-  if (!total || !Number.isFinite(total)) return 0;
+  if (!total || !isFinite(total)) return 0;
 
   // Keep rounded percentages consistent with the native ECharts pie calculation.
   const scale = 10 ** PIE_CHART_CONFIG.percentagePrecision;
@@ -292,11 +288,10 @@ export const createPieChartData = ({
   const values = labels.map((_, index) => {
     const value = data[index];
 
-    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
+    return isFinite(value) && value >= 0 ? value : 0;
   });
 
-  const optionRecord: Record<string, unknown> | undefined =
-    isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
 
   const arc = getRecordConfig(getRecordConfig(optionRecord, 'elements'), 'arc');
   const pieDataset = getRecordConfig(getRecordConfig(optionRecord, 'datasets'), 'pie');
@@ -312,8 +307,8 @@ export const createPieChartData = ({
     ...(hasNativeColor
       ? {}
       : {
-        backgroundColor: values.map((_, index) => getSeriesColor(colors, index)),
-      }),
+          backgroundColor: values.map((_, index) => getSeriesColor(colors, index)),
+        }),
   };
 
   return {
@@ -338,8 +333,7 @@ export const createPieChartOptions = ({
   readonly colors: PieChartResolvedColors;
   readonly resolveLabelColor?: (fill: string) => string;
 }): ChartJSOptions => {
-  const optionRecord: Record<string, unknown> | undefined =
-    isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
 
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
@@ -417,9 +411,7 @@ export const createPieChartOptions = ({
           optionRecord?.['borderWidth'] ??
           PIE_CHART_CONFIG.borderWidth,
         hoverOffset: optionRecord?.['hoverOffset'] ?? PIE_CHART_CONFIG.hoverOffset,
-        ...(optionRecord?.['spacing'] !== undefined
-          ? { spacing: optionRecord['spacing'] }
-          : {}),
+        ...(optionRecord?.['spacing'] !== undefined ? { spacing: optionRecord['spacing'] } : {}),
         ...arcConfig,
       },
     },
@@ -428,12 +420,12 @@ export const createPieChartOptions = ({
       optionRecord?.['animation'] === false
         ? false
         : {
-          duration: PIE_CHART_CONFIG.animationDuration,
-          easing: 'easeOutCubic',
-          animateRotate: true,
-          animateScale: true,
-          ...animationConfig,
-        },
+            duration: PIE_CHART_CONFIG.animationDuration,
+            easing: 'easeOutCubic',
+            animateRotate: true,
+            animateScale: true,
+            ...animationConfig,
+          },
 
     plugins: {
       ...pluginOptions,
@@ -456,86 +448,85 @@ export const createPieChartOptions = ({
         pluginOptions['legend'] === false
           ? false
           : {
-            display: true,
-            position: 'bottom',
-            align: 'center',
-            ...legendConfig,
-            labels: {
-              color: colors.label,
-              boxWidth: PIE_CHART_CONFIG.legendBoxWidth,
-              boxHeight: PIE_CHART_CONFIG.legendBoxHeight,
-              padding: PIE_CHART_CONFIG.legendPadding,
-              ...legendLabelsConfig,
-              font: {
-                size: PIE_CHART_CONFIG.labelFontSize,
-                weight: options?.boldLegends ? 'bold' : 'normal',
-                ...legendFontConfig,
+              display: true,
+              position: 'bottom',
+              align: 'center',
+              ...legendConfig,
+              labels: {
+                color: colors.label,
+                boxWidth: PIE_CHART_CONFIG.legendBoxWidth,
+                boxHeight: PIE_CHART_CONFIG.legendBoxHeight,
+                padding: PIE_CHART_CONFIG.legendPadding,
+                ...legendLabelsConfig,
+                font: {
+                  size: PIE_CHART_CONFIG.labelFontSize,
+                  weight: options?.boldLegends ? 'bold' : 'normal',
+                  ...legendFontConfig,
+                },
               },
             },
-          },
 
       tooltip:
         pluginOptions['tooltip'] === false
           ? false
           : {
-            backgroundColor: colors.tooltipBackground,
-            titleColor: colors.tooltipText,
-            bodyColor: colors.tooltipText,
-            footerColor: colors.tooltipText,
-            borderColor: colors.tooltipBorder,
-            borderWidth: PIE_CHART_CONFIG.tooltipBorderWidth,
-            ...tooltipConfig,
-            callbacks: {
-              label: (context: TooltipItem<'pie'>) => {
-                const percentage = getPercentage(
-                  context.dataIndex,
-                  context.dataset.data,
-                  (index) => context.chart.getDataVisibility(index),
-                );
+              backgroundColor: colors.tooltipBackground,
+              titleColor: colors.tooltipText,
+              bodyColor: colors.tooltipText,
+              footerColor: colors.tooltipText,
+              borderColor: colors.tooltipBorder,
+              borderWidth: PIE_CHART_CONFIG.tooltipBorderWidth,
+              ...tooltipConfig,
+              callbacks: {
+                label: (context: TooltipItem<'pie'>) => {
+                  const percentage = getPercentage(
+                    context.dataIndex,
+                    context.dataset.data,
+                    (index) => context.chart.getDataVisibility(index),
+                  );
 
-                return `${context.label || 'Value'}: ${context.formattedValue} (${percentage}%)`;
+                  return `${context.label || 'Value'}: ${context.formattedValue} (${percentage}%)`;
+                },
+                ...tooltipCallbacksConfig,
               },
-              ...tooltipCallbacksConfig,
             },
-          },
 
       datalabels:
         pluginOptions['datalabels'] === false
           ? false
           : {
-            display: true,
-            color: useSliceContrast
-              ? (context: Context) => {
-                const fill: unknown = context.chart.getDatasetMeta(context.datasetIndex)
-                  .data[context.dataIndex]?.options?.['backgroundColor'];
+              display: true,
+              color: useSliceContrast
+                ? (context: Context) => {
+                    const fill: unknown = context.chart.getDatasetMeta(context.datasetIndex).data[
+                      context.dataIndex
+                    ]?.options?.['backgroundColor'];
 
-                return typeof fill === 'string' && resolveLabelColor
-                  ? resolveLabelColor(fill)
-                  : colors.label;
-              }
-              : colors.label,
-            anchor: 'center',
-            align: 'center',
-            clamp: true,
-            clip: false,
-            formatter: (value: unknown, context: Context) => {
-              if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '';
+                    return isString(fill) && resolveLabelColor
+                      ? resolveLabelColor(fill)
+                      : colors.label;
+                  }
+                : colors.label,
+              anchor: 'center',
+              align: 'center',
+              clamp: true,
+              clip: false,
+              formatter: (value: unknown, context: Context) => {
+                if (!isFinite(value) || value <= 0) return '';
 
-              const percentage = getPercentage(
-                context.dataIndex,
-                context.dataset.data,
-                (index) => context.chart.getDataVisibility(index),
-              );
+                const percentage = getPercentage(context.dataIndex, context.dataset.data, (index) =>
+                  context.chart.getDataVisibility(index),
+                );
 
-              return `${percentage}%`;
+                return `${percentage}%`;
+              },
+              ...datalabelsConfig,
+              font: {
+                size: PIE_CHART_CONFIG.labelFontSize,
+                weight: options?.boldLabels ? 'bold' : 'normal',
+                ...datalabelsFontConfig,
+              },
             },
-            ...datalabelsConfig,
-            font: {
-              size: PIE_CHART_CONFIG.labelFontSize,
-              weight: options?.boldLabels ? 'bold' : 'normal',
-              ...datalabelsFontConfig,
-            },
-          },
     },
 
     // Never inherit Cartesian axes from the shared Chart.js renderer.
