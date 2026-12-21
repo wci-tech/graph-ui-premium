@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useScatterLineChart } from '../hooks/useScatterLineChart';
 
+import { useStyles } from './BaseScatterLineChart.styles';
 import type { BaseScatterLineChartProps } from './BaseScatterLineChart.types';
 
 const BaseScatterLineChart = ({
@@ -22,6 +24,7 @@ const BaseScatterLineChart = ({
   className,
   testId = 'echarts-scatter-line-chart-test-id',
 }: BaseScatterLineChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useScatterLineChart(
     compactObject({
       data,
@@ -36,7 +39,8 @@ const BaseScatterLineChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -48,7 +52,10 @@ const BaseScatterLineChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

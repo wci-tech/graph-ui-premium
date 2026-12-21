@@ -1,4 +1,4 @@
-import { isEmptyString, isString } from '@wci-tech/core-ui-premium';
+import { isEmptyString, isFinite, isString } from '@wci-tech/core-ui-premium';
 
 import type { ChartBubbleTuple, ChartData, ChartScatterPoint } from '@/engines/engine.types';
 import {
@@ -12,6 +12,8 @@ import type {
   BubbleChartTransformerConfig,
   ScatterChartTransformerConfig,
 } from './ScatterChart.types';
+
+export type { ScatterChartTransformerConfig } from './ScatterChart.types';
 
 const transformPointSeries = (
   input: unknown,
@@ -44,11 +46,31 @@ const transformPointSeries = (
         ...(isString(item['color']) && !isEmptyString(item['color'])
           ? { color: item['color'] }
           : {}),
+        ...(isString(item['pointColor']) && !isEmptyString(item['pointColor'])
+          ? { pointColor: item['pointColor'] }
+          : {}),
+        ...(isFinite(item['pointRadius'])
+          ? { pointRadius: item['pointRadius'] }
+          : {}),
+        ...(isFinite(item['borderWidth'])
+          ? { borderWidth: item['borderWidth'] }
+          : {}),
       };
     }),
   };
 };
 
+/**
+ * Transforms raw Scatter Chart data into engine-compatible x/y series.
+ *
+ * Supports JSON strings, point objects and numeric x/y tuples.
+ * Preserves supported series-level styling properties.
+ *
+ * @param input - Raw Scatter Chart data.
+ * @param config - Point property mappings and numeric fallback.
+ * @returns Normalized chart data.
+ * @throws {TypeError} If the input or point structure is invalid.
+ */
 export const transformScatterChartData = (
   input: unknown,
   { xKey = 'x', yKey = 'y', defaultValue = 0 }: ScatterChartTransformerConfig = {},
@@ -76,6 +98,14 @@ export const transformScatterChartData = (
   );
 };
 
+/**
+ * Transforms raw Bubble Chart data into engine-compatible x/y/value tuples.
+ *
+ * @param input - Raw Bubble Chart data.
+ * @param config - Point property mappings and numeric fallback.
+ * @returns Normalized chart data.
+ * @throws {TypeError} If the input or point structure is invalid.
+ */
 export const transformBubbleData = (
   input: unknown,
   {

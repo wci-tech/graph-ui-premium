@@ -22,37 +22,19 @@ const SCATTER_CHART_EFFECTS = [
 ] as const satisfies readonly EChartsEffect[];
 
 /**
- * Checks whether the shared chart effect is supported by Scatter Chart.
- *
- * @param effect - Shared chart effect.
- * @returns Whether the effect is supported by Scatter Chart.
+ * Omit unsupported shared effects so the native Scatter Chart uses its default.
  */
 const isScatterChartEffect = (effect: ChartEffect | undefined): effect is EChartsEffect =>
   effect !== undefined && (SCATTER_CHART_EFFECTS as readonly ChartEffect[]).includes(effect);
 
-/**
- * Resolves a shared chart effect into a Scatter Chart-supported effect.
- *
- * Unsupported chart-specific effects are omitted so Scatter Chart can
- * fall back to its default "none" effect.
- *
- * @param effect - Shared chart effect.
- * @returns Supported Scatter Chart effect or undefined.
- */
 const resolveEffect = (effect: ChartEffect | undefined): EChartsEffect | undefined =>
   isScatterChartEffect(effect) ? effect : undefined;
 
-/**
- * Resolves normalized engine colors into Scatter Chart-specific colors.
- *
- * @param colors - Shared chart colors.
- * @returns Scatter Chart color configuration.
- */
 const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColors | undefined => {
   if (!colors) return undefined;
 
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
     axisLine: colors.axisLine,
     grid: colors.grid,
@@ -63,39 +45,26 @@ const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColor
 };
 
 /**
- * Resolves normalized engine series into ECharts Scatter Chart series.
- *
- * Shared x/y point objects are converted into ECharts [x, y] tuples.
- *
- * @param data - Normalized engine chart data.
- * @returns Scatter Chart series.
+ * Convert normalized x/y data and preserve supported series styling overrides.
  */
 const resolveSeries = (data: EngineRendererProps['data']): ScatterChartSeries[] =>
-  data.series.map((series) => ({
-    label: series.label,
-    data: toScatterPointSeriesData(series.data).map(({ x, y }) => [x, y] as const),
-    ...(series.color !== undefined ? { color: series.color } : {}),
-    ...(series.pointRadius !== undefined ? { pointRadius: series.pointRadius } : {}),
-  }));
+  data.series.map((series) =>
+    compactObject({
+      label: series.label,
+      data: toScatterPointSeriesData(series.data).map(({ x, y }) => [x, y] as const),
+      color: series.color,
+      pointColor: series.pointColor,
+      pointRadius: series.pointRadius,
+      borderWidth: series.borderWidth,
+    }),
+  );
 
-/**
- * Resolves normalized engine data into Scatter Chart data.
- *
- * @param data - Normalized engine chart data.
- * @returns Scatter Chart data.
- */
 const resolveData = (data: EngineRendererProps['data']): ScatterChartData => ({
   series: resolveSeries(data),
 });
 
 /**
- * Adapts normalized engine props to the ECharts Scatter Chart API.
- *
- * Each normalized x/y series is converted into an ECharts tuple-based
- * Scatter Chart series.
- *
- * @param props - Normalized engine renderer props.
- * @returns Props accepted by the ECharts Scatter Chart.
+ * Adapt shared Chart props to the ECharts Scatter Chart.
  */
 export const adaptEChartsScatterProps = (props: EngineRendererProps): ScatterChartProps => {
   const {

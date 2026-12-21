@@ -18,7 +18,9 @@ export interface ScatterChartDataset {
   readonly label: string;
   readonly data: ScatterChartPoint[];
   readonly color?: string;
+  readonly pointColor?: string;
   readonly pointRadius?: number;
+  readonly borderWidth?: number;
   readonly pointHoverRadius?: number;
   readonly pointStyle?: PointStyle;
 }
@@ -45,6 +47,7 @@ export type ScatterChartOptions = ChartJSOptions & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly chartBackground?: string;
   readonly crosshair?: boolean;
   readonly pointRadius?: number;
   readonly pointHoverRadius?: number;

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -29,6 +28,7 @@ export const useScatterChart = ({
   className,
   testId = 'echarts-scatter-chart-test-id',
 }: ScatterChartHookProps): ScatterChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<ScatterChartResolvedColors>();
@@ -41,19 +41,22 @@ export const useScatterChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveScatterChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const definition = useMemo<ScatterChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;
 
-    return createScatterChartDefinition({
-      element: rootElement,
-      data,
-      colors: resolvedColors,
-    });
-  }, [data, resolvedColors, rootElement]);
+    return createScatterChartDefinition(
+      compactObject({
+        element: rootElement,
+        data,
+        colors: resolvedColors,
+        options,
+      }),
+    );
+  }, [data, resolvedColors, rootElement, options]);
 
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<ScatterChartHookReturn['chartOptions']>(() => {
     if (!definition) return undefined;
 
     const generatedOptions = createEChartsOptions(definition);

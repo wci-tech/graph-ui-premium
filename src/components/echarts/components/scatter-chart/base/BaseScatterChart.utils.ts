@@ -1,5 +1,5 @@
-import type { EChartsOption } from 'echarts';
-import type { AxisPointerOption, TooltipOption } from 'echarts/types/dist/shared';
+import type { EChartsOption, SeriesOption } from 'echarts';
+import type { TooltipOption } from 'echarts/types/dist/shared';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
@@ -12,21 +12,28 @@ import type {
   ScatterChartSeries,
 } from '../ScatterChart.types';
 
+import { SCATTER_CHART_CONFIG } from './BaseScatterChart.constants';
+
 export type ScatterChartResolvedSeries = {
   readonly label: string;
   readonly data: readonly (readonly [number, number])[];
   readonly color: string;
-  readonly pointRadius?: number;
+  readonly pointColor: string;
+  readonly pointRadius: number;
+  readonly pointHoverRadius: number;
+  readonly borderWidth: number;
 };
 
 export type ScatterChartDefinition = Omit<EChartsDefinition, 'type' | 'series'> & {
   readonly type: 'scatter';
   readonly series: ScatterChartResolvedSeries[];
   readonly scatterChartColors: ScatterChartResolvedColors;
+  readonly chartBackground?: string;
 };
 
 type TooltipTrigger = NonNullable<TooltipOption['trigger']>;
-type AxisPointerType = NonNullable<AxisPointerOption['type']>;
+type TooltipAxisPointer = NonNullable<TooltipOption['axisPointer']>;
+type AxisPointerType = NonNullable<TooltipAxisPointer['type']>;
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
@@ -38,8 +45,8 @@ const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ?
 const asTooltip = (value: unknown): TooltipOption =>
   isRecord(value) ? (value as TooltipOption) : {};
 
-const asAxisPointer = (value: unknown): AxisPointerOption =>
-  isRecord(value) ? (value as AxisPointerOption) : {};
+const asAxisPointer = (value: unknown): TooltipAxisPointer =>
+  isRecord(value) ? (value as TooltipAxisPointer) : {};
 
 /**
  * Resolves a CSS custom property from the Scatter Chart root element.
@@ -118,22 +125,22 @@ export const resolveScatterChartColors = (
         : resolveDefaultSeriesColors(styles),
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -180,17 +187,31 @@ const resolveSeries = (
   element: HTMLElement,
   series: readonly ScatterChartSeries[],
   colors: ScatterChartResolvedColors,
+  options?: ScatterChartOptions,
 ): ScatterChartResolvedSeries[] => {
   const styles = getComputedStyle(element);
 
-  return series.map((item) => {
-    const index = series.indexOf(item);
+  return series.map((item, index) => {
+    const color = getSeriesColor(item, index, colors, styles);
+    const pointRadius = Math.max(
+      0,
+      item.pointRadius ?? options?.pointRadius ?? SCATTER_CHART_CONFIG.pointRadius,
+    );
+    const pointHoverRadius = Math.max(
+      0,
+      item.pointHoverRadius ??
+      options?.pointHoverRadius ??
+      Math.max(pointRadius, SCATTER_CHART_CONFIG.pointHoverRadius),
+    );
 
     return {
       label: item.label,
       data: item.data.map(([x, y]) => [x, y] as const),
-      color: getSeriesColor(item, index, colors, styles),
-      ...(item.pointRadius !== undefined ? { pointRadius: item.pointRadius } : {}),
+      color,
+      pointColor: item.pointColor ? resolveColor(styles, item.pointColor) : color,
+      pointRadius,
+      pointHoverRadius: pointRadius === 0 ? 0 : pointHoverRadius,
+      borderWidth: Math.max(0, item.borderWidth ?? SCATTER_CHART_CONFIG.pointBorderWidth),
     };
   });
 };
@@ -208,14 +229,19 @@ export const createScatterChartDefinition = ({
   element,
   data,
   colors,
+  options,
 }: {
   readonly element: HTMLElement;
   readonly data: ScatterChartData;
   readonly colors: ScatterChartResolvedColors;
+  readonly options?: ScatterChartOptions;
 }): ScatterChartDefinition => ({
   type: 'scatter',
-  series: resolveSeries(element, data.series, colors),
+  series: resolveSeries(element, data.series, colors, options),
   scatterChartColors: colors,
+  ...(options?.chartBackground !== undefined
+    ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+    : {}),
 });
 
 const resolveTooltipTrigger = (value: unknown, fallback: TooltipTrigger): TooltipTrigger =>
@@ -226,117 +252,192 @@ const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): Axis
     ? value
     : fallback;
 
+const mergeRecord = (base: unknown, override: unknown): Record<string, unknown> => ({
+  ...asRecord(base),
+  ...asRecord(override),
+});
+
+const mergeAxis = (base: unknown, override: unknown, boldLabels: boolean | undefined) => {
+  const baseAxis = asRecord(base);
+  const customAxis = asRecord(override);
+  const mergeLine = (key: string) => ({
+    ...mergeRecord(baseAxis[key], customAxis[key]),
+    lineStyle: mergeRecord(
+      asRecord(baseAxis[key])['lineStyle'],
+      asRecord(customAxis[key])['lineStyle'],
+    ),
+  });
+
+  return {
+    ...baseAxis,
+    ...customAxis,
+    axisLabel: {
+      ...asRecord(baseAxis['axisLabel']),
+      ...(boldLabels !== undefined ? { fontWeight: boldLabels ? 'bold' : 'normal' } : {}),
+      ...asRecord(customAxis['axisLabel']),
+    },
+    axisLine: mergeLine('axisLine'),
+    axisTick: mergeLine('axisTick'),
+    splitLine: mergeLine('splitLine'),
+  };
+};
+
 /**
- * Merges generated Scatter Chart options with consumer ECharts options.
- *
- * Consumer ECharts options take precedence over generated defaults.
- * Scatter-specific wrapper options are removed before forwarding options.
- *
- * @param generatedOptions - Generated Scatter Chart options.
- * @param options - Optional consumer configuration.
- * @returns Final ECharts configuration.
+ * Merges native series style overrides without discarding normalized data.
+ * Explicit native data and extra series remain supported.
+ */
+const mergeSeries = (
+  generated: EChartsOption['series'],
+  override: EChartsOption['series'],
+): EChartsOption['series'] => {
+  if (override === undefined) return generated;
+
+  const baseItems = Array.isArray(generated) ? generated : generated ? [generated] : [];
+  const overrides = Array.isArray(override) ? override : [override];
+
+  if (overrides.length === 0) return overrides;
+
+  return overrides.map((item, index) => {
+    const base = baseItems[index];
+    if (!base) return item;
+
+    const baseRecord = asRecord(base);
+    const customRecord = asRecord(item);
+
+    return {
+      ...baseRecord,
+      ...customRecord,
+      itemStyle: mergeRecord(baseRecord['itemStyle'], customRecord['itemStyle']),
+      emphasis: {
+        ...mergeRecord(baseRecord['emphasis'], customRecord['emphasis']),
+        itemStyle: mergeRecord(
+          asRecord(baseRecord['emphasis'])['itemStyle'],
+          asRecord(customRecord['emphasis'])['itemStyle'],
+        ),
+      },
+    } as SeriesOption;
+  }).concat(baseItems.slice(overrides.length));
+};
+
+/**
+ * Merge shared Scatter options and native overrides without losing token-based
+ * colors, tooltip formatting or animation settings.
  */
 export const mergeScatterChartOptions = (
   generatedOptions: EChartsOption,
   options?: ScatterChartOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
-
+): ScatterChartOptions => {
   const {
     crosshair = false,
     showLegend,
     boldLabels,
     boldLegends,
     isBoxVisible: _isBoxVisible,
+    chartBackground: _chartBackground,
     pointRadius: _pointRadius,
+    pointHoverRadius: _pointHoverRadius,
     tooltip,
     legend,
     grid,
     xAxis,
     yAxis,
+    axisPointer,
+    series,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
-  const customTooltip = asTooltip(tooltip);
-
   const generatedPointer = asAxisPointer(generatedTooltip.axisPointer);
-  const customPointer = asAxisPointer(customTooltip.axisPointer);
-
   const generatedLegend = asRecord(generatedOptions.legend);
-  const customLegend = asRecord(legend);
 
-  const generatedLegendTextStyle = asRecord(generatedLegend['textStyle']);
-  const customLegendTextStyle = asRecord(customLegend['textStyle']);
+  const mergeLegend = (value: unknown) => {
+    const customLegend = asRecord(value);
 
-  const generatedXAxis = asRecord(generatedOptions.xAxis);
-  const customXAxis = asRecord(xAxis);
-
-  const generatedXAxisLabel = asRecord(generatedXAxis['axisLabel']);
-  const customXAxisLabel = asRecord(customXAxis['axisLabel']);
-
-  const generatedYAxis = asRecord(generatedOptions.yAxis);
-  const customYAxis = asRecord(yAxis);
-
-  const generatedYAxisLabel = asRecord(generatedYAxis['axisLabel']);
-  const customYAxisLabel = asRecord(customYAxis['axisLabel']);
-
-  return {
-    ...generatedOptions,
-    ...rest,
-    grid: {
-      ...asRecord(generatedOptions.grid),
-      ...asRecord(grid),
-    },
-    legend: {
+    return {
       ...generatedLegend,
-      ...(showLegend !== undefined ? { show: showLegend } : {}),
       ...customLegend,
+      show: showLegend ?? (typeof customLegend['show'] === 'boolean'
+        ? customLegend['show']
+        : generatedLegend['show'] !== false),
       textStyle: {
-        ...generatedLegendTextStyle,
-        ...(boldLegends !== undefined ? { fontWeight: boldLegends ? 'bold' : 'normal' } : {}),
-        ...customLegendTextStyle,
+        ...asRecord(generatedLegend['textStyle']),
+        ...(boldLegends !== undefined ? { fontWeight: boldLegends ? 'bold' as const : 'normal' as const } : {}),
+        ...asRecord(customLegend['textStyle']),
       },
-    },
-    xAxis: {
-      ...generatedXAxis,
-      ...customXAxis,
-      axisLabel: {
-        ...generatedXAxisLabel,
-        ...(boldLabels !== undefined ? { fontWeight: boldLabels ? 'bold' : 'normal' } : {}),
-        ...customXAxisLabel,
-      },
-    },
-    yAxis: {
-      ...generatedYAxis,
-      ...customYAxis,
-      axisLabel: {
-        ...generatedYAxisLabel,
-        ...(boldLabels !== undefined ? { fontWeight: boldLabels ? 'bold' : 'normal' } : {}),
-        ...customYAxisLabel,
-      },
-    },
-    tooltip: {
+    };
+  };
+
+  const mergedLegend = Array.isArray(legend) ? legend.map(mergeLegend) : mergeLegend(legend);
+  const legendVisible = Array.isArray(mergedLegend)
+    ? mergedLegend.some((item) => item.show)
+    : mergedLegend.show;
+
+  const mergeTooltip = (value: unknown): TooltipOption => {
+    const customTooltip = asTooltip(value);
+    const customPointer = asAxisPointer(customTooltip.axisPointer);
+
+    return {
       ...generatedTooltip,
       ...customTooltip,
-      trigger: crosshair
+      trigger: crosshair && customTooltip.trigger !== 'none'
         ? 'axis'
-        : resolveTooltipTrigger(
-            customTooltip.trigger,
-            resolveTooltipTrigger(generatedTooltip.trigger, 'item'),
-          ),
+        : resolveTooltipTrigger(customTooltip.trigger, generatedTooltip.trigger ?? 'item'),
+      textStyle: {
+        ...generatedTooltip.textStyle,
+        ...customTooltip.textStyle,
+      },
       axisPointer: {
         ...generatedPointer,
         ...customPointer,
         show: crosshair,
         type: crosshair
           ? 'cross'
-          : resolveAxisPointerType(
-              customPointer.type,
-              resolveAxisPointerType(generatedPointer.type, 'line'),
-            ),
-        snap: crosshair,
+          : customPointer.type === 'cross'
+            ? 'none'
+            : resolveAxisPointerType(customPointer.type, 'none'),
+        snap: customPointer.snap ?? crosshair,
+        lineStyle: {
+          ...generatedPointer.lineStyle,
+          ...customPointer.lineStyle,
+        },
+        crossStyle: {
+          ...asRecord(asRecord(generatedPointer)['crossStyle']),
+          ...asRecord(asRecord(customPointer)['crossStyle']),
+        },
+        label: {
+          ...generatedPointer.label,
+          ...customPointer.label,
+        },
       },
+    };
+  };
+
+  const resolvedSeries = mergeSeries(generatedOptions.series, series);
+
+  return {
+    ...generatedOptions,
+    ...rest,
+    height: options?.height ?? `var(--scatter-chart-height, ${SCATTER_CHART_CONFIG.defaultHeight})`,
+    grid: Array.isArray(grid) ? grid : {
+      ...asRecord(generatedOptions.grid),
+      bottom: legendVisible ? SCATTER_CHART_CONFIG.grid.bottom : SCATTER_CHART_CONFIG.grid.bottomWithoutLegend,
+      ...asRecord(grid),
     },
+    legend: mergedLegend,
+    xAxis: (Array.isArray(xAxis)
+      ? xAxis.map((axis, index) => index === 0 ? mergeAxis(generatedOptions.xAxis, axis, boldLabels) : axis)
+      : mergeAxis(generatedOptions.xAxis, xAxis, boldLabels)) as NonNullable<EChartsOption['xAxis']>,
+    yAxis: (Array.isArray(yAxis)
+      ? yAxis.map((axis, index) => index === 0 ? mergeAxis(generatedOptions.yAxis, axis, boldLabels) : axis)
+      : mergeAxis(generatedOptions.yAxis, yAxis, boldLabels)) as NonNullable<EChartsOption['yAxis']>,
+    tooltip: (Array.isArray(tooltip)
+      ? tooltip.map(mergeTooltip)
+      : mergeTooltip(tooltip)) as NonNullable<EChartsOption['tooltip']>,
+    axisPointer: {
+      ...asRecord(generatedOptions.axisPointer),
+      ...asRecord(axisPointer),
+      show: crosshair,
+    },
+    ...(resolvedSeries !== undefined ? { series: resolvedSeries } : {}),
   };
 };

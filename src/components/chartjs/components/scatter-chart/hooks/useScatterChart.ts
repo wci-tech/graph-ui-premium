@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import { SCATTER_CHART_CONFIG } from '../base/BaseScatterChart.constants';
@@ -27,6 +28,7 @@ export const useScatterChart = ({
   className,
   testId = 'scatter-chart-test-id',
 }: ScatterChartHookProps): ScatterChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -41,7 +43,7 @@ export const useScatterChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveScatterChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
 
   const processedData = useMemo<ScatterChartHookReturn['processedData']>(() => {
     if (!resolvedColors || !rootElement) {
@@ -61,19 +63,21 @@ export const useScatterChart = ({
   }, [data, options, resolvedColors, rootElement]);
 
   const scatterOptions = useMemo<ScatterChartHookReturn['scatterOptions']>(() => {
-    if (!resolvedColors) return undefined;
+    if (!resolvedColors || !rootElement) return undefined;
 
     return createScatterChartOptions(
       compactObject({
         options,
         colors: resolvedColors,
+        rootElement,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [options, resolvedColors, rootElement]);
 
   const plugins = useMemo<ScatterChartHookReturn['plugins']>(
     () => [
       scatterCrosshairPlugin,
+      LegendSpacingPlugin,
       createPointHaloPlugin({
         enabled: true,
         radiusOffset: SCATTER_CHART_CONFIG.haloRadiusOffset,

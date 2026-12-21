@@ -20,6 +20,7 @@ export interface ScatterLineChartSeries {
   readonly color?: string;
   readonly pointColor?: string;
   readonly pointRadius?: number;
+  readonly pointHoverRadius?: number;
   readonly borderWidth?: number;
 }
 
@@ -50,6 +51,12 @@ export type ScatterLineChartOptions = EChartsOption & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly pointRadius?: number;
+  readonly pointHoverRadius?: number;
+  readonly borderWidth?: number;
 };
 
 export interface ScatterLineChartProps {
@@ -85,12 +92,13 @@ export interface ScatterLineChartWrapperProps {
   readonly 'data-testid'?: string;
   readonly 'data-appearance'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface ScatterLineChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: ScatterLineChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: ScatterLineChartOptions | undefined;
   readonly wrapperProps: ScatterLineChartWrapperProps;
   readonly isReady: boolean;
 }

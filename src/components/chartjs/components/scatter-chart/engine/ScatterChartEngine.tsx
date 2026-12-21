@@ -41,10 +41,16 @@ export const ScatterChartEngine = (props: ScatterChartProps) => {
     () => ({
       ...effectConfig?.options,
       ...options,
-      animation: {
-        ...effectConfig?.options?.animation,
-        ...options?.animation,
-      },
+      ...((options as Record<string, unknown> | undefined)?.['animation'] === false ||
+      (options?.animation === undefined &&
+        (effectConfig?.options as Record<string, unknown> | undefined)?.['animation'] === false)
+        ? {}
+        : {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }),
     }),
     [effectConfig?.options, options],
   );

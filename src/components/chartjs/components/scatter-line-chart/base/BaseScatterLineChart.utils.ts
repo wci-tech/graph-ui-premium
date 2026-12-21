@@ -156,6 +156,16 @@ export const createScatterLineChartData = ({
     datasets: data.map<ChartJSDataset>((dataset, index) => {
       const lineColor = getSeriesColor(dataset, index, colors, styles);
       const pointColor = dataset.pointColor ? resolveColor(styles, dataset.pointColor) : lineColor;
+      const pointRadius = Math.max(
+        0,
+        dataset.pointRadius ?? options?.pointRadius ?? SCATTER_LINE_CHART_CONFIG.pointRadius,
+      );
+      const pointHoverRadius = Math.max(
+        0,
+        dataset.pointHoverRadius ??
+        options?.pointHoverRadius ??
+        Math.max(pointRadius, SCATTER_LINE_CHART_CONFIG.pointHoverRadius),
+      );
 
       return {
         label: dataset.label,
@@ -169,17 +179,15 @@ export const createScatterLineChartData = ({
         pointHoverBackgroundColor: pointColor,
         pointHoverBorderColor: pointColor,
         borderColor: lineColor,
-        borderWidth:
+        borderWidth: Math.max(
+          0,
           dataset.borderWidth ?? options?.borderWidth ?? SCATTER_LINE_CHART_CONFIG.borderWidth,
+        ),
         tension: dataset.tension ?? appearanceTension,
         cubicInterpolationMode: appearance === 'smooth' ? 'monotone' : 'default',
         stepped: false,
-        pointRadius:
-          dataset.pointRadius ?? options?.pointRadius ?? SCATTER_LINE_CHART_CONFIG.pointRadius,
-        pointHoverRadius:
-          dataset.pointHoverRadius ??
-          options?.pointHoverRadius ??
-          SCATTER_LINE_CHART_CONFIG.pointHoverRadius,
+        pointRadius,
+        pointHoverRadius: pointRadius === 0 ? 0 : pointHoverRadius,
         pointBorderWidth: 0,
         pointHoverBorderWidth: 0,
         pointStyle: dataset.pointStyle ?? options?.pointStyle ?? 'circle',
@@ -197,11 +205,13 @@ export const createScatterLineChartData = ({
 export const createScatterLineChartOptions = ({
   options,
   colors,
+  rootElement,
 }: {
   readonly options?: ScatterLineChartOptions;
+  readonly rootElement: HTMLElement;
   readonly colors: ScatterLineChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isRecord(options) ? options : undefined;
 
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
@@ -228,19 +238,54 @@ export const createScatterLineChartOptions = ({
 
   const crosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
 
-  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
-
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
 
-  const crosshairEnabled = options?.crosshair ?? false;
+  const crosshairEnabled =
+    options?.crosshair === true &&
+    pluginOptions['crosshair'] !== false &&
+    pluginOptions['tooltip'] !== false &&
+    tooltipConfig['enabled'] !== false;
+  const layoutConfig = getRecordConfig(optionRecord, 'layout');
+  const layoutPadding = getRecordConfig(layoutConfig, 'padding');
+
+  const {
+    crosshair: _crosshair,
+    showLegend,
+    boldLabels,
+    boldLegends,
+    pointRadius: _pointRadius,
+    pointHoverRadius: _pointHoverRadius,
+    pointStyle: _pointStyle,
+    borderWidth: _borderWidth,
+    ...nativeOptions
+  } = options ?? {};
 
   return {
-    ...options,
+    ...nativeOptions,
+    height: options?.height ?? `var(--scatter-line-chart-height, ${SCATTER_LINE_CHART_CONFIG.defaultHeight})`,
+    ...(options?.chartBackground !== undefined
+      ? { chartBackground: resolveColor(getComputedStyle(rootElement), options.chartBackground) }
+      : {}),
+    ...(optionRecord?.['animation'] === false
+      ? {}
+      : {
+        animation: {
+          duration: SCATTER_LINE_CHART_CONFIG.animationDuration,
+          easing: 'easeOutCubic' as const,
+          ...getRecordConfig(optionRecord, 'animation'),
+        },
+      }),
+    layout: {
+      ...layoutConfig,
+      padding: typeof layoutConfig['padding'] === 'number'
+        ? layoutConfig['padding']
+        : { bottom: SCATTER_LINE_CHART_CONFIG.chartBottomPadding, ...layoutPadding },
+    },
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
       mode: 'nearest',
-      intersect: true,
+      intersect: !crosshairEnabled,
       ...interactionConfig,
     },
     scales: {
@@ -261,13 +306,14 @@ export const createScatterLineChartOptions = ({
           color: colors.axisText,
           ...xTicksConfig,
           font: {
-            weight: options?.boldLabels ? 'bold' : 'normal',
+            weight: boldLabels ? 'bold' : 'normal',
             ...getRecordConfig(xTicksConfig, 'font'),
           },
         },
       },
       y: {
         type: 'linear',
+        beginAtZero: true,
         ...yScaleConfig,
         grid: {
           color: colors.grid,
@@ -281,7 +327,7 @@ export const createScatterLineChartOptions = ({
           color: colors.axisText,
           ...yTicksConfig,
           font: {
-            weight: options?.boldLabels ? 'bold' : 'normal',
+            weight: boldLabels ? 'bold' : 'normal',
             ...getRecordConfig(yTicksConfig, 'font'),
           },
         },
@@ -290,17 +336,23 @@ export const createScatterLineChartOptions = ({
     plugins: {
       ...pluginOptions,
       crosshair: {
-        enabled: crosshairEnabled,
+        color: colors.axisText,
+        lineWidth: 1,
+        lineDash: [4, 4],
+        showVertical: true,
+        showHorizontal: true,
         ...crosshairConfig,
-      },
-      candlestickCrosshair: {
         enabled: crosshairEnabled,
-        ...candlestickCrosshairConfig,
       },
       legend: {
-        display: options?.showLegend ?? true,
         position: 'bottom',
+        align: 'center',
         ...legendConfig,
+        display:
+          pluginOptions['legend'] === false
+            ? false
+            : showLegend ??
+            (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : true),
         labels: {
           usePointStyle: true,
           boxWidth: SCATTER_LINE_CHART_CONFIG.legendBoxWidth,
@@ -310,21 +362,24 @@ export const createScatterLineChartOptions = ({
           color: colors.axisText,
           ...legendLabelsConfig,
           font: {
-            weight: options?.boldLegends ? 'bold' : 'normal',
+            weight: boldLegends ? 'bold' : 'normal',
             ...getRecordConfig(legendLabelsConfig, 'font'),
           },
         },
       },
       tooltip: {
         mode: 'nearest',
-        intersect: true,
+        intersect: !crosshairEnabled,
         position: 'nearest',
         caretPadding: SCATTER_LINE_CHART_CONFIG.tooltipCaretPadding,
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
+        footerColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
+        borderWidth: 1,
         ...tooltipConfig,
+        ...(pluginOptions['tooltip'] === false ? { enabled: false } : {}),
         callbacks: {
           label: (context: TooltipItem<'scatter'>) =>
             `${context.dataset.label ?? 'Dataset'}: (${context.parsed.x}, ${context.parsed.y})`,
@@ -335,8 +390,8 @@ export const createScatterLineChartOptions = ({
         display: false,
         color: colors.axisText,
         ...datalabelsConfig,
+        ...(pluginOptions['datalabels'] === false ? { display: false } : {}),
       },
     },
-    onClick: options?.['onClick'],
   };
 };

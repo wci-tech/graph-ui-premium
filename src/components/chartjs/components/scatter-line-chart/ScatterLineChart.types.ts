@@ -54,6 +54,7 @@ export type ScatterLineChartOptions = ChartJSOptions & {
   readonly pointHoverRadius?: number;
   readonly pointStyle?: PointStyle;
   readonly borderWidth?: number;
+  readonly chartBackground?: string;
 };
 
 export interface ScatterLineChartProps {
