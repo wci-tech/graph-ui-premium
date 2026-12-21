@@ -78,16 +78,23 @@ const customColorData: ChartData = {
       label: 'Enterprise',
       data: [92, 88, 84, 72, 64, 90],
       color: '#d4af37',
+      pointColor: '#763d6c',
+      pointRadius: 8,
+      borderWidth: 4,
     },
     {
       label: 'Consumer',
       data: [76, 74, 80, 94, 88, 70],
       color: '#2d5a27',
+      pointRadius: 4,
+      borderWidth: 2,
     },
     {
       label: 'Startup',
       data: [84, 68, 92, 86, 95, 66],
       color: '#3d9eff',
+      pointRadius: 0,
+      borderWidth: 3,
     },
   ],
 };
@@ -496,17 +503,7 @@ export const DefaultRendering = () => (
               chartName="Chart 1"
               description="Chart.js radar chart using the shared normalized data."
             >
-              <Chart
-                type="radar"
-                engine="chart-1"
-                data={commonData}
-                effect="progressive-trace"
-                options={{
-                  height: 650,
-                  showLegend: true,
-                  boldLabels: true,
-                }}
-              />
+              <Chart type="radar" engine="chart-1" data={commonData} effect="none" />
             </ChartCard>
           </ComparisonItem>
 
@@ -515,20 +512,7 @@ export const DefaultRendering = () => (
               chartName="Chart 2"
               description="ECharts radar chart using the same shared normalized data."
             >
-              <Chart
-                type="radar"
-                engine="chart-2"
-                data={commonData}
-                effect="progressive-trace"
-                options={{
-                  height: 650,
-                  showLegend: true,
-                  boldLabels: true,
-                  radar: {
-                    radius: '75%',
-                  },
-                }}
-              />
+              <Chart type="radar" engine="chart-2" data={commonData} effect="none" />
             </ChartCard>
           </ComparisonItem>
         </ComparisonGrid>
@@ -771,10 +755,10 @@ export const CustomOptions = () => (
     <div css={pageContainer}>
       <PageIntro
         title="Radar Chart Options"
-        description="Tooltip, crosshair, legend, series colors, scale, dense-data, and shared chart-token options are compared across both engines."
-        statValue="7"
+        description="Tooltip, crosshair, legend, series styling, scale, dense data, chart tokens and download placement are compared across both engines."
+        statValue="9"
         statLabel="Option Groups"
-        secondaryStatValue="14"
+        secondaryStatValue="24"
         secondaryStatLabel="Examples"
       />
 
@@ -1051,15 +1035,15 @@ export const CustomOptions = () => (
 
       <section css={pageSection}>
         <SectionHeading
-          title="Custom Series Colors"
-          description="Each radar dataset declares its own color in the normalized ChartData and both adapters preserve it."
+          title="Custom Series Colors and Points"
+          description="Shared series colors, point colors, point radii and border widths reach both native renderers."
         />
 
         <ComparisonGrid>
           <ComparisonItem>
             <ChartCard
               chartName="Chart 1"
-              description="Chart 1 rendering the shared dataset colors."
+              description="Chart 1 rendering the shared dataset styling."
             >
               <Chart
                 type="radar"
@@ -1079,7 +1063,7 @@ export const CustomOptions = () => (
           <ComparisonItem>
             <ChartCard
               chartName="Chart 2"
-              description="Chart 2 rendering the same shared dataset colors."
+              description="Chart 2 rendering the same dataset styling."
             >
               <Chart
                 type="radar"
@@ -1200,6 +1184,7 @@ export const CustomOptions = () => (
                       min: 0,
                       max: 160,
                       ticks: {
+                        display: true,
                         stepSize: 40,
                       },
                     },
@@ -1378,6 +1363,43 @@ export const CustomOptions = () => (
             </ChartCard>
           </ComparisonItem>
         </ComparisonGrid>
+      </section>
+      <section css={pageSection}>
+        <SectionHeading
+          title="Download Placement"
+          description="Both engines support all four shared download placements."
+        />
+
+        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((placement) => (
+          <ComparisonGrid key={placement}>
+            <ComparisonItem>
+              <ChartCard chartName="Chart 1" description={placement}>
+                <Chart
+                  type="radar"
+                  engine="chart-1"
+                  data={singleSeriesData}
+                  effect="none"
+                  showDownload
+                  downloadPlacement={placement}
+                  options={{ height: 450, showLegend: false }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+            <ComparisonItem>
+              <ChartCard chartName="Chart 2" description={placement}>
+                <Chart
+                  type="radar"
+                  engine="chart-2"
+                  data={singleSeriesData}
+                  effect="none"
+                  showDownload
+                  downloadPlacement={placement}
+                  options={{ height: 450, showLegend: false }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+          </ComparisonGrid>
+        ))}
       </section>
     </div>
   </main>

@@ -17,18 +17,19 @@ const NETWORK_GRAPH_EFFECTS = [
   'progressive-trace',
   'elastic-glide',
   'staggered-reveal',
-] as const satisfies ChartJSEffect[];
+] as const satisfies readonly ChartJSEffect[];
 
 const isNetworkGraphEffect = (effect: ChartEffect | undefined): effect is ChartJSEffect =>
-  effect !== undefined && (NETWORK_GRAPH_EFFECTS as ChartEffect[]).includes(effect);
+  effect !== undefined && (NETWORK_GRAPH_EFFECTS as readonly ChartEffect[]).includes(effect);
 
 const resolveEffect = (effect: ChartEffect | undefined): ChartJSEffect | undefined =>
   isNetworkGraphEffect(effect) ? effect : undefined;
 
 const resolveColors = (colors: EngineRendererProps['colors']): NetworkGraphColors | undefined => {
   if (!colors) return undefined;
+
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
     axisLine: colors.axisLine,
     grid: colors.grid,
@@ -39,6 +40,7 @@ const resolveColors = (colors: EngineRendererProps['colors']): NetworkGraphColor
 };
 
 const resolveData = (data: EngineRendererProps['data']): NetworkGraphData => ({
+  label: data.series[0]?.label ?? 'Network',
   nodes: (data.nodes ?? []).map((node) =>
     compactObject({
       id: node.id,

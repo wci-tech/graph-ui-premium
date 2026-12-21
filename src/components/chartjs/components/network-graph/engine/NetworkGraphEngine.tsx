@@ -36,11 +36,11 @@ export const NetworkGraphEngine = (props: NetworkGraphProps) => {
   );
   const mergedOptions = useMemo<NetworkGraphOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
+      ...options,
       animation: {
-        ...options?.animation,
         ...effectConfig?.options?.animation,
+        ...options?.animation,
       },
     }),
     [options, effectConfig?.options],

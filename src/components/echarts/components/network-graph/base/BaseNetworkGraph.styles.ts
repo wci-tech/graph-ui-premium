@@ -8,51 +8,46 @@ import type { NetworkGraphCrosshair, NetworkGraphOptions } from '../NetworkGraph
 
 import { NETWORK_GRAPH_CONFIG } from './BaseNetworkGraph.constants';
 
-const getHeight = (height?: number | string): string => {
-  if (typeof height === 'number') return `${height}px`;
-  return height ?? `var(--network-graph-height, ${NETWORK_GRAPH_CONFIG.defaultHeight})`;
-};
-
 const getWrapperStyles = (theme: ITheme, options?: NetworkGraphOptions) => css`
   position: relative;
   width: 100%;
   min-width: 0;
-  height: ${getHeight(options?.height)};
   background-color: ${options?.chartBackground ?? 'var(--network-graph-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 
-const getHorizontalCrosshairStyles = (top: number) => css`
+const getHorizontalCrosshairStyles = (crosshair: NetworkGraphCrosshair, color: string) => css`
   position: absolute;
-  top: ${top}px;
-  right: 0;
-  left: 0;
+  top: ${crosshair.y}px;
+  left: ${crosshair.left}px;
+  width: ${crosshair.width}px;
   z-index: 10;
-  border-top: ${NETWORK_GRAPH_CONFIG.crosshairWidth}px dashed var(--wci-chart-axis-line);
+  border-top: ${NETWORK_GRAPH_CONFIG.crosshairWidth}px dashed ${color};
   pointer-events: none;
 `;
 
-const getVerticalCrosshairStyles = (left: number) => css`
+const getVerticalCrosshairStyles = (crosshair: NetworkGraphCrosshair, color: string) => css`
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: ${left}px;
+  top: ${crosshair.top}px;
+  left: ${crosshair.x}px;
+  height: ${crosshair.height}px;
   z-index: 10;
-  border-left: ${NETWORK_GRAPH_CONFIG.crosshairWidth}px dashed var(--wci-chart-axis-line);
+  border-left: ${NETWORK_GRAPH_CONFIG.crosshairWidth}px dashed ${color};
   pointer-events: none;
 `;
 
 export const useStyles = (
   options: NetworkGraphOptions | undefined,
   crosshair: NetworkGraphCrosshair,
+  crosshairColor = 'var(--wci-chart-axis-line)',
 ) => {
   const { theme } = useTheme();
   return useMemo(
     () => ({
       wrapper: getWrapperStyles(theme, options),
-      horizontalCrosshair: getHorizontalCrosshairStyles(crosshair.y),
-      verticalCrosshair: getVerticalCrosshairStyles(crosshair.x),
+      horizontalCrosshair: getHorizontalCrosshairStyles(crosshair, crosshairColor),
+      verticalCrosshair: getVerticalCrosshairStyles(crosshair, crosshairColor),
     }),
-    [theme, options, crosshair.x, crosshair.y],
+    [theme, options, crosshair, crosshairColor],
   );
 };

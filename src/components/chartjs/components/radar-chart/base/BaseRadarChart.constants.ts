@@ -1,5 +1,9 @@
 export const RADAR_CHART_CONFIG = {
-  defaultHeight: 450,
+  defaultHeight: '450px',
+  animationDuration: 1800,
+  minimumMaxValue: 100,
+  maxValueScale: 1.1,
+  splitNumber: 5,
   borderWidth: 2,
   pointRadius: 6,
   pointHoverRadius: 8,
@@ -8,5 +12,16 @@ export const RADAR_CHART_CONFIG = {
   backgroundOpacity: 0.2,
   haloRadiusOffset: 5,
   haloOpacity: 0.25,
+  labelFontSize: 12,
+  labelPadding: 10,
   tooltipCaretPadding: 16,
+  tooltipBorderWidth: 1,
+  crosshairWidth: 1,
+  crosshairDash: [4, 4] as const,
+  layoutPadding: { top: 10, right: 10, bottom: 16, left: 10 },
+  legend: {
+    boxWidth: 14,
+    boxHeight: 10,
+    padding: 16,
+  },
 } as const;

@@ -6,38 +6,33 @@ import { useTheme } from '@wci-tech/core-ui-premium';
 
 import type { CrosshairStyleProps, PieChartOptions } from '../PieChart.types';
 
-const getHeight = (height?: number | string): string => {
-  if (typeof height === 'number') return `${height}px`;
-
-  return height ?? 'var(--pie-chart-height, 400px)';
-};
+import { PIE_CHART_CONFIG } from './BasePieChart.constants';
 
 const getWrapperStyles = (theme: ITheme, options?: PieChartOptions) => css`
   position: relative;
   width: 100%;
-  height: ${getHeight(options?.height)};
-  overflow: hidden;
+  min-width: 0;
   background-color: ${options?.chartBackground ?? 'var(--pie-chart-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 
-const getCrosshairStyles = ({ x, y, color }: CrosshairStyleProps) => ({
+const getCrosshairStyles = ({ x, y, left, top, width, height, color }: CrosshairStyleProps) => ({
   horizontal: css`
     position: absolute;
     top: ${y}px;
-    right: 0;
-    left: 0;
+    left: ${left}px;
+    width: ${width}px;
     z-index: 10;
-    border-top: 1px dashed ${color};
+    border-top: ${PIE_CHART_CONFIG.crosshairWidth}px dashed ${color};
     pointer-events: none;
   `,
   vertical: css`
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: ${top}px;
+    height: ${height}px;
     left: ${x}px;
     z-index: 10;
-    border-left: 1px dashed ${color};
+    border-left: ${PIE_CHART_CONFIG.crosshairWidth}px dashed ${color};
     pointer-events: none;
   `,
 });

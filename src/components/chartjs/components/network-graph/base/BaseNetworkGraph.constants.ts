@@ -1,5 +1,8 @@
 export const NETWORK_GRAPH_CONFIG = {
   defaultHeight: '400px',
+  animationDuration: 1800,
+  nodeHoverScale: 1.25,
+  tooltipBorderWidth: 1,
   nodeRadius: 12,
   nodeHoverRadius: 15,
   edgeWidth: 2,

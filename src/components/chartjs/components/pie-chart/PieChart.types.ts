@@ -10,7 +10,7 @@ import type { ChartCustomStyles, DownloadPlacement } from '@/engines/engine.type
 export type PieChartEffect = ChartJSEffect;
 
 export interface PieChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly label?: string;
   readonly border?: string;
   readonly crosshair?: string;
@@ -36,6 +36,7 @@ export type PieChartOptions = ChartJSOptions & {
 };
 
 export interface PieChartProps {
+  readonly label?: string;
   readonly labels: string[];
   readonly data: number[];
 
@@ -67,6 +68,7 @@ export interface PieChartProps {
 
 export type PieChartHookProps = Pick<
   PieChartProps,
+  | 'label'
   | 'labels'
   | 'data'
   | 'colors'
@@ -82,6 +84,7 @@ export interface PieChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface PieChartHookReturn {

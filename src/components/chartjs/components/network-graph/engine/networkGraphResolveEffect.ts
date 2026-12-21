@@ -11,6 +11,6 @@ export const resolveNetworkGraphEffect = (
   if (!effect || effect === 'none') {
     return undefined;
   }
-  const module = getComponent(effect) as ChartJSEffectStyleModule;
-  return module.resolve() as NetworkGraphResolvedConfig | undefined;
+  const module = getComponent(effect) as ChartJSEffectStyleModule | undefined;
+  return module?.resolve() as NetworkGraphResolvedConfig | undefined;
 };

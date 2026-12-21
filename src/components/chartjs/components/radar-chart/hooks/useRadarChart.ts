@@ -1,13 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import { RADAR_CHART_CONFIG } from '../base/BaseRadarChart.constants';
 import {
   createRadarChartData,
   createRadarChartOptions,
+  createRadarCrosshairPlugin,
   resolveRadarChartColors,
 } from '../base/BaseRadarChart.utils';
 import type {
@@ -21,15 +23,20 @@ export const useRadarChart = ({
   labels,
   colors,
   options,
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'radar-chart-test-id',
 }: RadarChartHookProps): RadarChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<RadarChartResolvedColors>();
+
+  const events = (options as Record<string, unknown> | undefined)?.['events'];
+  const crosshairEnabled =
+    options?.crosshair === true && !(Array.isArray(events) && events.length === 0);
 
   useLayoutEffect(() => {
     setRootElement(wrapperRef.current);
@@ -39,7 +46,14 @@ export const useRadarChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveRadarChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const processedData = useMemo<RadarChartHookReturn['processedData']>(() => {
     if (!resolvedColors || !rootElement) {
@@ -49,27 +63,35 @@ export const useRadarChart = ({
       };
     }
 
-    return createRadarChartData({
-      labels,
-      data,
-      colors: resolvedColors,
-      rootElement,
-    });
-  }, [data, labels, resolvedColors, rootElement]);
+    return createRadarChartData(
+      compactObject({
+        labels,
+        data,
+        colors: resolvedColors,
+        rootElement,
+        options,
+      }),
+    );
+  }, [data, labels, resolvedColors, rootElement, options]);
 
   const radarOptions = useMemo<RadarChartHookReturn['radarOptions']>(() => {
-    if (!resolvedColors) return undefined;
+    if (!resolvedColors || !rootElement) return undefined;
 
     return createRadarChartOptions(
       compactObject({
         options,
         colors: resolvedColors,
+        data,
+        rootElement,
+        crosshairColor: colors?.axisLine ? resolvedColors.axisLine : resolvedColors.axisText,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [options, data, resolvedColors, rootElement, colors?.axisLine]);
 
   const plugins = useMemo<RadarChartHookReturn['plugins']>(
     () => [
+      LegendSpacingPlugin,
+      createRadarCrosshairPlugin(),
       createPointHaloPlugin({
         enabled: true,
         radiusOffset: RADAR_CHART_CONFIG.haloRadiusOffset,
@@ -85,8 +107,9 @@ export const useRadarChart = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
+        'data-crosshair': crosshairEnabled,
       }),
-    [className, effect, testId],
+    [className, effect, testId, crosshairEnabled],
   );
 
   const isReady =

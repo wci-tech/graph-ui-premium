@@ -1,8 +1,7 @@
 import type { PointerEvent } from 'react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -24,6 +23,10 @@ import type {
 const INITIAL_CROSSHAIR: NetworkGraphCrosshair = {
   x: 0,
   y: 0,
+  left: 0,
+  top: 0,
+  width: 0,
+  height: 0,
   visible: false,
 };
 
@@ -37,6 +40,7 @@ export const useNetworkGraph = ({
   className,
   testId = 'echarts-network-graph-test-id',
 }: NetworkGraphHookProps): NetworkGraphHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<NetworkGraphResolvedColors>();
@@ -50,7 +54,14 @@ export const useNetworkGraph = ({
   useLayoutEffect(() => {
     if (!rootElement) return;
     setResolvedColors(resolveNetworkGraphColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<NetworkGraphDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;
@@ -64,7 +75,7 @@ export const useNetworkGraph = ({
     );
   }, [data, options, resolvedColors, rootElement]);
 
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<NetworkGraphHookReturn['chartOptions']>(() => {
     if (!definition) return undefined;
     const generatedOptions = createEChartsOptions(definition);
     const animatedOptions = applyEChartsSeriesAnimation(generatedOptions, options);
@@ -82,29 +93,48 @@ export const useNetworkGraph = ({
     [className, crosshairEnabled, effect, testId],
   );
 
+  const handlePointerLeave = useCallback(() => {
+    setCrosshair((current) => (current.visible ? { ...current, visible: false } : current));
+  }, []);
+
   const handlePointerMove = useCallback(
     (event: PointerEvent<HTMLDivElement>) => {
       if (!crosshairEnabled) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
+
+      const target = event.target;
+      const surface = target instanceof Element ? target.closest('canvas, svg') : null;
+
+      if (!surface || surface.closest('[data-testid="chart-download-popover"], button')) {
+        handlePointerLeave();
+        return;
+      }
+
+      const wrapper = event.currentTarget;
+      const bounds = wrapper.getBoundingClientRect();
+      const surfaceBounds = surface.getBoundingClientRect();
+
+      // Convert viewport positions to wrapper-local CSS coordinates during effects.
+      const scaleX = bounds.width / (wrapper.offsetWidth || bounds.width || 1);
+      const scaleY = bounds.height / (wrapper.offsetHeight || bounds.height || 1);
+
+      if (!scaleX || !scaleY) return;
+
       setCrosshair({
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
+        x: (event.clientX - bounds.left) / scaleX - wrapper.clientLeft,
+        y: (event.clientY - bounds.top) / scaleY - wrapper.clientTop,
+        left: (surfaceBounds.left - bounds.left) / scaleX - wrapper.clientLeft,
+        top: (surfaceBounds.top - bounds.top) / scaleY - wrapper.clientTop,
+        width: surfaceBounds.width / scaleX,
+        height: surfaceBounds.height / scaleY,
         visible: true,
       });
     },
-    [crosshairEnabled],
+    [crosshairEnabled, handlePointerLeave],
   );
 
-  const handlePointerLeave = useCallback(() => {
-    setCrosshair((current) =>
-      current.visible
-        ? {
-            ...current,
-            visible: false,
-          }
-        : current,
-    );
-  }, []);
+  useLayoutEffect(() => {
+    if (!crosshairEnabled) handlePointerLeave();
+  }, [crosshairEnabled, handlePointerLeave]);
 
   const isReady =
     rootElement !== null &&
