@@ -1,3 +1,4 @@
+import { isString } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, LineSeriesOption } from 'echarts';
 import type { TopLevelFormatterParams } from 'echarts/types/dist/shared';
 
@@ -9,25 +10,10 @@ import type {
   ScatterLineChartResolvedSeries,
 } from './base/BaseScatterLineChart.utils';
 
-type ScatterLineTooltipValue = readonly [number, number] | readonly [string, string];
+type ScatterLineTooltipValue = [number, number] | [string, string];
 
 const isScatterLineTooltipValue = (value: unknown): value is ScatterLineTooltipValue =>
   Array.isArray(value) && value.length >= 2;
-
-const getPointRadius = (item: ScatterLineChartResolvedSeries): number =>
-  item.pointRadius !== undefined && item.pointRadius > 0
-    ? item.pointRadius
-    : SCATTER_LINE_CHART_CONFIG.pointRadius;
-
-const getLineWidth = (item: ScatterLineChartResolvedSeries): number =>
-  item.borderWidth !== undefined && item.borderWidth > 0
-    ? item.borderWidth
-    : SCATTER_LINE_CHART_CONFIG.lineWidth;
-
-const getSmoothness = (definition: ScatterLineChartDefinition): boolean | number =>
-  definition.appearance === 'basic'
-    ? SCATTER_LINE_CHART_CONFIG.basicSmoothness
-    : SCATTER_LINE_CHART_CONFIG.smoothSmoothness;
 
 const createScatterLineSeries = ({
   item,
@@ -38,8 +24,8 @@ const createScatterLineSeries = ({
   readonly index: number;
   readonly appearance: ScatterLineChartDefinition['appearance'];
 }): LineSeriesOption => {
-  const pointRadius = getPointRadius(item);
-  const lineWidth = getLineWidth(item);
+  const pointRadius = item.pointRadius;
+  const lineWidth = item.borderWidth;
 
   return {
     id: `scatter-line-series-${index}`,
@@ -50,15 +36,10 @@ const createScatterLineSeries = ({
       appearance === 'basic'
         ? SCATTER_LINE_CHART_CONFIG.basicSmoothness
         : SCATTER_LINE_CHART_CONFIG.smoothSmoothness,
-    showSymbol: true,
+    showSymbol: pointRadius > 0,
     showAllSymbol: true,
-    symbol: 'circle',
-    symbolSize: pointRadius,
-    animation: true,
-    animationDuration: SCATTER_LINE_CHART_CONFIG.animationDuration,
-    animationDurationUpdate: SCATTER_LINE_CHART_CONFIG.animationDuration,
-    animationEasing: 'cubicOut',
-    animationEasingUpdate: 'cubicOut',
+    symbol: pointRadius > 0 ? 'circle' : 'none',
+    symbolSize: pointRadius * 2,
     lineStyle: {
       width: lineWidth,
       color: item.color,
@@ -72,8 +53,11 @@ const createScatterLineSeries = ({
       shadowOffsetY: 0,
     },
     emphasis: {
-      focus: 'series',
-      scale: SCATTER_LINE_CHART_CONFIG.pointHoverScale,
+      focus: 'none',
+      scale:
+        pointRadius > 0 && item.pointHoverRadius > pointRadius
+          ? item.pointHoverRadius / pointRadius
+          : false,
       itemStyle: {
         color: item.pointColor,
         borderColor: getEChartsAlphaColor(item.pointColor, SCATTER_LINE_CHART_CONFIG.haloOpacity),
@@ -104,15 +88,26 @@ const createScatterLineSeries = ({
   };
 };
 
+const HTML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character] ?? character);
+
 const formatTooltip = (params: TopLevelFormatterParams): string => {
   const items = Array.isArray(params) ? params : [params];
 
   return items
     .map((item) => {
       const value = isScatterLineTooltipValue(item.value) ? item.value : [];
-      const seriesName = typeof item.seriesName === 'string' ? item.seriesName : 'Data';
+      const seriesName = isString(item.seriesName) ? item.seriesName : 'Data';
 
-      return `${seriesName}: <b>[${value[0] ?? '-'}, ${value[1] ?? '-'}]</b>`;
+      return `${escapeHtml(seriesName)}: (${escapeHtml(String(value[0] ?? '-'))}, ${escapeHtml(String(value[1] ?? '-'))})`;
     })
     .join('<br/>');
 };
@@ -121,6 +116,9 @@ export const getScatterLineConfig = (definition: ScatterLineChartDefinition): EC
   const { series, appearance, scatterLineChartColors: colors } = definition;
 
   return {
+    ...(definition.chartBackground !== undefined
+      ? { backgroundColor: definition.chartBackground }
+      : {}),
     animation: true,
     animationThreshold: 10000,
     animationDuration: SCATTER_LINE_CHART_CONFIG.animationDuration,
@@ -129,19 +127,24 @@ export const getScatterLineConfig = (definition: ScatterLineChartDefinition): EC
     animationEasingUpdate: 'cubicOut',
     tooltip: {
       trigger: 'item',
+      confine: true,
       backgroundColor: colors.tooltipBackground,
       borderColor: colors.tooltipBorder,
+      borderWidth: 1,
       textStyle: {
         color: colors.tooltipText,
       },
       axisPointer: {
         show: false,
+        type: 'none',
+        lineStyle: { color: colors.axisText, width: 1, type: 'dashed' },
+        crossStyle: { color: colors.axisText, width: 1, type: 'dashed' },
       },
       formatter: formatTooltip,
     },
     legend: {
       show: true,
-      top: SCATTER_LINE_CHART_CONFIG.legend.top,
+      bottom: SCATTER_LINE_CHART_CONFIG.legend.bottom,
       left: 'center',
       itemWidth: SCATTER_LINE_CHART_CONFIG.legend.itemWidth,
       itemHeight: SCATTER_LINE_CHART_CONFIG.legend.itemHeight,
@@ -161,9 +164,7 @@ export const getScatterLineConfig = (definition: ScatterLineChartDefinition): EC
     xAxis: {
       type: 'value',
       position: 'bottom',
-      min: 'dataMin',
-      max: 'dataMax',
-      boundaryGap: ['0%', '0%'],
+      scale: true,
       axisLabel: {
         show: true,
         color: colors.axisText,
@@ -186,13 +187,14 @@ export const getScatterLineConfig = (definition: ScatterLineChartDefinition): EC
       splitLine: {
         show: true,
         lineStyle: {
-          type: 'dashed',
+          type: 'solid',
           color: colors.grid,
         },
       },
     },
     yAxis: {
       type: 'value',
+      scale: false,
       axisLabel: {
         show: true,
         color: colors.axisText,
@@ -214,7 +216,7 @@ export const getScatterLineConfig = (definition: ScatterLineChartDefinition): EC
       splitLine: {
         show: true,
         lineStyle: {
-          type: 'dashed',
+          type: 'solid',
           color: colors.grid,
         },
       },

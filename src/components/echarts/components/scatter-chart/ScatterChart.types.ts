@@ -10,13 +10,16 @@ import type { ScatterChartDefinition } from './base/BaseScatterChart.utils';
 
 export type ScatterChartEffect = EChartsEffect;
 
-export type ScatterChartPoint = readonly [number, number];
+export type ScatterChartPoint = [number, number];
 
 export interface ScatterChartSeries {
   readonly label: string;
   readonly data: ScatterChartPoint[];
   readonly color?: string;
+  readonly pointColor?: string;
   readonly pointRadius?: number;
+  readonly pointHoverRadius?: number;
+  readonly borderWidth?: number;
 }
 
 export interface ScatterChartData {
@@ -24,7 +27,7 @@ export interface ScatterChartData {
 }
 
 export interface ScatterChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;
@@ -46,7 +49,11 @@ export type ScatterChartOptions = EChartsOption & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
   readonly pointRadius?: number;
+  readonly pointHoverRadius?: number;
 };
 
 export interface ScatterChartProps {
@@ -85,7 +92,7 @@ export interface ScatterChartWrapperProps {
 export interface ScatterChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: ScatterChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: ScatterChartOptions | undefined;
   readonly wrapperProps: ScatterChartWrapperProps;
   readonly isReady: boolean;
 }

@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useStackedAreaChart } from '../hooks/useStackedAreaChart';
 
+import { useStyles } from './BaseStackedAreaChart.styles';
 import type { BaseStackedAreaChartProps } from './BaseStackedAreaChart.types';
 
 const BaseStackedAreaChart = ({
@@ -22,6 +24,7 @@ const BaseStackedAreaChart = ({
   className,
   testId = 'echarts-stacked-area-chart-test-id',
 }: BaseStackedAreaChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useStackedAreaChart(
     compactObject({
       data,
@@ -36,7 +39,8 @@ const BaseStackedAreaChart = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -48,7 +52,10 @@ const BaseStackedAreaChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

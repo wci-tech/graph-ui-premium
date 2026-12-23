@@ -1,20 +1,20 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useScatterChart } from '../hooks/useScatterChart';
 
+import { useStyles } from './BaseScatterChart.styles';
 import type { BaseScatterChartProps } from './BaseScatterChart.types';
-
-const DEFAULT_SCATTER_CHART_ID = 'echarts-scatter-chart';
 
 const BaseScatterChart = ({
   data,
   colors,
   options,
-  chartId = DEFAULT_SCATTER_CHART_ID,
+  chartId,
   effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
@@ -23,6 +23,8 @@ const BaseScatterChart = ({
   className,
   testId = 'echarts-scatter-chart-test-id',
 }: BaseScatterChartProps) => {
+  const styles = useStyles(options);
+
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useScatterChart(
     compactObject({
       data,
@@ -36,21 +38,25 @@ const BaseScatterChart = ({
     }),
   );
 
-  const eChartsProps = compactObject({
-    chartId,
-    options: chartOptions,
-    showDownload,
-    downloadPlacement,
-    customStyles: rendererCustomStyles,
-  });
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
-    <div
-      ref={wrapperRef}
-      {...wrapperProps}
-      css={[customStyles?.wrapper, rendererCustomStyles?.container]}
-    >
-      <div css={customStyles?.chart}>{isReady ? <ECharts {...eChartsProps} /> : null}</div>
+    <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
+      {isReady && chartOptions ? (
+        <ECharts
+          {...compactObject({
+            chartId,
+            options: chartOptions,
+            showDownload,
+            downloadPlacement,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
+          })}
+        />
+      ) : null}
     </div>
   );
 };

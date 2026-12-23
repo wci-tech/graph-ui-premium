@@ -1,7 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
+import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import { SCATTER_LINE_CHART_CONFIG } from '../base/BaseScatterLineChart.constants';
@@ -27,6 +29,7 @@ export const useScatterLineChart = ({
   className,
   testId = 'scatter-line-chart-test-id',
 }: ScatterLineChartHookProps): ScatterLineChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<ScatterLineChartResolvedColors>();
@@ -47,7 +50,14 @@ export const useScatterLineChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveScatterLineChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js Scatter Line data after all colors
@@ -75,21 +85,24 @@ export const useScatterLineChart = ({
    * Build Chart.js options using resolved semantic colors.
    */
   const scatterLineOptions = useMemo<ScatterLineChartHookReturn['scatterLineOptions']>(() => {
-    if (!resolvedColors) return undefined;
+    if (!resolvedColors || !rootElement) return undefined;
 
     return createScatterLineChartOptions(
       compactObject({
         options,
         colors: resolvedColors,
+        rootElement,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [options, resolvedColors, rootElement]);
 
   /**
    * Scatter Line-specific Chart.js plugins.
    */
   const plugins = useMemo<ScatterLineChartHookReturn['plugins']>(
     () => [
+      CrosshairPlugin,
+      LegendSpacingPlugin,
       createPointHaloPlugin({
         enabled: true,
         radiusOffset: SCATTER_LINE_CHART_CONFIG.haloRadiusOffset,

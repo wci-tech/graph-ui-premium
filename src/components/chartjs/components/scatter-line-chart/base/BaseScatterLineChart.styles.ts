@@ -6,18 +6,12 @@ import { useTheme } from '@wci-tech/core-ui-premium';
 
 import type { ScatterLineChartOptions } from '../ScatterLineChart.types';
 
-const getHeight = (height?: number | string): string => {
-  if (typeof height === 'number') return `${height}px`;
-
-  return height ?? 'var(--scatter-line-chart-height, 400px)';
-};
-
 const getWrapperStyles = (theme: ITheme, options?: ScatterLineChartOptions) => css`
   position: relative;
   width: 100%;
-  height: ${getHeight(options?.height)};
   min-width: 0;
-  background-color: transparent;
+  background-color: ${options?.chartBackground ??
+  'var(--scatter-line-chart-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 

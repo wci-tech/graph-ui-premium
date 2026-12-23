@@ -16,7 +16,9 @@ export interface StackedAreaChartSeries {
   readonly color?: string;
   readonly pointColor?: string;
   readonly pointRadius?: number;
+  readonly pointHoverRadius?: number;
   readonly borderWidth?: number;
+  readonly tension?: number;
 }
 
 export interface StackedAreaChartData {
@@ -25,7 +27,7 @@ export interface StackedAreaChartData {
 }
 
 export interface StackedAreaChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;
@@ -47,6 +49,10 @@ export type StackedAreaChartOptions = EChartsOption & {
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly isBoxVisible?: boolean;
+  readonly fillOpacity?: number;
+  readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
 };
 
 export interface StackedAreaChartProps {
@@ -82,12 +88,13 @@ export interface StackedAreaChartWrapperProps {
   readonly 'data-testid'?: string;
   readonly 'data-appearance'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface StackedAreaChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: StackedAreaChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: StackedAreaChartOptions | undefined;
   readonly wrapperProps: StackedAreaChartWrapperProps;
   readonly isReady: boolean;
 }

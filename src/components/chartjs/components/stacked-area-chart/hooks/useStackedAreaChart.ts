@@ -1,7 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
+import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 import { createPointHaloPlugin } from '@/components/chartjs/plugin/PointHaloPlugin';
 
 import { STACKED_AREA_CHART_CONFIG } from '../base/BaseStackedAreaChart.constants';
@@ -22,12 +24,13 @@ export const useStackedAreaChart = ({
   colors,
   options,
   appearance = 'smooth',
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'stacked-area-chart-test-id',
 }: StackedAreaChartHookProps): StackedAreaChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<StackedAreaChartResolvedColors>();
@@ -42,7 +45,14 @@ export const useStackedAreaChart = ({
     }
 
     setResolvedColors(resolveStackedAreaChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const processedData = useMemo<StackedAreaChartHookReturn['processedData']>(() => {
     if (!resolvedColors || !rootElement) {
@@ -65,7 +75,7 @@ export const useStackedAreaChart = ({
   }, [appearance, data, labels, options?.fillOpacity, resolvedColors, rootElement]);
 
   const stackedAreaOptions = useMemo<StackedAreaChartHookReturn['stackedAreaOptions']>(() => {
-    if (!resolvedColors) {
+    if (!resolvedColors || !rootElement) {
       return undefined;
     }
 
@@ -73,12 +83,15 @@ export const useStackedAreaChart = ({
       compactObject({
         options,
         colors: resolvedColors,
+        rootElement,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [options, resolvedColors, rootElement]);
 
   const plugins = useMemo<StackedAreaChartHookReturn['plugins']>(
     () => [
+      CrosshairPlugin,
+      LegendSpacingPlugin,
       createPointHaloPlugin({
         enabled: true,
         radiusOffset: STACKED_AREA_CHART_CONFIG.haloRadiusOffset,
@@ -95,8 +108,9 @@ export const useStackedAreaChart = ({
         'data-testid': testId,
         'data-appearance': appearance,
         'data-effect': effect,
+        'data-crosshair': options?.crosshair ?? false,
       }),
-    [appearance, className, effect, testId],
+    [appearance, className, effect, options?.crosshair, testId],
   );
 
   const isReady =
