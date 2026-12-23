@@ -34,19 +34,30 @@ export const StackedAreaChartEngine = (props: StackedAreaChartProps) => {
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
-    [effectConfig, customStyles],
+    [
+      effectConfig?.customStyles?.wrapper,
+      effectConfig?.customStyles?.chart,
+      customStyles?.wrapper,
+      customStyles?.chart,
+    ],
   );
 
   const mergedOptions = useMemo<StackedAreaChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
-      animation: {
-        ...options?.animation,
-        ...effectConfig?.options?.animation,
-      },
+      ...options,
+      ...((options as Record<string, unknown> | undefined)?.['animation'] === false ||
+      (options?.animation === undefined &&
+        (effectConfig?.options as Record<string, unknown> | undefined)?.['animation'] === false)
+        ? {}
+        : {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }),
     }),
-    [options, effectConfig?.options],
+    [effectConfig?.options, options],
   );
 
   const baseStackedAreaChartProps = compactObject({

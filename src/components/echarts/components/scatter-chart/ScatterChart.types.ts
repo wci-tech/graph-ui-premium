@@ -10,7 +10,7 @@ import type { ScatterChartDefinition } from './base/BaseScatterChart.utils';
 
 export type ScatterChartEffect = EChartsEffect;
 
-export type ScatterChartPoint = readonly [number, number];
+export type ScatterChartPoint = [number, number];
 
 export interface ScatterChartSeries {
   readonly label: string;
@@ -27,7 +27,7 @@ export interface ScatterChartData {
 }
 
 export interface ScatterChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;

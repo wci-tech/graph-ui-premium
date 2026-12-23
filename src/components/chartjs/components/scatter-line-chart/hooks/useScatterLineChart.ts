@@ -50,7 +50,14 @@ export const useScatterLineChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveScatterLineChartColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js Scatter Line data after all colors

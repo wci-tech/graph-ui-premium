@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
@@ -25,6 +26,7 @@ const BaseNetworkGraph = ({
   const {
     wrapperRef,
     chartOptions,
+    definition,
     wrapperProps,
     crosshair,
     handlePointerMove,
@@ -43,8 +45,9 @@ const BaseNetworkGraph = ({
     }),
   );
 
-  const styles = useStyles(options, crosshair);
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const styles = useStyles(options, crosshair, definition?.networkGraphColors.axisLine);
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div
@@ -53,22 +56,24 @@ const BaseNetworkGraph = ({
       css={wrapperStyles}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
     >
       {isReady && chartOptions ? (
-        <div css={customStyles?.chart}>
-          <ECharts
-            key={`${chartId ?? 'network'}-${effect}`}
-            {...compactObject({
-              chartId,
-              options: chartOptions,
-              showDownload,
-              downloadPlacement,
-              customStyles: rendererCustomStyles,
-            })}
-          />
-        </div>
+        <ECharts
+          key={`${chartId ?? 'network'}-${effect}`}
+          {...compactObject({
+            chartId,
+            options: chartOptions,
+            showDownload,
+            downloadPlacement,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
+          })}
+        />
       ) : null}
-      {options?.crosshair === true && crosshair.visible ? (
+      {wrapperProps['data-crosshair'] === true && crosshair.visible ? (
         <>
           <div css={styles.horizontalCrosshair} />
           <div css={styles.verticalCrosshair} />

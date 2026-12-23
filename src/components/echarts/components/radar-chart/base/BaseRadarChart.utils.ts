@@ -1,3 +1,4 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -14,15 +15,17 @@ import type {
   RadarChartSeries,
 } from '../RadarChart.types';
 
-const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
+import { RADAR_CHART_CONFIG } from './BaseRadarChart.constants';
 
-type TooltipTrigger = 'item' | 'axis' | 'none';
-type AxisPointerType = 'line' | 'shadow' | 'none' | 'cross';
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
 export type RadarChartResolvedSeries = EChartsSeriesDefinition & {
   readonly label: string;
   readonly data: number[];
   readonly color: string;
+  readonly pointColor?: string;
+  readonly pointRadius?: number;
+  readonly borderWidth?: number;
 };
 
 export type RadarChartDefinition = EChartsDefinition & {
@@ -32,15 +35,14 @@ export type RadarChartDefinition = EChartsDefinition & {
   readonly radarChartColors: RadarChartResolvedColors;
   readonly boldLabels: boolean;
   readonly boldLegends: boolean;
+  readonly showLegend: boolean;
+  readonly chartBackground?: string;
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[RadarChart] Missing required CSS variable "${variableName}".`);
@@ -50,7 +52,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -59,13 +61,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -74,7 +76,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   throw new Error(`[RadarChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -94,22 +96,22 @@ export const resolveRadarChartColors = (
     series,
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -134,15 +136,18 @@ const getSeriesColor = (
 
 const resolveSeries = (
   element: HTMLElement,
-  series: readonly RadarChartSeries[],
+  series: RadarChartSeries[],
   colors: RadarChartResolvedColors,
 ): RadarChartResolvedSeries[] => {
   const styles = getComputedStyle(element);
 
   return series.map((item, index) => ({
     label: item.label,
-    data: [...item.data],
+    data: Array.from(item.data, (value) => (isFinite(value) ? value : 0)),
     color: getSeriesColor(item, index, colors, styles),
+    ...(item.pointColor !== undefined ? { pointColor: resolveColor(styles, item.pointColor) } : {}),
+    ...(item.pointRadius !== undefined ? { pointRadius: item.pointRadius } : {}),
+    ...(item.borderWidth !== undefined ? { borderWidth: item.borderWidth } : {}),
   }));
 };
 
@@ -163,78 +168,146 @@ export const createRadarChartDefinition = ({
   radarChartColors: colors,
   boldLabels: options?.boldLabels ?? false,
   boldLegends: options?.boldLegends ?? false,
+  showLegend:
+    typeof asRecord(options?.legend)['show'] === 'boolean'
+      ? asRecord(options?.legend)['show'] === true
+      : (options?.showLegend ?? true),
+  ...(options?.chartBackground !== undefined
+    ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+    : {}),
 });
 
-const resolveTooltipTrigger = (value: unknown, fallback: TooltipTrigger): TooltipTrigger =>
-  value === 'item' || value === 'axis' || value === 'none' ? value : fallback;
+/**
+ * Retains the generated radar data when consumers override native series styles.
+ * Explicit native data remains supported for direct renderer consumers.
+ */
+const mergeSeries = (generated: EChartsOption['series'], custom: EChartsOption['series']) => {
+  if (custom === undefined) return generated;
 
-const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): AxisPointerType =>
-  value === 'line' || value === 'shadow' || value === 'none' || value === 'cross'
-    ? value
-    : fallback;
+  const generatedSeries = Array.isArray(generated) ? generated : [generated];
+  const customSeries = Array.isArray(custom) ? custom : [custom];
+
+  return customSeries.map((series, index) => {
+    const base = asRecord(generatedSeries[index]);
+    const override = asRecord(series);
+
+    if (!generatedSeries[index]) return series;
+
+    const styleKeys = ['itemStyle', 'lineStyle', 'areaStyle'] as const;
+    const data = Array.isArray(base['data']) ? base['data'] : [];
+
+    const mergeItemStyle = (item: Record<string, unknown>) => ({
+      ...item,
+      ...(override['symbol'] !== undefined ? { symbol: override['symbol'] } : {}),
+      ...(override['symbolSize'] !== undefined ? { symbolSize: override['symbolSize'] } : {}),
+      ...Object.fromEntries(
+        styleKeys.map((key) => [key, { ...asRecord(item[key]), ...asRecord(override[key]) }]),
+      ),
+      emphasis: {
+        ...asRecord(item['emphasis']),
+        ...asRecord(override['emphasis']),
+        ...Object.fromEntries(
+          styleKeys.map((key) => [
+            key,
+            {
+              ...asRecord(asRecord(item['emphasis'])[key]),
+              ...asRecord(override[key]),
+              ...asRecord(asRecord(override['emphasis'])[key]),
+            },
+          ]),
+        ),
+      },
+    });
+
+    return {
+      ...base,
+      ...override,
+      data:
+        override['data'] ??
+        data.map((item: unknown) => (isObject(item) ? mergeItemStyle(item) : item)),
+    };
+  });
+};
 
 export const mergeRadarChartOptions = (
   generatedOptions: EChartsOption,
   options?: RadarChartOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
-
+): RadarChartOptions => {
   const {
-    crosshair = false,
+    crosshair: _crosshair,
     showLegend,
     boldLabels: _boldLabels,
     boldLegends: _boldLegends,
     isBoxVisible: _isBoxVisible,
+    chartBackground: _chartBackground,
     tooltip,
     legend,
     radar,
+    series,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const generatedTooltip = asRecord(generatedOptions.tooltip);
   const customTooltip = asRecord(tooltip);
-  const generatedPointer = asRecord(generatedTooltip['axisPointer']);
-  const customPointer = asRecord(customTooltip['axisPointer']);
+  const generatedLegend = asRecord(generatedOptions.legend);
+  const customLegend = asRecord(legend);
+  const generatedRadar = asRecord(generatedOptions.radar);
+  const customRadar = asRecord(radar);
 
-  const mergedTooltip = {
-    ...generatedTooltip,
-    ...customTooltip,
-    trigger: crosshair
-      ? 'item'
-      : resolveTooltipTrigger(
-          customTooltip['trigger'],
-          resolveTooltipTrigger(generatedTooltip['trigger'], 'item'),
-        ),
-    axisPointer: {
-      ...generatedPointer,
-      ...customPointer,
-      show: crosshair,
-      type: crosshair
-        ? 'cross'
-        : resolveAxisPointerType(
-            customPointer['type'],
-            resolveAxisPointerType(generatedPointer['type'], 'line'),
-          ),
-      snap: true,
+  const mergeRadar = (override: Record<string, unknown>) => ({
+    ...generatedRadar,
+    ...override,
+    axisName: {
+      ...asRecord(generatedRadar['axisName']),
+      ...asRecord(override['axisName']),
     },
-  };
-
-  const mergedLegend = {
-    ...asRecord(generatedOptions.legend),
-    ...(showLegend !== undefined ? { show: showLegend } : {}),
-    ...asRecord(legend),
-  };
-
-  const mergedRadar = {
-    ...asRecord(generatedOptions.radar),
-    ...asRecord(radar),
-  };
+    ...Object.fromEntries(
+      ['axisLine', 'splitLine', 'splitArea'].map((key) => [
+        key,
+        {
+          ...asRecord(generatedRadar[key]),
+          ...asRecord(override[key]),
+          [key === 'splitArea' ? 'areaStyle' : 'lineStyle']: {
+            ...asRecord(
+              asRecord(generatedRadar[key])[key === 'splitArea' ? 'areaStyle' : 'lineStyle'],
+            ),
+            ...asRecord(asRecord(override[key])[key === 'splitArea' ? 'areaStyle' : 'lineStyle']),
+          },
+        },
+      ]),
+    ),
+  });
 
   return {
     ...generatedOptions,
     ...rest,
-    radar: mergedRadar,
-    legend: mergedLegend,
-    tooltip: mergedTooltip,
-  } as EChartsOption;
+    height: options?.height ?? `var(--radar-chart-height, ${RADAR_CHART_CONFIG.defaultHeight})`,
+    radar: Array.isArray(radar) ? radar : mergeRadar(customRadar),
+    legend: Array.isArray(legend)
+      ? legend
+      : {
+          ...generatedLegend,
+          ...(showLegend !== undefined ? { show: showLegend } : {}),
+          ...customLegend,
+          textStyle: {
+            ...asRecord(generatedLegend['textStyle']),
+            ...asRecord(customLegend['textStyle']),
+          },
+        },
+    tooltip: Array.isArray(tooltip)
+      ? tooltip
+      : {
+          ...generatedTooltip,
+          ...customTooltip,
+          textStyle: {
+            ...asRecord(generatedTooltip['textStyle']),
+            ...asRecord(customTooltip['textStyle']),
+          },
+          axisPointer: {
+            ...asRecord(generatedTooltip['axisPointer']),
+            ...asRecord(customTooltip['axisPointer']),
+          },
+        },
+    ...(series !== undefined ? { series: mergeSeries(generatedOptions.series, series) } : {}),
+  } as RadarChartOptions;
 };

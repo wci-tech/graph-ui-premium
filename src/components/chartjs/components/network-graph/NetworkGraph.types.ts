@@ -22,6 +22,7 @@ export interface NetworkGraphEdge {
 }
 
 export interface NetworkGraphData {
+  readonly label?: string;
   readonly nodes: NetworkGraphNode[];
   readonly edges: NetworkGraphEdge[];
 }

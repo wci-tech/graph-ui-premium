@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { TooltipItem } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -19,20 +20,17 @@ import { SCATTER_LINE_CHART_CONFIG } from './BaseScatterLineChart.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[ScatterLineChart] CSS variable "${variableName}" is not defined.`);
@@ -42,7 +40,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -51,18 +49,18 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
   throw new Error(`[ScatterLineChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -163,8 +161,8 @@ export const createScatterLineChartData = ({
       const pointHoverRadius = Math.max(
         0,
         dataset.pointHoverRadius ??
-        options?.pointHoverRadius ??
-        Math.max(pointRadius, SCATTER_LINE_CHART_CONFIG.pointHoverRadius),
+          options?.pointHoverRadius ??
+          Math.max(pointRadius, SCATTER_LINE_CHART_CONFIG.pointHoverRadius),
       );
 
       return {
@@ -211,7 +209,7 @@ export const createScatterLineChartOptions = ({
   readonly rootElement: HTMLElement;
   readonly colors: ScatterLineChartResolvedColors;
 }): ChartJSOptions => {
-  const optionRecord: Record<string, unknown> | undefined = isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
 
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
@@ -262,24 +260,27 @@ export const createScatterLineChartOptions = ({
 
   return {
     ...nativeOptions,
-    height: options?.height ?? `var(--scatter-line-chart-height, ${SCATTER_LINE_CHART_CONFIG.defaultHeight})`,
+    height:
+      options?.height ??
+      `var(--scatter-line-chart-height, ${SCATTER_LINE_CHART_CONFIG.defaultHeight})`,
     ...(options?.chartBackground !== undefined
       ? { chartBackground: resolveColor(getComputedStyle(rootElement), options.chartBackground) }
       : {}),
     ...(optionRecord?.['animation'] === false
       ? {}
       : {
-        animation: {
-          duration: SCATTER_LINE_CHART_CONFIG.animationDuration,
-          easing: 'easeOutCubic' as const,
-          ...getRecordConfig(optionRecord, 'animation'),
-        },
-      }),
+          animation: {
+            duration: SCATTER_LINE_CHART_CONFIG.animationDuration,
+            easing: 'easeOutCubic' as const,
+            ...getRecordConfig(optionRecord, 'animation'),
+          },
+        }),
     layout: {
       ...layoutConfig,
-      padding: typeof layoutConfig['padding'] === 'number'
-        ? layoutConfig['padding']
-        : { bottom: SCATTER_LINE_CHART_CONFIG.chartBottomPadding, ...layoutPadding },
+      padding:
+        typeof layoutConfig['padding'] === 'number'
+          ? layoutConfig['padding']
+          : { bottom: SCATTER_LINE_CHART_CONFIG.chartBottomPadding, ...layoutPadding },
     },
     responsive: true,
     maintainAspectRatio: false,
@@ -351,8 +352,8 @@ export const createScatterLineChartOptions = ({
         display:
           pluginOptions['legend'] === false
             ? false
-            : showLegend ??
-            (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : true),
+            : (showLegend ??
+              (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : true)),
         labels: {
           usePointStyle: true,
           boxWidth: SCATTER_LINE_CHART_CONFIG.legendBoxWidth,

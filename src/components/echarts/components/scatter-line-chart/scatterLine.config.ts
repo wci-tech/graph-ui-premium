@@ -1,3 +1,4 @@
+import { isString } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, LineSeriesOption } from 'echarts';
 import type { TopLevelFormatterParams } from 'echarts/types/dist/shared';
 
@@ -9,7 +10,7 @@ import type {
   ScatterLineChartResolvedSeries,
 } from './base/BaseScatterLineChart.utils';
 
-type ScatterLineTooltipValue = readonly [number, number] | readonly [string, string];
+type ScatterLineTooltipValue = [number, number] | [string, string];
 
 const isScatterLineTooltipValue = (value: unknown): value is ScatterLineTooltipValue =>
   Array.isArray(value) && value.length >= 2;
@@ -104,7 +105,7 @@ const formatTooltip = (params: TopLevelFormatterParams): string => {
   return items
     .map((item) => {
       const value = isScatterLineTooltipValue(item.value) ? item.value : [];
-      const seriesName = typeof item.seriesName === 'string' ? item.seriesName : 'Data';
+      const seriesName = isString(item.seriesName) ? item.seriesName : 'Data';
 
       return `${escapeHtml(seriesName)}: (${escapeHtml(String(value[0] ?? '-'))}, ${escapeHtml(String(value[1] ?? '-'))})`;
     })

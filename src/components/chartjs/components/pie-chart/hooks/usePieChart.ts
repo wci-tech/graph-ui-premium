@@ -1,11 +1,14 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useAccessibleTextColor, useTheme } from '@wci-tech/core-ui-premium';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
+
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 
 import {
   createPieChartData,
   createPieChartOptions,
+  createPieCrosshairPlugin,
   resolvePieChartColors,
 } from '../base/BasePieChart.utils';
 import type {
@@ -15,20 +18,26 @@ import type {
 } from '../PieChart.types';
 
 export const usePieChart = ({
+  label,
   labels,
   data,
   colors,
   options,
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'pie-chart-test-id',
 }: PieChartHookProps): PieChartHookReturn => {
+  const { theme } = useTheme();
+  const resolveLabelColor = useAccessibleTextColor();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<PieChartResolvedColors>();
+  const events = (options as Record<string, unknown> | undefined)?.['events'];
+  const crosshairEnabled =
+    options?.crosshair === true && !(Array.isArray(events) && events.length === 0);
 
   /**
    * Capture the chart wrapper after mount so Canvas colors
@@ -46,7 +55,14 @@ export const usePieChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolvePieChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js Pie Chart data after all colors
@@ -60,31 +76,40 @@ export const usePieChart = ({
       };
     }
 
-    return createPieChartData({
-      labels,
-      data,
-      colors: resolvedColors,
-    });
-  }, [data, labels, resolvedColors]);
+    return createPieChartData(
+      compactObject({
+        label,
+        labels,
+        data,
+        colors: resolvedColors,
+        options,
+      }),
+    );
+  }, [label, data, labels, resolvedColors, options]);
 
   /**
    * Build the Chart.js options using resolved semantic colors.
    */
   const pieOptions = useMemo<PieChartHookReturn['pieOptions']>(() => {
-    if (!resolvedColors) return undefined;
+    if (!rootElement || !resolvedColors) return undefined;
 
     return createPieChartOptions(
       compactObject({
+        element: rootElement,
         options,
         colors: resolvedColors,
+        resolveLabelColor: colors?.label === undefined ? resolveLabelColor : undefined,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [rootElement, options, resolvedColors, colors?.label, resolveLabelColor]);
 
   /**
    * Pie Chart-specific Chart.js plugins.
    */
-  const plugins = useMemo<PieChartHookReturn['plugins']>(() => [ChartDataLabels], []);
+  const plugins = useMemo<PieChartHookReturn['plugins']>(
+    () => [LegendSpacingPlugin, createPieCrosshairPlugin(), ChartDataLabels],
+    [],
+  );
 
   /**
    * Wrapper attributes used by tests, styling and effects.
@@ -95,8 +120,9 @@ export const usePieChart = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
+        'data-crosshair': crosshairEnabled,
       }),
-    [className, effect, testId],
+    [className, effect, testId, crosshairEnabled],
   );
 
   const isReady = rootElement !== null && resolvedColors !== undefined && pieOptions !== undefined;

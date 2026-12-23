@@ -42,7 +42,14 @@ export const useScatterLineChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveScatterLineChartColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<ScatterLineChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;

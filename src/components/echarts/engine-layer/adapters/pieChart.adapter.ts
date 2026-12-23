@@ -50,7 +50,7 @@ const resolveColors = (colors: EngineRendererProps['colors']): PieChartColors | 
   if (!colors) return undefined;
 
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     label: colors.axisText,
     border: colors.axisLine,
     crosshair: colors.axisLine,
@@ -84,10 +84,11 @@ export const adaptEChartsPieProps = (props: EngineRendererProps): PieChartProps 
   const [series] = data.series;
 
   return compactObject({
-    data: {
+    data: compactObject({
       labels: Array.from(data.labels),
+      label: series?.label,
       data: series ? toNumberSeriesData(series.data) : [],
-    },
+    }),
     colors: resolveColors(colors),
     effect: resolveEffect(effect),
     options: options as PieChartOptions | undefined,

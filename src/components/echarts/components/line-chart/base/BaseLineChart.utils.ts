@@ -300,10 +300,10 @@ export const mergeLineChartOptions = (
     grid: Array.isArray(grid)
       ? grid
       : {
-        ...asRecord(generatedOptions.grid),
-        top: legendVisible ? LINE_CHART_CONFIG.grid.top : LINE_CHART_CONFIG.grid.topWithoutLegend,
-        ...asRecord(grid),
-      },
+          ...asRecord(generatedOptions.grid),
+          top: legendVisible ? LINE_CHART_CONFIG.grid.top : LINE_CHART_CONFIG.grid.topWithoutLegend,
+          ...asRecord(grid),
+        },
     xAxis: Array.isArray(xAxis)
       ? xAxis.map((axis, index) => (index === 0 ? mergeAxis(generatedOptions.xAxis, axis) : axis))
       : mergeAxis(generatedOptions.xAxis, xAxis),

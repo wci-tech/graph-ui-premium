@@ -35,12 +35,16 @@ export const PieChartEngine = (props: PieChartProps) => {
 
   const mergedOptions = useMemo<PieChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
-      animation: {
-        ...options?.animation,
-        ...effectConfig?.options?.animation,
-      },
+      ...options,
+      ...((options as Record<string, unknown> | undefined)?.['animation'] === false
+        ? {}
+        : {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }),
     }),
     [options, effectConfig?.options],
   );

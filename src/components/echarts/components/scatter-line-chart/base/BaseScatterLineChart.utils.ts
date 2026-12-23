@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption, SeriesOption, TooltipComponentOption } from 'echarts';
 import type { AxisPointerOption } from 'echarts/types/dist/shared';
 
@@ -14,7 +15,7 @@ import type {
 import { SCATTER_LINE_CHART_CONFIG } from './BaseScatterLineChart.constants';
 
 export interface ScatterLineChartResolvedColors {
-  readonly series: readonly string[];
+  readonly series: string[];
   readonly axisText: string;
   readonly axisLine: string;
   readonly grid: string;
@@ -45,19 +46,16 @@ type AxisPointerType = 'line' | 'shadow' | 'none' | 'cross';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
-  isRecord(value) ? (value as TooltipComponentOption) : {};
+  isObject(value) ? (value as TooltipComponentOption) : {};
 
 const asAxisPointer = (value: unknown): AxisPointerOption =>
-  isRecord(value) ? (value as AxisPointerOption) : {};
+  isObject(value) ? (value as AxisPointerOption) : {};
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[ScatterLineChart] Missing required CSS variable "${variableName}".`);
@@ -67,7 +65,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -80,13 +78,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -95,7 +93,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   throw new Error(`[ScatterLineChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -155,7 +153,7 @@ const getSeriesColor = (
 
 const resolveSeries = (
   element: HTMLElement,
-  series: readonly ScatterLineChartSeries[],
+  series: ScatterLineChartSeries[],
   colors: ScatterLineChartResolvedColors,
   options?: ScatterLineChartOptions,
 ): ScatterLineChartResolvedSeries[] => {
@@ -172,8 +170,8 @@ const resolveSeries = (
     const pointHoverRadius = Math.max(
       0,
       item.pointHoverRadius ??
-      options?.pointHoverRadius ??
-      Math.max(pointRadius, SCATTER_LINE_CHART_CONFIG.pointHoverRadius),
+        options?.pointHoverRadius ??
+        Math.max(pointRadius, SCATTER_LINE_CHART_CONFIG.pointHoverRadius),
     );
 
     return {
@@ -268,31 +266,33 @@ const mergeSeries = (
     return override;
   }
 
-  return overrides.map((item, index) => {
-    const base = baseItems[index];
-    if (!base || (item.type !== undefined && item.type !== base.type)) return item;
+  return overrides
+    .map((item, index) => {
+      const base = baseItems[index];
+      if (!base || (item.type !== undefined && item.type !== base.type)) return item;
 
-    const baseRecord = asRecord(base);
-    const customRecord = asRecord(item);
+      const baseRecord = asRecord(base);
+      const customRecord = asRecord(item);
 
-    return {
-      ...baseRecord,
-      ...customRecord,
-      itemStyle: mergeRecord(baseRecord['itemStyle'], customRecord['itemStyle']),
-      lineStyle: mergeRecord(baseRecord['lineStyle'], customRecord['lineStyle']),
-      emphasis: {
-        ...mergeRecord(baseRecord['emphasis'], customRecord['emphasis']),
-        itemStyle: mergeRecord(
-          asRecord(baseRecord['emphasis'])['itemStyle'],
-          asRecord(customRecord['emphasis'])['itemStyle'],
-        ),
-        lineStyle: mergeRecord(
-          asRecord(baseRecord['emphasis'])['lineStyle'],
-          asRecord(customRecord['emphasis'])['lineStyle'],
-        ),
-      },
-    } as SeriesOption;
-  }).concat(baseItems.slice(overrides.length));
+      return {
+        ...baseRecord,
+        ...customRecord,
+        itemStyle: mergeRecord(baseRecord['itemStyle'], customRecord['itemStyle']),
+        lineStyle: mergeRecord(baseRecord['lineStyle'], customRecord['lineStyle']),
+        emphasis: {
+          ...mergeRecord(baseRecord['emphasis'], customRecord['emphasis']),
+          itemStyle: mergeRecord(
+            asRecord(baseRecord['emphasis'])['itemStyle'],
+            asRecord(customRecord['emphasis'])['itemStyle'],
+          ),
+          lineStyle: mergeRecord(
+            asRecord(baseRecord['emphasis'])['lineStyle'],
+            asRecord(customRecord['emphasis'])['lineStyle'],
+          ),
+        },
+      } as SeriesOption;
+    })
+    .concat(baseItems.slice(overrides.length));
 };
 
 /**
@@ -396,23 +396,33 @@ export const mergeScatterLineChartOptions = (
   return {
     ...generatedOptions,
     ...rest,
-    height: options?.height ?? `var(--scatter-line-chart-height, ${SCATTER_LINE_CHART_CONFIG.defaultHeight})`,
+    height:
+      options?.height ??
+      `var(--scatter-line-chart-height, ${SCATTER_LINE_CHART_CONFIG.defaultHeight})`,
     grid: Array.isArray(grid)
       ? grid
       : {
-        ...asRecord(generatedOptions.grid),
-        bottom: legendVisible
-          ? SCATTER_LINE_CHART_CONFIG.grid.bottom
-          : SCATTER_LINE_CHART_CONFIG.grid.bottomWithoutLegend,
-        ...asRecord(grid),
-      },
+          ...asRecord(generatedOptions.grid),
+          bottom: legendVisible
+            ? SCATTER_LINE_CHART_CONFIG.grid.bottom
+            : SCATTER_LINE_CHART_CONFIG.grid.bottomWithoutLegend,
+          ...asRecord(grid),
+        },
     legend: mergedLegend,
     xAxis: (Array.isArray(xAxis)
-      ? xAxis.map((axis, index) => index === 0 ? mergeAxis(generatedOptions.xAxis, axis, boldLabels) : axis)
-      : mergeAxis(generatedOptions.xAxis, xAxis, boldLabels)) as NonNullable<EChartsOption['xAxis']>,
+      ? xAxis.map((axis, index) =>
+          index === 0 ? mergeAxis(generatedOptions.xAxis, axis, boldLabels) : axis,
+        )
+      : mergeAxis(generatedOptions.xAxis, xAxis, boldLabels)) as NonNullable<
+      EChartsOption['xAxis']
+    >,
     yAxis: (Array.isArray(yAxis)
-      ? yAxis.map((axis, index) => index === 0 ? mergeAxis(generatedOptions.yAxis, axis, boldLabels) : axis)
-      : mergeAxis(generatedOptions.yAxis, yAxis, boldLabels)) as NonNullable<EChartsOption['yAxis']>,
+      ? yAxis.map((axis, index) =>
+          index === 0 ? mergeAxis(generatedOptions.yAxis, axis, boldLabels) : axis,
+        )
+      : mergeAxis(generatedOptions.yAxis, yAxis, boldLabels)) as NonNullable<
+      EChartsOption['yAxis']
+    >,
     tooltip: (Array.isArray(tooltip)
       ? tooltip.map(mergeTooltip)
       : mergeTooltip(tooltip)) as NonNullable<EChartsOption['tooltip']>,

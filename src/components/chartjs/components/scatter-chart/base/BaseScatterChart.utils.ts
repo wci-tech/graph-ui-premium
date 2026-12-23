@@ -1,3 +1,4 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { Plugin, TooltipItem } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -20,15 +21,12 @@ type ScatterCrosshairOptions = {
   readonly enabled?: boolean;
   readonly color?: string;
   readonly width?: number;
-  readonly dash?: readonly number[];
+  readonly dash?: number[];
   readonly showHorizontal?: boolean;
   readonly showVertical?: boolean;
 };
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
@@ -36,7 +34,7 @@ const getRecordConfig = (
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 /**
@@ -47,7 +45,7 @@ const getRecordConfig = (
  * @returns Resolved CSS variable value.
  */
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[ScatterChart] Missing required CSS variable "${variableName}".`);
@@ -64,7 +62,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
  * @returns Resolved color.
  */
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -73,13 +71,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -88,7 +86,7 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
   throw new Error(`[ScatterChart] Unable to resolve CSS color variable "${variableName}".`);
 };
 
-const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): readonly string[] =>
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
   CHART_COLOR_VARIABLES.map((variableName) =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
@@ -175,7 +173,7 @@ export const scatterCrosshairPlugin: Plugin<'scatter'> = {
   id: 'scatterCrosshair',
 
   afterDatasetsDraw: (chart) => {
-    const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
+    const plugins = isObject(chart.options.plugins) ? chart.options.plugins : undefined;
 
     const config = getRecordConfig(plugins, 'scatterCrosshair') as ScatterCrosshairOptions;
 
@@ -190,13 +188,14 @@ export const scatterCrosshairPlugin: Plugin<'scatter'> = {
     const crosshairY = activeElement.y;
 
     if (
-      !Number.isFinite(crosshairX) ||
-      !Number.isFinite(crosshairY) ||
+      !isFinite(crosshairX) ||
+      !isFinite(crosshairY) ||
       crosshairX < chartArea.left ||
       crosshairX > chartArea.right ||
       crosshairY < chartArea.top ||
       crosshairY > chartArea.bottom
-    ) return;
+    )
+      return;
 
     ctx.save();
 
@@ -255,8 +254,8 @@ export const createScatterChartData = ({
       const pointHoverRadius = Math.max(
         0,
         dataset.pointHoverRadius ??
-        options?.pointHoverRadius ??
-        Math.max(pointRadius, SCATTER_CHART_CONFIG.pointHoverRadius),
+          options?.pointHoverRadius ??
+          Math.max(pointRadius, SCATTER_CHART_CONFIG.pointHoverRadius),
       );
       const borderWidth = Math.max(0, dataset.borderWidth ?? SCATTER_CHART_CONFIG.pointBorderWidth);
 
@@ -271,7 +270,9 @@ export const createScatterChartData = ({
         pointHoverBorderColor: color,
         pointBorderWidth: borderWidth,
         pointHoverBorderWidth:
-          dataset.borderWidth !== undefined ? borderWidth : SCATTER_CHART_CONFIG.pointHoverBorderWidth,
+          dataset.borderWidth !== undefined
+            ? borderWidth
+            : SCATTER_CHART_CONFIG.pointHoverBorderWidth,
         pointRadius,
         pointHoverRadius: pointRadius === 0 ? 0 : pointHoverRadius,
         pointStyle: dataset.pointStyle ?? options?.pointStyle ?? 'circle',
@@ -299,7 +300,7 @@ export const createScatterChartOptions = ({
   readonly colors: ScatterChartResolvedColors;
   readonly rootElement: HTMLElement;
 }): ChartJSOptions => {
-  const optionRecord: Record<string, unknown> | undefined = isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
 
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
 
@@ -364,17 +365,18 @@ export const createScatterChartOptions = ({
     ...(optionRecord?.['animation'] === false
       ? {}
       : {
-        animation: {
-          duration: SCATTER_CHART_CONFIG.animationDuration,
-          easing: 'easeOutCubic' as const,
-          ...getRecordConfig(optionRecord, 'animation'),
-        },
-      }),
+          animation: {
+            duration: SCATTER_CHART_CONFIG.animationDuration,
+            easing: 'easeOutCubic' as const,
+            ...getRecordConfig(optionRecord, 'animation'),
+          },
+        }),
     layout: {
       ...layoutConfig,
-      padding: typeof layoutConfig['padding'] === 'number'
-        ? layoutConfig['padding']
-        : { bottom: SCATTER_CHART_CONFIG.chartBottomPadding, ...layoutPadding },
+      padding:
+        typeof layoutConfig['padding'] === 'number'
+          ? layoutConfig['padding']
+          : { bottom: SCATTER_CHART_CONFIG.chartBottomPadding, ...layoutPadding },
     },
     responsive: true,
     maintainAspectRatio: false,
@@ -478,7 +480,8 @@ export const createScatterChartOptions = ({
         display:
           pluginOptions['legend'] === false
             ? false
-            : showLegend ?? (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : true),
+            : (showLegend ??
+              (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : true)),
 
         labels: {
           color: colors.axisText,
@@ -522,6 +525,5 @@ export const createScatterChartOptions = ({
         ...(pluginOptions['datalabels'] === false ? { display: false } : {}),
       },
     },
-
   };
 };

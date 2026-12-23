@@ -15,12 +15,12 @@ const getWrapperStyles = (theme: ITheme, options?: ScatterChartOptions) => css`
 `;
 
 export const useStyles = (options?: ScatterChartOptions) => {
-    const { theme } = useTheme();
+  const { theme } = useTheme();
 
-    return useMemo(
-        () => ({
-            wrapper: getWrapperStyles(theme, options),
-        }),
-        [theme, options],
-    );
+  return useMemo(
+    () => ({
+      wrapper: getWrapperStyles(theme, options),
+    }),
+    [theme, options],
+  );
 };

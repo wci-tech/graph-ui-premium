@@ -280,9 +280,9 @@ export const mergeHeatmapChartOptions = (
     grid: Array.isArray(grid)
       ? grid
       : {
-        ...asRecord(generatedOptions.grid),
-        ...asRecord(grid),
-      },
+          ...asRecord(generatedOptions.grid),
+          ...asRecord(grid),
+        },
     xAxis: Array.isArray(xAxis) ? xAxis : mergeAxis(generatedOptions.xAxis, xAxis),
     yAxis: Array.isArray(yAxis) ? yAxis : mergeAxis(generatedOptions.yAxis, yAxis),
     axisPointer: {
@@ -294,48 +294,48 @@ export const mergeHeatmapChartOptions = (
     tooltip: Array.isArray(tooltip)
       ? tooltip
       : {
-        ...generatedTooltip,
-        ...customTooltip,
-        textStyle: {
-          ...asRecord(generatedTooltip['textStyle']),
-          ...asRecord(customTooltip['textStyle']),
+          ...generatedTooltip,
+          ...customTooltip,
+          textStyle: {
+            ...asRecord(generatedTooltip['textStyle']),
+            ...asRecord(customTooltip['textStyle']),
+          },
+          ...(enableHover ? {} : { show: false, triggerOn: 'none' as const }),
         },
-        ...(enableHover ? {} : { show: false, triggerOn: 'none' as const }),
-      },
     visualMap: Array.isArray(visualMap)
       ? visualMap
       : {
-        ...generatedVisualMap,
-        ...customVisualMap,
-        inRange: {
-          ...asRecord(generatedVisualMap['inRange']),
-          ...asRecord(customVisualMap['inRange']),
+          ...generatedVisualMap,
+          ...customVisualMap,
+          inRange: {
+            ...asRecord(generatedVisualMap['inRange']),
+            ...asRecord(customVisualMap['inRange']),
+          },
+          textStyle: {
+            ...asRecord(generatedVisualMap['textStyle']),
+            ...(boldLegends !== undefined
+              ? { fontWeight: boldLegends ? ('bold' as const) : ('normal' as const) }
+              : {}),
+            ...asRecord(customVisualMap['textStyle']),
+          },
         },
-        textStyle: {
-          ...asRecord(generatedVisualMap['textStyle']),
-          ...(boldLegends !== undefined
-            ? { fontWeight: boldLegends ? ('bold' as const) : ('normal' as const) }
-            : {}),
-          ...asRecord(customVisualMap['textStyle']),
-        },
-      },
     ...(legend !== undefined
       ? {
-        legend: Array.isArray(legend)
-          ? legend
-          : {
-            ...asRecord(generatedOptions.legend),
-            ...asRecord(legend),
-            textStyle: {
-              ...asRecord(generatedVisualMap['textStyle']),
-              ...asRecord(asRecord(generatedOptions.legend)['textStyle']),
-              ...(boldLegends !== undefined
-                ? { fontWeight: boldLegends ? ('bold' as const) : ('normal' as const) }
-                : {}),
-              ...asRecord(asRecord(legend)['textStyle']),
-            },
-          },
-      }
+          legend: Array.isArray(legend)
+            ? legend
+            : {
+                ...asRecord(generatedOptions.legend),
+                ...asRecord(legend),
+                textStyle: {
+                  ...asRecord(generatedVisualMap['textStyle']),
+                  ...asRecord(asRecord(generatedOptions.legend)['textStyle']),
+                  ...(boldLegends !== undefined
+                    ? { fontWeight: boldLegends ? ('bold' as const) : ('normal' as const) }
+                    : {}),
+                  ...asRecord(asRecord(legend)['textStyle']),
+                },
+              },
+        }
       : {}),
   };
 };

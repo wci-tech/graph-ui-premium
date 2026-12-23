@@ -12,7 +12,7 @@ export type ScatterLineChartAppearance = 'basic' | 'smooth';
 
 export type ScatterLineChartEffect = EChartsEffect;
 
-export type ScatterLineChartPoint = readonly [number, number];
+export type ScatterLineChartPoint = [number, number];
 
 export interface ScatterLineChartSeries {
   readonly label: string;
@@ -29,7 +29,7 @@ export interface ScatterLineChartData {
 }
 
 export interface ScatterLineChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;

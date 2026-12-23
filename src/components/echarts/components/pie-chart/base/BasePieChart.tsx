@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
@@ -49,27 +50,28 @@ const BasePieChart = ({
     }),
   );
 
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
   const crosshairColor = definition?.pieChartColors.crosshair;
 
   const crosshairStyles = useMemo(
     () =>
       crosshairColor
         ? styles.getCrosshairStyles({
-            x: crosshairPosition.x,
-            y: crosshairPosition.y,
+            ...crosshairPosition,
             color: crosshairColor,
           })
         : undefined,
-    [styles, crosshairColor, crosshairPosition.x, crosshairPosition.y],
+    [styles, crosshairColor, crosshairPosition],
   );
 
   return (
     <div
       ref={wrapperRef}
       {...wrapperProps}
-      css={[styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container]}
+      css={[styles.wrapper, customStyles?.wrapper, container]}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
     >
       {isReady && chartOptions ? (
         <ECharts
@@ -79,7 +81,10 @@ const BasePieChart = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

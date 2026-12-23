@@ -18,3 +18,8 @@ export {
   type LineChartTransformerConfig,
   transformLineChartData,
 } from './LineChart.transformer';
+export {
+  type StackedAreaChartSeriesConfig,
+  type StackedAreaChartTransformerConfig,
+  transformStackedAreaChartData,
+} from './StackedAreaChart.transformer';

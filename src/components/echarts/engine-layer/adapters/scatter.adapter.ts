@@ -6,11 +6,15 @@ import type {
   ScatterChartColors,
   ScatterChartData,
   ScatterChartOptions,
+  ScatterChartPoint,
   ScatterChartProps,
   ScatterChartSeries,
 } from '@/components/echarts/components/scatter-chart/ScatterChart.types';
 import type { ChartEffect, EngineRendererProps } from '@/engines/engine.types';
 
+/**
+ * Animation effects supported by the ECharts Scatter Chart.
+ */
 const SCATTER_CHART_EFFECTS = [
   'none',
   'bounce',
@@ -22,14 +26,35 @@ const SCATTER_CHART_EFFECTS = [
 ] as const satisfies readonly EChartsEffect[];
 
 /**
- * Omit unsupported shared effects so the native Scatter Chart uses its default.
+ * Checks whether the shared chart effect is supported by Scatter Chart.
+ *
+ * @param effect - Shared chart effect.
+ * @returns Whether the effect is supported by Scatter Chart.
  */
 const isScatterChartEffect = (effect: ChartEffect | undefined): effect is EChartsEffect =>
   effect !== undefined && (SCATTER_CHART_EFFECTS as readonly ChartEffect[]).includes(effect);
 
+/**
+ * Resolves a shared chart effect into a Scatter Chart-supported effect.
+ *
+ * Unsupported chart-specific effects are omitted so Scatter Chart can
+ * fall back to its default "none" effect.
+ *
+ * @param effect - Shared chart effect.
+ * @returns Supported Scatter Chart effect or undefined.
+ */
 const resolveEffect = (effect: ChartEffect | undefined): EChartsEffect | undefined =>
   isScatterChartEffect(effect) ? effect : undefined;
 
+/**
+ * Resolves normalized engine colors into Scatter Chart-specific colors.
+ *
+ * Converts shared series colors into a mutable array and omits
+ * undefined color overrides to preserve native chart defaults.
+ *
+ * @param colors - Shared chart colors.
+ * @returns Scatter Chart color configuration or undefined.
+ */
 const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColors | undefined => {
   if (!colors) return undefined;
 
@@ -45,13 +70,22 @@ const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColor
 };
 
 /**
- * Convert normalized x/y data and preserve supported series styling overrides.
+ * Resolves normalized engine series into ECharts Scatter Chart series.
+ *
+ * Shared x/y point objects are converted into mutable ECharts [x, y]
+ * tuples while preserving supported series-level styling overrides,
+ * including color, point color, point radius, and border width.
+ *
+ * Undefined optional properties are omitted to preserve native defaults.
+ *
+ * @param data - Normalized engine chart data.
+ * @returns Scatter Chart series.
  */
 const resolveSeries = (data: EngineRendererProps['data']): ScatterChartSeries[] =>
   data.series.map((series) =>
     compactObject({
       label: series.label,
-      data: toScatterPointSeriesData(series.data).map(({ x, y }) => [x, y] as const),
+      data: toScatterPointSeriesData(series.data).map<ScatterChartPoint>(({ x, y }) => [x, y]),
       color: series.color,
       pointColor: series.pointColor,
       pointRadius: series.pointRadius,
@@ -59,12 +93,34 @@ const resolveSeries = (data: EngineRendererProps['data']): ScatterChartSeries[] 
     }),
   );
 
+/**
+ * Resolves normalized engine data into Scatter Chart data.
+ *
+ * Wraps the resolved tuple-based series in the data structure
+ * expected by the native ECharts Scatter Chart.
+ *
+ * @param data - Normalized engine chart data.
+ * @returns Scatter Chart data.
+ */
 const resolveData = (data: EngineRendererProps['data']): ScatterChartData => ({
   series: resolveSeries(data),
 });
 
 /**
- * Adapt shared Chart props to the ECharts Scatter Chart.
+ * Adapts normalized engine props to the ECharts Scatter Chart API.
+ *
+ * Each normalized x/y series is converted into an ECharts tuple-based
+ * Scatter Chart series.
+ *
+ * Resolves shared colors and supported animation effects while
+ * preserving native chart options, download configuration,
+ * renderer custom styles, class names, and test identifiers.
+ *
+ * Undefined optional properties are omitted to preserve native chart
+ * defaults and compatibility with exact optional property types.
+ *
+ * @param props - Normalized engine renderer props.
+ * @returns Props accepted by the ECharts Scatter Chart.
  */
 export const adaptEChartsScatterProps = (props: EngineRendererProps): ScatterChartProps => {
   const {

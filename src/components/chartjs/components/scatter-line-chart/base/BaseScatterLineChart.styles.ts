@@ -10,7 +10,8 @@ const getWrapperStyles = (theme: ITheme, options?: ScatterLineChartOptions) => c
   position: relative;
   width: 100%;
   min-width: 0;
-  background-color: ${options?.chartBackground ?? 'var(--scatter-line-chart-bg-color, transparent)'};
+  background-color: ${options?.chartBackground ??
+  'var(--scatter-line-chart-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 

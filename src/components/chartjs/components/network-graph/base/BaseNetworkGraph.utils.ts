@@ -1,3 +1,4 @@
+import { isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 import type { Plugin } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -20,7 +21,6 @@ interface ChartJSGraphNode extends Record<string, unknown> {
   readonly id: string;
   readonly label: string;
   readonly value: number;
-  readonly color?: string;
 }
 
 interface ChartJSGraphEdge {
@@ -28,15 +28,7 @@ interface ChartJSGraphEdge {
   readonly target: number;
 }
 
-interface NetworkGraphDataset extends ChartJSDataset {
-  readonly edges: ChartJSGraphEdge[];
-}
-
 interface TooltipContext {
-  readonly raw?: unknown;
-}
-
-interface DataLabelContext {
   readonly raw?: unknown;
 }
 
@@ -50,128 +42,221 @@ interface NetworkCrosshairOptions {
 }
 
 interface NetworkGraphDataParams {
+  readonly element: HTMLElement;
   readonly data: NetworkGraphData;
   readonly colors: NetworkGraphResolvedColors;
+  readonly options?: NetworkGraphOptions;
 }
 
 interface NetworkGraphOptionsParams {
+  readonly element: HTMLElement;
   readonly options?: NetworkGraphOptions;
   readonly colors: NetworkGraphResolvedColors;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
-const resolveCssVariable = (element: HTMLElement, variableName: string): string =>
-  getComputedStyle(element).getPropertyValue(variableName).trim();
+const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const resolveSeriesColors = (element: HTMLElement, colors?: NetworkGraphColors): string[] =>
-  CHART_COLOR_VARIABLES.map(
-    (variable, index) => colors?.series?.[index] ?? resolveCssVariable(element, variable),
+const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
+  const value = safeTrim(styles.getPropertyValue(variableName));
+  if (!value) throw new Error(`[NetworkGraph] Missing required CSS variable "${variableName}".`);
+  return value;
+};
+
+const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
+  const normalizedColor = safeTrim(color);
+  const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
+  if (!match) return normalizedColor;
+  const variableName = match[1];
+  if (!variableName) return normalizedColor;
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
+  if (resolvedColor) return resolveColor(styles, resolvedColor);
+  const fallback = safeTrim(match[2]);
+  if (fallback) return resolveColor(styles, fallback);
+  throw new Error(`[NetworkGraph] Unable to resolve CSS color variable "${variableName}".`);
+};
+
+const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
+  CHART_COLOR_VARIABLES.map((variableName) =>
+    resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
 export const resolveNetworkGraphColors = (
   element: HTMLElement,
   colors?: NetworkGraphColors,
-): NetworkGraphResolvedColors => ({
-  series: resolveSeriesColors(element, colors),
-  axisText: colors?.axisText ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.axisText),
-  axisLine: colors?.axisLine ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.axisLine),
-  grid: colors?.grid ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.grid),
-  tooltipBackground:
-    colors?.tooltipBackground ??
-    resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipBackground),
-  tooltipText:
-    colors?.tooltipText ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipText),
-  tooltipBorder:
-    colors?.tooltipBorder ?? resolveCssVariable(element, CHART_TOKEN_VARIABLES.tooltipBorder),
-});
+): NetworkGraphResolvedColors => {
+  const styles = getComputedStyle(element);
+  const series =
+    colors?.series && colors.series.length > 0
+      ? colors.series.map((color) => resolveColor(styles, color))
+      : resolveDefaultSeriesColors(styles);
+  return {
+    series,
+    axisText: colors?.axisText
+      ? resolveColor(styles, colors.axisText)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
+    axisLine: colors?.axisLine
+      ? resolveColor(styles, colors.axisLine)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
+    grid: colors?.grid
+      ? resolveColor(styles, colors.grid)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
+    tooltipBackground: colors?.tooltipBackground
+      ? resolveColor(styles, colors.tooltipBackground)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
+    tooltipText: colors?.tooltipText
+      ? resolveColor(styles, colors.tooltipText)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
+    tooltipBorder: colors?.tooltipBorder
+      ? resolveColor(styles, colors.tooltipBorder)
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
+  };
+};
 
-export const createNetworkGraphCrosshairPlugin = (): Plugin<'forceDirectedGraph'> => ({
-  id: 'networkCrosshair',
-  afterDatasetsDraw: (chart) => {
-    const pluginOptions = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
-    const config = getRecordConfig(pluginOptions, 'networkCrosshair') as NetworkCrosshairOptions;
+export const createNetworkGraphCrosshairPlugin = (): Plugin<'forceDirectedGraph'> => {
+  let pointer: { x: number; y: number } | undefined;
 
-    if (config.enabled !== true) return;
+  return {
+    id: 'networkCrosshair',
+    afterEvent: (_chart, args, options) => {
+      const { x, y, type } = args.event;
+      const config = options as NetworkCrosshairOptions;
+      const next =
+        config.enabled === true &&
+        args.inChartArea &&
+        type !== 'mouseout' &&
+        typeof x === 'number' &&
+        typeof y === 'number'
+          ? { x, y }
+          : undefined;
 
-    const activeElement = chart.getActiveElements()[0]?.element;
+      if (pointer?.x !== next?.x || pointer?.y !== next?.y) {
+        pointer = next;
+        args.changed = true;
+      }
+    },
+    afterDatasetsDraw: (chart, _args, options) => {
+      const config = options as NetworkCrosshairOptions;
 
-    if (!activeElement) return;
+      if (config.enabled !== true || !pointer) return;
 
-    const { ctx, chartArea } = chart;
+      const { ctx, chartArea } = chart;
+      const { x, y } = pointer;
 
-    ctx.save();
-    ctx.strokeStyle = config.color ?? '';
-    ctx.lineWidth = config.width ?? NETWORK_GRAPH_CONFIG.crosshairWidth;
-    ctx.setLineDash(config.dash ?? Array.from(NETWORK_GRAPH_CONFIG.crosshairDash));
+      if (x < chartArea.left || x > chartArea.right || y < chartArea.top || y > chartArea.bottom) {
+        return;
+      }
 
-    if (config.showHorizontal !== false) {
-      ctx.beginPath();
-      ctx.moveTo(chartArea.left, activeElement.y);
-      ctx.lineTo(chartArea.right, activeElement.y);
-      ctx.stroke();
-    }
+      ctx.save();
+      ctx.strokeStyle = config.color ?? '';
+      ctx.lineWidth = config.width ?? NETWORK_GRAPH_CONFIG.crosshairWidth;
+      ctx.setLineDash(config.dash ?? [...NETWORK_GRAPH_CONFIG.crosshairDash]);
 
-    if (config.showVertical !== false) {
-      ctx.beginPath();
-      ctx.moveTo(activeElement.x, chartArea.top);
-      ctx.lineTo(activeElement.x, chartArea.bottom);
-      ctx.stroke();
-    }
+      if (config.showHorizontal !== false) {
+        ctx.beginPath();
+        ctx.moveTo(chartArea.left, y);
+        ctx.lineTo(chartArea.right, y);
+        ctx.stroke();
+      }
 
-    ctx.restore();
-  },
-});
+      if (config.showVertical !== false) {
+        ctx.beginPath();
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+        ctx.stroke();
+      }
 
-export const createNetworkGraphData = ({ data, colors }: NetworkGraphDataParams): ChartJSData => {
-  const nodeIds = data.nodes.map((node) => String(node.id));
+      ctx.restore();
+    },
+    afterDestroy: () => {
+      pointer = undefined;
+    },
+  };
+};
 
-  const graphNodes: ChartJSGraphNode[] = data.nodes.map((node) => ({
+export const createNetworkGraphData = ({
+  element,
+  data,
+  colors,
+  options,
+}: NetworkGraphDataParams): ChartJSData => {
+  const styles = getComputedStyle(element);
+  const nodeIndexes = new Map(data.nodes.map((node, index) => [String(node.id), index]));
+  const nodeColors = data.nodes.map((node, index) =>
+    node.color !== undefined
+      ? resolveColor(styles, node.color)
+      : (colors.series[index % colors.series.length] ?? colors.axisLine),
+  );
+  const radii = data.nodes.map(
+    (node) =>
+      options?.nodeRadius ??
+      (node.size !== undefined ? node.size / 2 : NETWORK_GRAPH_CONFIG.nodeRadius),
+  );
+  const graphNodes: ChartJSGraphNode[] = data.nodes.map((node, index) => ({
     id: String(node.id),
     label: node.label,
-    value: node.size ?? NETWORK_GRAPH_CONFIG.nodeRadius,
-    ...(node.color !== undefined ? { color: node.color } : {}),
+    value: node.size ?? (radii[index] ?? NETWORK_GRAPH_CONFIG.nodeRadius) * 2,
   }));
+  const graphEdges: ChartJSGraphEdge[] = [];
+  const edgeColors: string[] = [];
+  let hasEdgeColor = false;
+  const nativeElements = getRecordConfig(isObject(options) ? options : undefined, 'elements');
+  const nativeEdge = getRecordConfig(nativeElements, 'edgeLine');
+  const nativePoint = getRecordConfig(nativeElements, 'point');
+  const defaultEdgeColor = isString(nativeEdge['borderColor'])
+    ? resolveColor(styles, nativeEdge['borderColor'])
+    : (colors.series[1 % colors.series.length] ?? colors.axisLine);
 
-  const graphEdges: ChartJSGraphEdge[] = data.edges
-    .map((edge): ChartJSGraphEdge | undefined => {
-      const source = nodeIds.indexOf(String(edge.from));
-      const target = nodeIds.indexOf(String(edge.to));
+  for (const edge of data.edges) {
+    const source = nodeIndexes.get(String(edge.from));
+    const target = nodeIndexes.get(String(edge.to));
 
-      if (source === -1 || target === -1) return undefined;
+    if (source === undefined || target === undefined) continue;
 
-      return { source, target };
-    })
-    .filter((edge): edge is ChartJSGraphEdge => edge !== undefined);
+    graphEdges.push({ source, target });
+    hasEdgeColor ||= edge.color !== undefined;
+    edgeColors.push(edge.color !== undefined ? resolveColor(styles, edge.color) : defaultEdgeColor);
+  }
 
-  const dataset: NetworkGraphDataset = {
-    label: 'Network',
+  const dataset = {
+    label: data.label ?? 'Network',
     data: graphNodes,
     edges: graphEdges,
-    backgroundColor: colors.series[0],
-    borderColor: colors.series[1] ?? colors.series[0],
+    ...(nativePoint['backgroundColor'] === undefined ? { pointBackgroundColor: nodeColors } : {}),
+    ...(nativePoint['borderColor'] === undefined ? { pointBorderColor: nodeColors } : {}),
+    ...(nativePoint['radius'] === undefined ? { pointRadius: radii } : {}),
+    ...(nativePoint['hoverRadius'] === undefined
+      ? {
+          pointHoverRadius: radii.map(
+            (radius) => options?.nodeHoverRadius ?? radius * NETWORK_GRAPH_CONFIG.nodeHoverScale,
+          ),
+        }
+      : {}),
+    ...(edgeColors.length > 0 && (nativeEdge['borderColor'] === undefined || hasEdgeColor)
+      ? { lineBorderColor: edgeColors }
+      : {}),
   };
 
   return {
     labels: data.nodes.map((node) => node.label),
-    datasets: [dataset],
+    // Graph controller supports indexable point and line options in addition to the standard dataset.
+    datasets: [dataset as unknown as ChartJSDataset],
   };
 };
 
 export const createNetworkGraphOptions = ({
+  element,
   options,
   colors,
 }: NetworkGraphOptionsParams): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord = isObject(options) ? options : undefined;
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
   const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
@@ -182,11 +267,19 @@ export const createNetworkGraphOptions = ({
   const networkCrosshairConfig = getRecordConfig(pluginOptions, 'networkCrosshair');
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
   const layoutConfig = getRecordConfig(optionRecord, 'layout');
-  const layoutPadding = getRecordConfig(layoutConfig, 'padding');
-  const crosshairEnabled = options?.crosshair === true;
+  const layoutPadding = layoutConfig['padding'];
+  const scales = getRecordConfig(optionRecord, 'scales');
+  const elements = getRecordConfig(optionRecord, 'elements');
+  const simulation = getRecordConfig(optionRecord, 'simulation');
+  const forces = getRecordConfig(simulation, 'forces');
+  const events = optionRecord?.['events'];
+  const crosshairEnabled =
+    options?.crosshair === true && !(Array.isArray(events) && events.length === 0);
 
   const {
     crosshair: _crosshair,
+    scales: _scales,
+    elements: _elements,
     plugins: _plugins,
     layout: _layout,
     simulationIterations: _simulationIterations,
@@ -205,6 +298,15 @@ export const createNetworkGraphOptions = ({
 
   return {
     ...remainingOptions,
+    height: options?.height ?? `var(--network-graph-height, ${NETWORK_GRAPH_CONFIG.defaultHeight})`,
+    ...(options?.chartBackground !== undefined
+      ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+      : {}),
+    animation: {
+      duration: NETWORK_GRAPH_CONFIG.animationDuration,
+      easing: 'easeOutCubic',
+      ...options?.animation,
+    },
     responsive: true,
     maintainAspectRatio: false,
     clip: false,
@@ -215,14 +317,18 @@ export const createNetworkGraphOptions = ({
     },
     layout: {
       ...layoutConfig,
-      padding: {
-        ...NETWORK_GRAPH_CONFIG.layoutPadding,
-        ...layoutPadding,
-      },
+      padding:
+        typeof layoutPadding === 'number'
+          ? layoutPadding
+          : {
+              ...NETWORK_GRAPH_CONFIG.layoutPadding,
+              ...(isObject(layoutPadding) ? layoutPadding : {}),
+            },
     },
     simulation: {
-      enabled: true,
-      iterations: options?.simulationIterations ?? NETWORK_GRAPH_CONFIG.simulationIterations,
+      autoRestart: true,
+      initialIterations: options?.simulationIterations ?? NETWORK_GRAPH_CONFIG.simulationIterations,
+      ...simulation,
       forces: {
         center: true,
         manyBody: {
@@ -231,29 +337,36 @@ export const createNetworkGraphOptions = ({
         link: {
           distance: options?.linkDistance ?? NETWORK_GRAPH_CONFIG.linkDistance,
         },
+        ...forces,
       },
     },
     scales: {
+      ...scales,
       x: {
         display: false,
         grace: '10%',
+        ...getRecordConfig(scales, 'x'),
       },
       y: {
         display: false,
         grace: '10%',
+        ...getRecordConfig(scales, 'y'),
       },
     },
     elements: {
+      ...elements,
       edgeLine: {
-        borderColor: colors.series[1] ?? colors.axisLine,
+        borderColor: colors.series[1 % colors.series.length] ?? colors.axisLine,
         borderWidth: options?.edgeWidth ?? NETWORK_GRAPH_CONFIG.edgeWidth,
         tension: NETWORK_GRAPH_CONFIG.edgeTension,
+        ...getRecordConfig(elements, 'edgeLine'),
       },
       point: {
         backgroundColor: colors.series[0],
         borderColor: colors.series[0],
         radius: options?.nodeRadius ?? NETWORK_GRAPH_CONFIG.nodeRadius,
         hoverRadius: options?.nodeHoverRadius ?? NETWORK_GRAPH_CONFIG.nodeHoverRadius,
+        ...getRecordConfig(elements, 'point'),
       },
     },
     plugins: {
@@ -275,63 +388,69 @@ export const createNetworkGraphOptions = ({
         ...networkCrosshairConfig,
         enabled: crosshairEnabled,
       },
-      legend: {
-        ...legendConfig,
-        display: options?.showLegend ?? false,
-        labels: {
-          color: colors.axisText,
-          ...legendLabelsConfig,
-          font: {
-            ...legendFontConfig,
-            weight: options?.boldLabels ? 'bold' : 'normal',
-          },
-        },
-      },
-      tooltip: {
-        enabled: true,
-        backgroundColor: colors.tooltipBackground,
-        titleColor: colors.tooltipText,
-        bodyColor: colors.tooltipText,
-        borderColor: colors.tooltipBorder,
-        borderWidth: 1,
-        ...tooltipConfig,
-        callbacks: {
-          ...getRecordConfig(tooltipConfig, 'callbacks'),
-          label: (context: TooltipContext): string => {
-            const raw = context.raw;
+      legend:
+        pluginOptions['legend'] === false
+          ? false
+          : {
+              display: options?.showLegend ?? false,
+              position: 'bottom',
+              ...legendConfig,
+              labels: {
+                color: colors.axisText,
+                ...legendLabelsConfig,
+                font: {
+                  size: NETWORK_GRAPH_CONFIG.labelFontSize,
+                  weight: options?.boldLabels ? 'bold' : 'normal',
+                  ...legendFontConfig,
+                },
+              },
+            },
+      tooltip:
+        pluginOptions['tooltip'] === false
+          ? false
+          : {
+              enabled: true,
+              displayColors: false,
+              backgroundColor: colors.tooltipBackground,
+              titleColor: colors.tooltipText,
+              bodyColor: colors.tooltipText,
+              borderColor: colors.tooltipBorder,
+              borderWidth: NETWORK_GRAPH_CONFIG.tooltipBorderWidth,
+              ...tooltipConfig,
+              callbacks: {
+                title: () => '',
+                label: (context: TooltipContext): string => {
+                  const raw = context.raw;
 
-            if (isRecord(raw) && typeof raw['label'] === 'string') {
-              return raw['label'];
-            }
+                  if (isObject(raw) && isString(raw['label'])) {
+                    return raw['label'];
+                  }
 
-            return '';
-          },
-        },
-      },
-      datalabels: {
-        display: true,
-        color: colors.axisText,
-        anchor: 'center',
-        align: 'right',
-        offset: NETWORK_GRAPH_CONFIG.labelOffset,
-        clamp: true,
-        clip: false,
-        ...datalabelsConfig,
-        formatter: (_value: unknown, context: DataLabelContext): string => {
-          const raw = context.raw;
-
-          if (isRecord(raw) && typeof raw['label'] === 'string') {
-            return raw['label'];
-          }
-
-          return '';
-        },
-        font: {
-          size: NETWORK_GRAPH_CONFIG.labelFontSize,
-          ...datalabelFontConfig,
-          weight: options?.boldLabels ? 'bold' : 'normal',
-        },
-      },
+                  return '';
+                },
+                ...getRecordConfig(tooltipConfig, 'callbacks'),
+              },
+            },
+      datalabels:
+        pluginOptions['datalabels'] === false
+          ? false
+          : {
+              display: true,
+              color: colors.axisText,
+              anchor: 'center',
+              align: 'right',
+              offset: NETWORK_GRAPH_CONFIG.labelOffset,
+              clamp: true,
+              clip: false,
+              formatter: (value: unknown): string =>
+                isObject(value) && isString(value['label']) ? value['label'] : '',
+              ...datalabelsConfig,
+              font: {
+                size: NETWORK_GRAPH_CONFIG.labelFontSize,
+                weight: options?.boldLabels ? 'bold' : 'normal',
+                ...datalabelFontConfig,
+              },
+            },
     },
   } as unknown as ChartJSOptions;
 };

@@ -26,7 +26,7 @@ export interface ScatterChartDataset {
 }
 
 export interface ScatterChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;

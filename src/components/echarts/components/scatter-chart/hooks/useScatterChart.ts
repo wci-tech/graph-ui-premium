@@ -41,7 +41,14 @@ export const useScatterChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveScatterChartColors(rootElement, colors));
-  }, [rootElement, colors, theme, className, customStyles?.wrapper, rendererCustomStyles?.container]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<ScatterChartDefinition | undefined>(() => {
     if (!rootElement || !resolvedColors) return undefined;

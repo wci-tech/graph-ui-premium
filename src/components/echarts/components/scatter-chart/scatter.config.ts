@@ -81,6 +81,7 @@ const formatTooltip = (params: TopLevelFormatterParams): string => {
   return items
     .map((item) => {
       const value = item.value;
+
       if (!Array.isArray(value) || value.length < 2) return '';
 
       const name = escapeHtml(item.seriesName ?? 'Data');
@@ -96,7 +97,7 @@ const formatTooltip = (params: TopLevelFormatterParams): string => {
 /**
  * Creates the ECharts-specific Scatter Chart configuration.
  *
- * @param definition - Normalized Scatter Chart definition.
+ * @param genericDefinition - Normalized Scatter Chart definition.
  * @returns ECharts Scatter configuration.
  */
 export const getScatterConfig = (genericDefinition: EChartsDefinition): EChartsOption => {

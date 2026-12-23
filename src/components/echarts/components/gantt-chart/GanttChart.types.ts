@@ -20,7 +20,7 @@ export interface GanttChartTask {
 }
 
 export interface GanttChartColors {
-  readonly series?: string[];
+  readonly series?: readonly string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;

@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -11,11 +12,12 @@ import { useStyles } from './BasePieChart.styles';
 import type { BasePieChartProps } from './BasePieChart.types';
 
 export const BasePieChart = ({
+  label,
   labels,
   data,
   colors,
   options,
-  effect,
+  effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
   rendererCustomStyles,
@@ -27,6 +29,7 @@ export const BasePieChart = ({
 
   const { wrapperRef, processedData, pieOptions, plugins, wrapperProps, isReady } = usePieChart(
     compactObject({
+      label,
       labels,
       data,
       colors,
@@ -39,7 +42,8 @@ export const BasePieChart = ({
     }),
   );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -52,7 +56,10 @@ export const BasePieChart = ({
     plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (

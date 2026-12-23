@@ -52,7 +52,7 @@ const resolveColors = (colors: EngineRendererProps['colors']): RadarChartColors 
   if (!colors) return undefined;
 
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
     axisLine: colors.axisLine,
     grid: colors.grid,
@@ -76,6 +76,9 @@ const resolveSeries = (data: EngineRendererProps['data']): RadarChartSeries[] =>
       label: series.label,
       data: toNumberSeriesData(series.data),
       color: series.color,
+      pointColor: series.pointColor,
+      pointRadius: series.pointRadius,
+      borderWidth: series.borderWidth,
     }),
   );
 

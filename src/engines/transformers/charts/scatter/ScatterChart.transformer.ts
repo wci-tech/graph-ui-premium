@@ -49,12 +49,8 @@ const transformPointSeries = (
         ...(isString(item['pointColor']) && !isEmptyString(item['pointColor'])
           ? { pointColor: item['pointColor'] }
           : {}),
-        ...(isFinite(item['pointRadius'])
-          ? { pointRadius: item['pointRadius'] }
-          : {}),
-        ...(isFinite(item['borderWidth'])
-          ? { borderWidth: item['borderWidth'] }
-          : {}),
+        ...(isFinite(item['pointRadius']) ? { pointRadius: item['pointRadius'] } : {}),
+        ...(isFinite(item['borderWidth']) ? { borderWidth: item['borderWidth'] } : {}),
       };
     }),
   };
