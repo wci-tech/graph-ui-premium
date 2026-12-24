@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -10,6 +11,11 @@ import { useWaterfallChart } from '../hooks/useWaterfallChart';
 import { useStyles } from './BaseWaterfallChart.styles';
 import type { BaseWaterfallChartProps } from './BaseWaterfallChart.types';
 
+/**
+ * Renders the native waterfall chart once its wrapper colors are resolved.
+ * Keeps container styles on the wrapper and forwards plot and download styles
+ * to the native renderer.
+ */
 export const BaseWaterfallChart = ({
   labels,
   data,
@@ -24,22 +30,23 @@ export const BaseWaterfallChart = ({
   testId = 'waterfall-chart-test-id',
 }: BaseWaterfallChartProps) => {
   const styles = useStyles(options);
+  const { wrapperRef, processedData, waterfallOptions, plugins, wrapperProps, isReady } =
+    useWaterfallChart(
+      compactObject({
+        labels,
+        data,
+        colors,
+        options,
+        effect,
+        customStyles,
+        rendererCustomStyles,
+        className,
+        testId,
+      }),
+    );
 
-  const { wrapperRef, processedData, waterfallOptions, wrapperProps, isReady } = useWaterfallChart(
-    compactObject({
-      labels,
-      data,
-      colors,
-      options,
-      effect,
-      customStyles,
-      rendererCustomStyles,
-      className,
-      testId,
-    }),
-  );
-
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -49,9 +56,13 @@ export const BaseWaterfallChart = ({
     type: 'bar' as const,
     data: processedData,
     options: waterfallOptions,
+    plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (

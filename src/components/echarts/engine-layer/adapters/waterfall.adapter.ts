@@ -17,14 +17,33 @@ const WATERFALL_CHART_EFFECTS = [
   'progressive-trace',
   'elastic-glide',
   'staggered-reveal',
-] as const satisfies EChartsEffect[];
+] as const satisfies readonly EChartsEffect[];
 
+/**
+ * Checks whether the shared effect is supported by Waterfall Chart.
+ *
+ * @param effect - Shared chart effect.
+ * @returns Whether the effect is supported.
+ */
 const isWaterfallChartEffect = (effect: ChartEffect | undefined): effect is EChartsEffect =>
-  effect !== undefined && (WATERFALL_CHART_EFFECTS as ChartEffect[]).includes(effect);
+  effect !== undefined && (WATERFALL_CHART_EFFECTS as readonly ChartEffect[]).includes(effect);
 
+/**
+ * Resolves supported effects and omits unsupported effects so the native
+ * renderer can fall back to its default "none" effect.
+ *
+ * @param effect - Shared chart effect.
+ * @returns Supported Waterfall Chart effect or undefined.
+ */
 const resolveEffect = (effect: ChartEffect | undefined): EChartsEffect | undefined =>
   isWaterfallChartEffect(effect) ? effect : undefined;
 
+/**
+ * Resolves normalized colors into Waterfall Chart-specific colors.
+ *
+ * @param colors - Shared chart colors.
+ * @returns Waterfall Chart color configuration or undefined.
+ */
 const resolveColors = (colors: EngineRendererProps['colors']): WaterfallChartColors | undefined => {
   if (!colors) return undefined;
 
@@ -39,6 +58,12 @@ const resolveColors = (colors: EngineRendererProps['colors']): WaterfallChartCol
   });
 };
 
+/**
+ * Resolves the first normalized numeric series and its categorical labels.
+ *
+ * @param data - Shared chart data.
+ * @returns ECharts Waterfall Chart data.
+ */
 const resolveData = (data: EngineRendererProps['data']): WaterfallChartProps['data'] => {
   const series = data.series[0];
 
@@ -48,6 +73,15 @@ const resolveData = (data: EngineRendererProps['data']): WaterfallChartProps['da
   };
 };
 
+/**
+ * Adapts normalized engine props to the ECharts Waterfall Chart.
+ *
+ * Waterfall uses the first numeric series as signed changes and absolute
+ * totals, with total positions specified through options.totalIndices.
+ *
+ * @param props - Normalized engine renderer props.
+ * @returns Native Waterfall Chart props.
+ */
 export const adaptEChartsWaterfallProps = (props: EngineRendererProps): WaterfallChartProps => {
   const {
     data,

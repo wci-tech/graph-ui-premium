@@ -23,3 +23,13 @@ export {
   type StackedAreaChartTransformerConfig,
   transformStackedAreaChartData,
 } from './StackedAreaChart.transformer';
+export {
+  type StackedBarChartSeriesConfig,
+  type StackedBarChartTransformerConfig,
+  transformStackedBarChartData,
+} from './StackedBarChart.transformer';
+export {
+  transformWaterfallChartData,
+  type WaterfallChartSeriesConfig,
+  type WaterfallChartTransformerConfig,
+} from './WaterfallChart.transformer';

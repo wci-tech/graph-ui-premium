@@ -19,25 +19,37 @@ const ECHARTS_GAUGE_METER_EFFECTS: readonly GaugeMeterEffect[] = [
   'staggered-reveal',
 ];
 
+/**
+ * Resolves a shared chart effect into a supported Gauge Meter effect.
+ *
+ * @param effect - Shared animation effect.
+ * @returns Supported effect, or the default "none" effect.
+ */
 const resolveEffect = (effect: EngineRendererProps['effect']): GaugeMeterEffect =>
   ECHARTS_GAUGE_METER_EFFECTS.includes(effect as GaugeMeterEffect)
     ? (effect as GaugeMeterEffect)
     : 'none';
 
+/**
+ * Resolves the first numeric series into proportional gauge segment widths.
+ *
+ * @param data - Normalized chart data.
+ * @returns Gauge segment values.
+ */
 const resolveData = (data: EngineRendererProps['data']): number[] => {
   const [seriesItem] = data.series;
 
-  if (!seriesItem) {
-    return [];
-  }
-
-  return toNumberSeriesData(seriesItem.data);
+  return seriesItem ? toNumberSeriesData(seriesItem.data) : [];
 };
 
+/**
+ * Maps shared colors to the native gauge palette, pointer and text colors.
+ *
+ * @param colors - Shared chart color configuration.
+ * @returns Gauge Meter colors or undefined.
+ */
 const resolveColors = (colors: ChartColors | undefined): GaugeMeterColors | undefined => {
-  if (!colors) {
-    return undefined;
-  }
+  if (!colors) return undefined;
 
   return compactObject({
     series: colors.series ? Array.from(colors.series) : undefined,
@@ -52,15 +64,36 @@ const resolveColors = (colors: ChartColors | undefined): GaugeMeterColors | unde
   });
 };
 
+/**
+ * Resolves shared options into the native Gauge Meter option contract.
+ *
+ * @param options - Shared chart options.
+ * @returns Gauge Meter options or undefined.
+ */
 const resolveOptions = (options: EngineRendererProps['options']): GaugeMeterOptions | undefined =>
   options as GaugeMeterOptions | undefined;
 
+/**
+ * Extracts an explicitly configured finite gauge reading.
+ *
+ * @param options - Native Gauge Meter options.
+ * @returns Gauge reading or undefined when no finite value is supplied.
+ */
 const resolveValue = (options: GaugeMeterOptions | undefined): number | undefined => {
   const value = options?.value;
 
-  return typeof value === 'number' ? value : undefined;
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 };
 
+/**
+ * Adapts the shared Chart API to the ECharts Gauge Meter.
+ *
+ * Preserves normalized data, supported effects, renderer options, styles
+ * and download placement. Segment widths and the current reading are separate.
+ *
+ * @param props - Normalized engine renderer props.
+ * @returns Native Gauge Meter props.
+ */
 export const adaptEChartsGaugeMeterProps = ({
   data,
   colors,

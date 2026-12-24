@@ -8,43 +8,33 @@ import type { GaugeMeterOptions } from '../GaugeMeter.types';
 
 import { GAUGE_METER_CONFIG } from './BaseGaugeMeter.constants';
 
-const getHeight = (height?: number | string): string => {
-  if (typeof height === 'number') {
-    return `${height}px`;
-  }
-
-  return height ?? 'var(--gauge-meter-height, 420px)';
-};
-
 const getWrapperStyles = (theme: ITheme, options?: GaugeMeterOptions) => css`
   position: relative;
   width: 100%;
-  height: ${getHeight(options?.height)};
-  overflow: hidden;
-  background-color: var(--gauge-meter-bg-color, transparent);
+  min-width: 0;
+  background-color: ${options?.chartBackground ?? 'var(--gauge-meter-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 
 const chart = css`
   width: 100%;
-  height: 100%;
+  min-width: 0;
 `;
 
 const score = css`
-  position: absolute;
-  bottom: ${GAUGE_METER_CONFIG.scoreBottom}px;
-  left: 50%;
-  z-index: 1;
-  transform: translateX(-50%);
+  padding: 4px 12px 16px;
+  min-height: ${GAUGE_METER_CONFIG.scoreSpace}px;
+  box-sizing: border-box;
   text-align: center;
-  pointer-events: none;
+  overflow-wrap: anywhere;
 `;
 
 const getScoreValueStyles = (boldScore: boolean) => css`
   margin-bottom: ${GAUGE_METER_CONFIG.scoreMarginBottom}px;
   font-size: ${GAUGE_METER_CONFIG.scoreFontSize}px;
-  font-weight: ${boldScore ? 800 : 400};
-  line-height: 1;
+  font-weight: ${boldScore ? 700 : 400};
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
 `;
 
 const scoreLabel = css`
@@ -59,13 +49,9 @@ export const useStyles = (options?: GaugeMeterOptions) => {
   return useMemo(
     () => ({
       wrapper: getWrapperStyles(theme, options),
-
       chart,
-
       score,
-
       scoreValue: getScoreValueStyles(options?.boldScore ?? true),
-
       scoreLabel,
     }),
     [theme, options],

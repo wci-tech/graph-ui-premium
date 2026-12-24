@@ -8,15 +8,19 @@ import type { EChartsProps } from '@/components/echarts/ECharts.types';
 
 import { useStackedBarChart } from '../hooks/useStackedBarChart';
 
+import { useStyles } from './BaseStackedBarChart.styles';
 import type { BaseStackedBarChartProps } from './BaseStackedBarChart.types';
 
-const DEFAULT_STACKED_BAR_CHART_ID = 'echarts-stacked-bar-chart';
-
+/**
+ * Renders the native stacked-bar chart once its wrapper colors are resolved.
+ * Keeps container styles on the wrapper and forwards plot and download styles
+ * to the native renderer.
+ */
 const BaseStackedBarChart = ({
   data,
   colors,
   options,
-  chartId = DEFAULT_STACKED_BAR_CHART_ID,
+  chartId,
   effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
@@ -25,6 +29,7 @@ const BaseStackedBarChart = ({
   className,
   testId = 'echarts-stacked-bar-chart-test-id',
 }: BaseStackedBarChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useStackedBarChart(
     compactObject({
       data,
@@ -38,7 +43,8 @@ const BaseStackedBarChart = ({
     }),
   );
 
-  const wrapperStyles = css([customStyles?.wrapper, rendererCustomStyles?.container]);
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady || !chartOptions) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
@@ -49,7 +55,10 @@ const BaseStackedBarChart = ({
     chartId,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (

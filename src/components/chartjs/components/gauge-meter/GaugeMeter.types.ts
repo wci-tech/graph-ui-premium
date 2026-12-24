@@ -15,6 +15,7 @@ export interface GaugeMeterColors {
   readonly label?: string;
   readonly score?: string;
   readonly scoreLabel?: string;
+  readonly axisLine?: string;
   readonly tooltipBackground?: string;
   readonly tooltipText?: string;
   readonly tooltipBorder?: string;
@@ -40,6 +41,14 @@ export type GaugeMeterOptions = ChartJSOptions & {
   readonly showBoundaryLabels?: boolean;
   readonly showSegmentLabels?: boolean;
   readonly cutout?: string | number;
+  readonly min?: number;
+  readonly max?: number;
+  readonly splitNumber?: number;
+  readonly startAngle?: number;
+  readonly endAngle?: number;
+  readonly pointerLength?: string;
+  readonly pointerWidth?: number;
+  readonly chartBackground?: string;
   readonly boldScore?: boolean;
 };
 

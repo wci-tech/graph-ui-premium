@@ -46,6 +46,11 @@ export type GaugeMeterOptions = EChartsOption & {
   readonly showBoundaryLabels?: boolean;
   readonly showSegmentLabels?: boolean;
   readonly boldScore?: boolean;
+  readonly boundaryLabelColor?: string;
+  readonly segmentLabelColor?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly chartBackground?: string;
   readonly isBoxVisible?: boolean;
 };
 
@@ -88,7 +93,7 @@ export interface GaugeMeterWrapperProps {
 export interface GaugeMeterHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: GaugeMeterDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: GaugeMeterOptions | undefined;
   readonly wrapperProps: GaugeMeterWrapperProps;
   readonly isReady: boolean;
 }

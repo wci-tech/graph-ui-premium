@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -33,6 +34,7 @@ export const BaseGaugeMeter = ({
     wrapperProps,
     resolvedColors,
     resolvedValue,
+    isReady,
   } = useGaugeMeter(
     compactObject({
       labels,
@@ -48,23 +50,28 @@ export const BaseGaugeMeter = ({
     }),
   );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
-  if (!resolvedColors || !gaugeOptions) {
+  if (!isReady || !resolvedColors || !gaugeOptions) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
   }
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
-      <div css={[styles.chart, customStyles?.chart]}>
+      <div css={styles.chart}>
         <Chartjs
+          key={effect ?? 'none'}
           type="doughnut"
           data={processedData}
           options={gaugeOptions}
           plugins={plugins}
           showDownload={showDownload}
           downloadPlacement={downloadPlacement}
-          {...(rendererCustomStyles !== undefined ? { customStyles: rendererCustomStyles } : {})}
+          customStyles={{
+            ...rendererStyles,
+            chart: css([customStyles?.chart, rendererStyles.chart]),
+          }}
         />
       </div>
 
@@ -91,7 +98,7 @@ export const BaseGaugeMeter = ({
             customStyles?.scoreLabel,
           ]}
         >
-          {options?.label ?? 'Score'}
+          {options?.label ?? labels[0] ?? 'Score'}
         </div>
       </div>
     </div>

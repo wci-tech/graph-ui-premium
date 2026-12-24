@@ -173,12 +173,10 @@ const chartCard = css`
 
 const chartContainer = css`
   width: 100%;
-  height: 650px;
 `;
 
 const comparisonChart = css`
   width: 100%;
-  height: 500px;
 `;
 
 const chartName = css`
@@ -353,6 +351,7 @@ export const AutoEngine: Story = {
             effect="progressive-trace"
             options={{
               totalIndices: [0, 5],
+              height: 650,
               showDataLabels: true,
             }}
           />
@@ -874,16 +873,15 @@ export const CustomHeight: Story = {
       <div css={pageContainer}>
         <PageIntro
           title="Waterfall Custom Height"
-          description="Both Waterfall engines render inside equal 750px containers."
+          description="Both Waterfall engines render with equal 750px plot heights."
         />
         <section css={section}>
           <ComparisonGrid>
             <ComparisonItem>
-              <ChartCard chart="Chart 1" description="ChartJS with a custom container height.">
+              <ChartCard chart="Chart 1" description="ChartJS with a custom plot height.">
                 <div
                   css={css`
                     width: 100%;
-                    height: 750px;
                   `}
                 >
                   <Chart
@@ -893,20 +891,17 @@ export const CustomHeight: Story = {
                     effect="none"
                     options={{
                       totalIndices: [0, 5],
+                      height: 750,
                     }}
                   />
                 </div>
               </ChartCard>
             </ComparisonItem>
             <ComparisonItem>
-              <ChartCard
-                chart="Chart 2"
-                description="ECharts with the same custom container height."
-              >
+              <ChartCard chart="Chart 2" description="ECharts with the same custom plot height.">
                 <div
                   css={css`
                     width: 100%;
-                    height: 750px;
                   `}
                 >
                   <Chart
@@ -916,6 +911,7 @@ export const CustomHeight: Story = {
                     effect="none"
                     options={{
                       totalIndices: [0, 5],
+                      height: 750,
                     }}
                   />
                 </div>

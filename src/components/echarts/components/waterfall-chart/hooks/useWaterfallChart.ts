@@ -1,7 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
-import type { EChartsOption } from 'echarts';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -19,6 +18,7 @@ import type {
   WaterfallChartWrapperProps,
 } from '../WaterfallChart.types';
 
+/** Re-resolves inherited theme tokens and prepares the native stacked waterfall. */
 export const useWaterfallChart = ({
   data,
   colors,
@@ -29,6 +29,7 @@ export const useWaterfallChart = ({
   className,
   testId = 'echarts-waterfall-chart-test-id',
 }: WaterfallChartHookProps): WaterfallChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<WaterfallChartResolvedColors>();
@@ -41,25 +42,48 @@ export const useWaterfallChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveWaterfallChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const definition = useMemo<WaterfallChartDefinition | undefined>(() => {
-    if (!resolvedColors) return undefined;
+    if (!rootElement || !resolvedColors) return undefined;
 
     return createWaterfallChartDefinition({
       data,
       colors: resolvedColors,
+      element: rootElement,
       ...(options ? { options } : {}),
     });
-  }, [data, options, resolvedColors]);
+  }, [data, options, resolvedColors, rootElement]);
 
-  const chartOptions = useMemo<EChartsOption | undefined>(() => {
+  const chartOptions = useMemo<WaterfallChartHookReturn['chartOptions']>(() => {
     if (!definition) return undefined;
 
     const generatedOptions = createEChartsOptions(definition);
-    const animatedOptions = applyEChartsSeriesAnimation(generatedOptions, options);
+    const mergedOptions = mergeWaterfallChartOptions(generatedOptions, options);
 
-    return mergeWaterfallChartOptions(animatedOptions, options);
+    if (mergedOptions.animation === false) return mergedOptions;
+
+    const animatedOptions = applyEChartsSeriesAnimation(mergedOptions, options);
+    const animatedSeries = animatedOptions.series;
+
+    return {
+      ...mergedOptions,
+      ...animatedOptions,
+      ...(Array.isArray(animatedSeries)
+        ? {
+            series: animatedSeries.map((item) =>
+              item.id === 'waterfall-helper-series' ? { ...item, animation: false } : item,
+            ),
+          }
+        : {}),
+    };
   }, [definition, options]);
 
   const wrapperProps = useMemo<WaterfallChartWrapperProps>(
@@ -68,8 +92,9 @@ export const useWaterfallChart = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
+        'data-crosshair': options?.crosshair ?? false,
       }),
-    [className, effect, testId],
+    [className, effect, options?.crosshair, testId],
   );
 
   const isReady =

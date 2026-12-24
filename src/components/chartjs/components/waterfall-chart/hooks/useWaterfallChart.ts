@@ -1,6 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
+
+import { CrosshairPlugin } from '@/components/chartjs/plugin/CrosshairPlugin';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 
 import {
   createWaterfallChartData,
@@ -13,17 +17,19 @@ import type {
   WaterfallChartResolvedColors,
 } from '../WaterfallChart.types';
 
+/** Re-resolves inherited theme tokens and prepares the native floating-bar chart. */
 export const useWaterfallChart = ({
   labels,
   data,
   colors,
   options,
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'waterfall-chart-test-id',
 }: WaterfallChartHookProps): WaterfallChartHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<WaterfallChartResolvedColors>();
@@ -36,7 +42,14 @@ export const useWaterfallChart = ({
     if (!rootElement) return;
 
     setResolvedColors(resolveWaterfallChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const processedData = useMemo<WaterfallChartHookReturn['processedData']>(() => {
     if (!resolvedColors) {
@@ -57,16 +70,22 @@ export const useWaterfallChart = ({
   }, [data, labels, options, resolvedColors]);
 
   const waterfallOptions = useMemo<WaterfallChartHookReturn['waterfallOptions']>(() => {
-    if (!resolvedColors) return undefined;
+    if (!resolvedColors || !rootElement) return undefined;
 
     return createWaterfallChartOptions(
       compactObject({
         options,
         colors: resolvedColors,
-        dataLength: data.length,
+        data,
+        rootElement,
       }),
     );
-  }, [data.length, options, resolvedColors]);
+  }, [data, options, resolvedColors, rootElement]);
+
+  const plugins = useMemo<WaterfallChartHookReturn['plugins']>(
+    () => [CrosshairPlugin, LegendSpacingPlugin, ChartDataLabels],
+    [],
+  );
 
   const wrapperProps = useMemo<WaterfallChartHookReturn['wrapperProps']>(
     () =>
@@ -74,8 +93,9 @@ export const useWaterfallChart = ({
         className,
         'data-testid': testId,
         'data-effect': effect,
+        'data-crosshair': options?.crosshair ?? false,
       }),
-    [className, effect, testId],
+    [className, effect, options?.crosshair, testId],
   );
 
   const isReady =
@@ -85,6 +105,7 @@ export const useWaterfallChart = ({
     wrapperRef,
     processedData,
     waterfallOptions,
+    plugins,
     wrapperProps,
     isReady,
   };
