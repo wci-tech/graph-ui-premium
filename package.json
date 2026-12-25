@@ -21,11 +21,7 @@
       "default": "./build/index.js"
     }
   },
-  "files": [
-    "build",
-    "README.md",
-    "LICENSE"
-  ],
+  "files": ["build", "README.md", "LICENSE"],
   "scripts": {
     "commit": "node scripts/commit.mjs",
     "clean": "rimraf build dist coverage",
@@ -126,13 +122,8 @@
     "vitest": "^4.0.16"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,mjs,cjs}": [
-      "eslint --fix",
-      "prettier --write"
-    ],
-    "*.{json,md,yml,yaml}": [
-      "prettier --write"
-    ]
+    "*.{ts,tsx,js,jsx,mjs,cjs}": ["eslint --fix", "prettier --write"],
+    "*.{json,md,yml,yaml}": ["prettier --write"]
   },
   "engines": {
     "node": ">=20.9.0"

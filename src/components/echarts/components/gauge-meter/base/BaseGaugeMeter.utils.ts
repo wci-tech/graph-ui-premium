@@ -1,4 +1,5 @@
-import type { EChartsOption } from 'echarts';
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
+import type { EChartsOption, GaugeSeriesOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 
@@ -7,6 +8,8 @@ import type {
   GaugeMeterOptions,
   GaugeMeterResolvedColors,
 } from '../GaugeMeter.types';
+
+import { GAUGE_METER_CONFIG } from './BaseGaugeMeter.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
@@ -19,13 +22,10 @@ export interface GaugeMeterDefinition {
   readonly gaugeMeterOptions?: GaugeMeterOptions;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[GaugeMeter] Missing required CSS variable "${variableName}".`);
@@ -35,7 +35,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -48,13 +48,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -87,7 +87,7 @@ export const resolveGaugeMeterColors = (
 
   return {
     series: resolveSeriesColors(styles, colors?.series),
-    needle: resolveTokenColor(styles, colors?.needle, CHART_TOKEN_VARIABLES.axisLine),
+    needle: resolveTokenColor(styles, colors?.needle, CHART_TOKEN_VARIABLES.axisText),
     label: resolveTokenColor(styles, colors?.label, CHART_TOKEN_VARIABLES.axisText),
     score: resolveTokenColor(styles, colors?.score, CHART_TOKEN_VARIABLES.axisText),
     scoreLabel: resolveTokenColor(styles, colors?.scoreLabel, CHART_TOKEN_VARIABLES.axisText),
@@ -106,19 +106,32 @@ export const resolveGaugeMeterColors = (
   };
 };
 
-export const getGaugeMeterTotal = (data: readonly number[]): number =>
-  data.reduce((total, currentValue) => total + Math.max(0, currentValue), 0);
+/** Resolves the total of the finite, non-negative segment widths. */
+export const getGaugeMeterTotal = (data: number[]): number =>
+  data.reduce((total, value) => total + (isFinite(value) ? Math.max(0, value) : 0), 0);
 
+/** Resolves the numeric range independently of the proportional segment widths. */
+export const resolveGaugeMeterRange = (data: number[], min?: number, max?: number) => {
+  const lower = isFinite(min) ? min : GAUGE_METER_CONFIG.min;
+  const total = getGaugeMeterTotal(data);
+  const fallback = lower + (isFinite(total) && total > 0 ? total : GAUGE_METER_CONFIG.max);
+  const upper = isFinite(max) && max > lower ? max : fallback;
+
+  return { min: lower, max: upper };
+};
+
+/** Resolves the displayed value, preserving zero and clamping to the configured range. */
 export const resolveGaugeMeterValue = (
-  data: readonly number[],
+  data: number[],
   value?: number,
   max?: number,
+  min?: number,
 ): number => {
-  const total = max ?? getGaugeMeterTotal(data);
-  const resolvedValue = value ?? data[0] ?? 0;
-  const minimumValue = Math.max(resolvedValue, 0);
+  const range = resolveGaugeMeterRange(data, min, max);
+  const candidate = value ?? data[0] ?? range.min;
+  const resolved = isFinite(candidate) ? candidate : range.min;
 
-  return total > 0 ? Math.min(minimumValue, total) : minimumValue;
+  return Math.min(Math.max(resolved, range.min), range.max);
 };
 
 export const createGaugeMeterDefinition = ({
@@ -127,31 +140,135 @@ export const createGaugeMeterDefinition = ({
   value,
   colors,
   options,
+  element,
 }: {
   readonly labels: string[];
   readonly data: number[];
   readonly value?: number;
   readonly colors: GaugeMeterResolvedColors;
   readonly options?: GaugeMeterOptions;
+  readonly element?: HTMLElement;
 }): GaugeMeterDefinition => {
-  const resolvedValue = resolveGaugeMeterValue(data, value ?? options?.value, options?.max);
+  const resolvedValue = resolveGaugeMeterValue(
+    data,
+    value ?? options?.value,
+    options?.max,
+    options?.min,
+  );
 
   return {
     type: 'gauge',
     labels: Array.from(labels),
-    data: Array.from(data),
+    data: data.map((item) => (isFinite(item) ? Math.max(0, item) : 0)),
     value: resolvedValue,
     gaugeMeterColors: colors,
-    ...(options ? { gaugeMeterOptions: options } : {}),
+    ...(options
+      ? {
+          gaugeMeterOptions: {
+            ...options,
+            ...(element && options.boundaryLabelColor
+              ? {
+                  boundaryLabelColor: resolveColor(
+                    getComputedStyle(element),
+                    options.boundaryLabelColor,
+                  ),
+                }
+              : {}),
+            ...(element && options.segmentLabelColor
+              ? {
+                  segmentLabelColor: resolveColor(
+                    getComputedStyle(element),
+                    options.segmentLabelColor,
+                  ),
+                }
+              : {}),
+          },
+        }
+      : {}),
   };
 };
 
+const mergeTooltip = (generated: unknown, custom: unknown) => ({
+  ...asRecord(generated),
+  ...asRecord(custom),
+  textStyle: {
+    ...asRecord(asRecord(generated)['textStyle']),
+    ...asRecord(asRecord(custom)['textStyle']),
+  },
+});
+
+/**
+ * Applies native gauge series overrides without discarding generated values,
+ * axis colors or labels. Extra consumer series remain untouched.
+ */
+const mergeGaugeSeries = (
+  generated: EChartsOption['series'],
+  custom: NonNullable<EChartsOption['series']>,
+): NonNullable<EChartsOption['series']> => {
+  const defaults = Array.isArray(generated) ? generated : generated ? [generated] : [];
+  const overrides = Array.isArray(custom) ? custom : [custom];
+  const firstDefault = defaults[0];
+  const firstOverride = overrides[0];
+
+  if (!firstDefault || !firstOverride || (firstOverride.type && firstOverride.type !== 'gauge')) {
+    return custom;
+  }
+
+  const base = asRecord(firstDefault);
+  const override = asRecord(firstOverride);
+  const merged: Record<string, unknown> = { ...base, ...override };
+
+  for (const key of [
+    'axisLine',
+    'axisTick',
+    'splitLine',
+    'axisLabel',
+    'pointer',
+    'anchor',
+    'title',
+    'detail',
+    'progress',
+  ]) {
+    if (!isObject(override[key])) continue;
+
+    const baseBlock = asRecord(base[key]);
+    const customBlock = asRecord(override[key]);
+
+    merged[key] = {
+      ...baseBlock,
+      ...customBlock,
+      ...(isObject(baseBlock['lineStyle']) || isObject(customBlock['lineStyle'])
+        ? {
+            lineStyle: {
+              ...asRecord(baseBlock['lineStyle']),
+              ...asRecord(customBlock['lineStyle']),
+            },
+          }
+        : {}),
+      ...(isObject(baseBlock['itemStyle']) || isObject(customBlock['itemStyle'])
+        ? {
+            itemStyle: {
+              ...asRecord(baseBlock['itemStyle']),
+              ...asRecord(customBlock['itemStyle']),
+            },
+          }
+        : {}),
+    };
+  }
+
+  return [merged as unknown as GaugeSeriesOption, ...defaults.slice(1), ...overrides.slice(1)];
+};
+
+/** Merges gauge-specific defaults and native renderer overrides. */
 export const mergeGaugeMeterOptions = (
   generatedOptions: EChartsOption,
   options?: GaugeMeterOptions,
-): EChartsOption => {
+): GaugeMeterOptions => {
   if (!options) {
-    return generatedOptions;
+    return {
+      ...generatedOptions,
+      height: `var(--gauge-meter-height, ${GAUGE_METER_CONFIG.height}px)`,
+    };
   }
 
   const {
@@ -171,17 +288,21 @@ export const mergeGaugeMeterOptions = (
     showBoundaryLabels: _showBoundaryLabels,
     showSegmentLabels: _showSegmentLabels,
     boldScore: _boldScore,
-    isBoxVisible: _isBoxVisible,
+    boundaryLabelColor: _boundaryLabelColor,
+    segmentLabelColor: _segmentLabelColor,
+    chartBackground: _chartBackground,
     tooltip,
+    series,
     ...rest
   } = options;
 
   return {
     ...generatedOptions,
+    height: `var(--gauge-meter-height, ${GAUGE_METER_CONFIG.height}px)`,
     ...rest,
-    tooltip: {
-      ...asRecord(generatedOptions.tooltip),
-      ...asRecord(tooltip),
-    },
+    tooltip: Array.isArray(tooltip)
+      ? tooltip.map((item) => mergeTooltip(generatedOptions.tooltip, item))
+      : mergeTooltip(generatedOptions.tooltip, tooltip),
+    ...(series !== undefined ? { series: mergeGaugeSeries(generatedOptions.series, series) } : {}),
   };
 };

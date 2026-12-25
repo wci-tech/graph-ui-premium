@@ -22,6 +22,7 @@ import type { StackedAreaChartDefinition } from '@/components/echarts/components
 import { getStackedAreaConfig } from '@/components/echarts/components/stacked-area-chart/stackedArea.config';
 import type { StackedBarChartDefinition } from '@/components/echarts/components/stacked-bar-chart/base/BaseStackedBarChart.utils';
 import { getStackedBarConfig } from '@/components/echarts/components/stacked-bar-chart/stackedBar.config';
+import { getSunburstConfig } from '@/components/echarts/components/sunburst-chart/sunburst.config';
 import type { EChartsDefinition, SupportedEChartType } from '@/components/echarts/ECharts.types';
 
 import { getLineConfig } from '../components/line-chart/line.config';
@@ -51,6 +52,7 @@ const SUPPORTED_ECHART_TYPES: readonly SupportedEChartType[] = [
   'scatter-line',
   'stacked-area',
   'stacked-bar',
+  'sunburst',
   'treemap',
   'waterfall',
 ];
@@ -199,7 +201,8 @@ export const getBaseEChartsConfig = (type: SupportedEChartType): EChartsOption =
     type === 'doughnut' ||
     type === 'gauge' ||
     type === 'scatter' ||
-    type === 'funnel';
+    type === 'funnel' ||
+    type === 'sunburst';
 
   const isShadowPointer = type === 'bar' || type === 'bar-line';
 
@@ -283,6 +286,9 @@ export const getChartSpecificEChartsConfig = (definition: EChartsDefinition): EC
 
     case 'stacked-bar':
       return isStackedBarChartDefinition(definition) ? getStackedBarConfig(definition) : {};
+
+    case 'sunburst':
+      return getSunburstConfig(definition);
 
     case 'treemap':
       return getTreemapConfig(definition);

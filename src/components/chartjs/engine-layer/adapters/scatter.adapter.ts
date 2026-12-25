@@ -10,6 +10,9 @@ import type {
 } from '@/components/chartjs/components/scatter-chart/ScatterChart.types';
 import type { ChartEffect, EngineRendererProps } from '@/engines/engine.types';
 
+/**
+ * Animation effects supported by the Chart.js Scatter Chart.
+ */
 const SCATTER_CHART_EFFECTS = [
   'none',
   'bounce',
@@ -44,14 +47,17 @@ const resolveEffect = (effect: ChartEffect | undefined): ChartJSEffect | undefin
 /**
  * Resolves normalized engine colors into Scatter Chart-specific colors.
  *
+ * Converts shared series colors into a mutable array and omits
+ * undefined color overrides to preserve native chart defaults.
+ *
  * @param colors - Shared chart colors.
- * @returns Scatter Chart color configuration.
+ * @returns Scatter Chart color configuration or undefined.
  */
 const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColors | undefined => {
   if (!colors) return undefined;
 
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
     axisLine: colors.axisLine,
     grid: colors.grid,
@@ -62,25 +68,40 @@ const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColor
 };
 
 /**
- * Resolves normalized engine series into Scatter Chart datasets.
+ * Resolves normalized engine series into Chart.js Scatter Chart datasets.
  *
- * Each valid normalized x/y series is converted into a Scatter Chart dataset.
+ * Shared series data is converted into x/y coordinate points while
+ * preserving supported dataset-level styling overrides, including
+ * color, point color, point radius, and border width.
+ *
+ * Undefined optional properties are omitted to preserve native defaults.
  *
  * @param data - Normalized engine chart data.
  * @returns Scatter Chart datasets.
  */
 const resolveData = (data: EngineRendererProps['data']): ScatterChartDataset[] =>
-  data.series.map((series) => ({
-    label: series.label,
-    data: toScatterPointSeriesData(series.data),
-    ...(series.color !== undefined ? { color: series.color } : {}),
-    ...(series.pointRadius !== undefined ? { pointRadius: series.pointRadius } : {}),
-  }));
+  data.series.map((series) =>
+    compactObject({
+      label: series.label,
+      data: toScatterPointSeriesData(series.data),
+      color: series.color,
+      pointColor: series.pointColor,
+      pointRadius: series.pointRadius,
+      borderWidth: series.borderWidth,
+    }),
+  );
 
 /**
  * Adapts normalized engine props to the Chart.js Scatter Chart API.
  *
  * Each normalized x/y series is converted into a Scatter Chart dataset.
+ *
+ * Resolves shared colors and supported animation effects while
+ * preserving native chart options, download configuration,
+ * renderer custom styles, class names, and test identifiers.
+ *
+ * Undefined optional properties are omitted to preserve native chart
+ * defaults and compatibility with exact optional property types.
  *
  * @param props - Normalized engine renderer props.
  * @returns Props accepted by the Chart.js Scatter Chart.

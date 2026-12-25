@@ -19,6 +19,7 @@ import {
   ScatterLineChart,
   StackedAreaChart,
   StackedBarChart,
+  SunburstChart,
   TreemapChart,
   WaterfallChart,
 } from '@/components/echarts/components';
@@ -41,6 +42,7 @@ import { adaptEChartsScatterProps } from './adapters/scatter.adapter';
 import { adaptEChartsScatterLineProps } from './adapters/scatterLine.adapter';
 import { adaptEChartsStackedAreaProps } from './adapters/stacked-area.adapter';
 import { adaptEChartsStackedBarProps } from './adapters/stacked-bar.adapter';
+import { adaptEChartsSunburstProps } from './adapters/sunburst.adapter';
 import { adaptEChartsTreemapProps } from './adapters/treemap.adapter';
 import { adaptEChartsWaterfallProps } from './adapters/waterfall.adapter';
 import type { EngineRegistry } from './engineRegistry.types';
@@ -111,5 +113,9 @@ export const ECHARTS_ENGINE_REGISTRY: EngineRegistry = {
   },
   waterfall: {
     render: (props) => <WaterfallChart {...adaptEChartsWaterfallProps(props)} />,
+  },
+
+  sunburst: {
+    render: (props) => <SunburstChart {...adaptEChartsSunburstProps(props)} />,
   },
 };

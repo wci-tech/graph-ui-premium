@@ -6,18 +6,12 @@ import { useTheme } from '@wci-tech/core-ui-premium';
 
 import type { WaterfallChartOptions } from '../WaterfallChart.types';
 
-const getHeight = (height?: number | string): string => {
-  if (typeof height === 'number') return `${height}px`;
-  return height ?? 'var(--waterfall-chart-height, 400px)';
-};
-
 const getWrapperStyles = (theme: ITheme, options?: WaterfallChartOptions) => css`
   position: relative;
   width: 100%;
-  height: ${getHeight(options?.height)};
-  padding: ${options?.isBoxVisible === false ? 0 : theme.spacing.get(24)};
+  min-width: 0;
+  background-color: ${options?.chartBackground ?? 'var(--waterfall-chart-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
-  background-color: ${options?.chartBackground ?? 'transparent'};
 `;
 
 export const useStyles = (options?: WaterfallChartOptions) => {

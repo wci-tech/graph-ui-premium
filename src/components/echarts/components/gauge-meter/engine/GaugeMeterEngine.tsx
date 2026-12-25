@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import { css } from '@emotion/react';
 
 import BaseGaugeMeter from '../base/BaseGaugeMeter';
+import { GAUGE_METER_CONFIG } from '../base/BaseGaugeMeter.constants';
 import type {
   GaugeMeterCustomStyles,
   GaugeMeterOptions,
@@ -33,10 +34,21 @@ export const GaugeMeterEngine = (props: GaugeMeterProps) => {
 
   const mergedOptions = useMemo<GaugeMeterOptions>(
     () => ({
+      animation: true,
+
+      ...(effect === 'none'
+        ? {
+            animationDuration: GAUGE_METER_CONFIG.animationDuration,
+            animationEasing: 'cubicOut' as const,
+            animationDurationUpdate: GAUGE_METER_CONFIG.animationDuration,
+            animationEasingUpdate: 'cubicOut' as const,
+          }
+        : {}),
+
       ...effectConfig?.options,
       ...options,
     }),
-    [effectConfig?.options, options],
+    [effect, effectConfig?.options, options],
   );
 
   return (

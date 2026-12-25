@@ -10,7 +10,7 @@ export const resolveScatterLineChartEffect = (
 ): ScatterLineChartResolvedConfig | undefined => {
   if (!effect || effect === 'none') return undefined;
 
-  const module = getComponent(effect) as ChartJSEffectStyleModule;
+  const module = getComponent(effect) as ChartJSEffectStyleModule | undefined;
 
-  return module.resolve() as ScatterLineChartResolvedConfig | undefined;
+  return module?.resolve() as ScatterLineChartResolvedConfig | undefined;
 };

@@ -69,11 +69,11 @@ const customSeriesData: ScatterLineChartData = {
 };
 
 const generateRegressionData = (count: number, noise = 5): ScatterLineChartData => {
-  const scatterPoints: ScatterLineChartPoint[] = Array.from({ length: count }, (_, index) => {
+  const scatterPoints = Array.from({ length: count }, (_, index): ScatterLineChartPoint => {
     const x = (index * 37) % 101;
     const normalizedNoise = ((index * 29) % 101) / 100 - 0.5;
 
-    return [x, 10 + x * 0.8 + normalizedNoise * noise * 2] as const;
+    return [x, 10 + x * 0.8 + normalizedNoise * noise * 2];
   }).sort((first, second) => first[0] - second[0]);
 
   return {

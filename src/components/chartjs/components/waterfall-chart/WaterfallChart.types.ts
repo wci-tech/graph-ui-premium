@@ -72,12 +72,14 @@ export interface WaterfallChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface WaterfallChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly processedData: ChartJSData;
   readonly waterfallOptions: ChartjsProps['options'] | undefined;
+  readonly plugins: NonNullable<ChartjsProps['plugins']>;
   readonly wrapperProps: WaterfallChartWrapperProps;
   readonly isReady: boolean;
 }

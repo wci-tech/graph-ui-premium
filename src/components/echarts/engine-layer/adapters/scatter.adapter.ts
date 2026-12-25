@@ -6,11 +6,15 @@ import type {
   ScatterChartColors,
   ScatterChartData,
   ScatterChartOptions,
+  ScatterChartPoint,
   ScatterChartProps,
   ScatterChartSeries,
 } from '@/components/echarts/components/scatter-chart/ScatterChart.types';
 import type { ChartEffect, EngineRendererProps } from '@/engines/engine.types';
 
+/**
+ * Animation effects supported by the ECharts Scatter Chart.
+ */
 const SCATTER_CHART_EFFECTS = [
   'none',
   'bounce',
@@ -45,14 +49,17 @@ const resolveEffect = (effect: ChartEffect | undefined): EChartsEffect | undefin
 /**
  * Resolves normalized engine colors into Scatter Chart-specific colors.
  *
+ * Converts shared series colors into a mutable array and omits
+ * undefined color overrides to preserve native chart defaults.
+ *
  * @param colors - Shared chart colors.
- * @returns Scatter Chart color configuration.
+ * @returns Scatter Chart color configuration or undefined.
  */
 const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColors | undefined => {
   if (!colors) return undefined;
 
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
     axisLine: colors.axisLine,
     grid: colors.grid,
@@ -65,21 +72,32 @@ const resolveColors = (colors: EngineRendererProps['colors']): ScatterChartColor
 /**
  * Resolves normalized engine series into ECharts Scatter Chart series.
  *
- * Shared x/y point objects are converted into ECharts [x, y] tuples.
+ * Shared x/y point objects are converted into mutable ECharts [x, y]
+ * tuples while preserving supported series-level styling overrides,
+ * including color, point color, point radius, and border width.
+ *
+ * Undefined optional properties are omitted to preserve native defaults.
  *
  * @param data - Normalized engine chart data.
  * @returns Scatter Chart series.
  */
 const resolveSeries = (data: EngineRendererProps['data']): ScatterChartSeries[] =>
-  data.series.map((series) => ({
-    label: series.label,
-    data: toScatterPointSeriesData(series.data).map(({ x, y }) => [x, y] as const),
-    ...(series.color !== undefined ? { color: series.color } : {}),
-    ...(series.pointRadius !== undefined ? { pointRadius: series.pointRadius } : {}),
-  }));
+  data.series.map((series) =>
+    compactObject({
+      label: series.label,
+      data: toScatterPointSeriesData(series.data).map<ScatterChartPoint>(({ x, y }) => [x, y]),
+      color: series.color,
+      pointColor: series.pointColor,
+      pointRadius: series.pointRadius,
+      borderWidth: series.borderWidth,
+    }),
+  );
 
 /**
  * Resolves normalized engine data into Scatter Chart data.
+ *
+ * Wraps the resolved tuple-based series in the data structure
+ * expected by the native ECharts Scatter Chart.
  *
  * @param data - Normalized engine chart data.
  * @returns Scatter Chart data.
@@ -93,6 +111,13 @@ const resolveData = (data: EngineRendererProps['data']): ScatterChartData => ({
  *
  * Each normalized x/y series is converted into an ECharts tuple-based
  * Scatter Chart series.
+ *
+ * Resolves shared colors and supported animation effects while
+ * preserving native chart options, download configuration,
+ * renderer custom styles, class names, and test identifiers.
+ *
+ * Undefined optional properties are omitted to preserve native chart
+ * defaults and compatibility with exact optional property types.
  *
  * @param props - Normalized engine renderer props.
  * @returns Props accepted by the ECharts Scatter Chart.

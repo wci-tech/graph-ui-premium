@@ -1,4 +1,6 @@
+import { isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 import type { TooltipItem } from 'chart.js';
+import type { Context } from 'chartjs-plugin-datalabels';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 import type {
@@ -18,19 +20,17 @@ import { STACKED_BAR_CHART_CONFIG } from './BaseStackedBarChart.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
-  return isRecord(value) ? value : {};
+
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[StackedBarChart] Missing required CSS variable "${variableName}".`);
@@ -40,7 +40,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -49,11 +49,11 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
@@ -65,6 +65,13 @@ const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
+/**
+ * Resolves semantic colors and series overrides against the chart's CSS tokens.
+ *
+ * @param element - Chart wrapper element.
+ * @param colors - Optional native chart colors.
+ * @returns Resolved colors for the canvas renderer.
+ */
 export const resolveStackedBarChartColors = (
   element: HTMLElement,
   colors?: StackedBarChartColors,
@@ -128,7 +135,7 @@ const getTooltipRawValue = (value: unknown): number => {
     return 0;
   }
 
-  if (isRecord(value)) {
+  if (isObject(value)) {
     const yValue = value['y'];
     const xValue = value['x'];
 
@@ -139,12 +146,20 @@ const getTooltipRawValue = (value: unknown): number => {
   return 0;
 };
 
+/**
+ * Creates native stacked datasets without summing or mutating input values.
+ * Only the terminal dataset receives the outer-edge radius in each orientation.
+ *
+ * @param config - Normalized labels, datasets, resolved colors and bar sizing.
+ * @returns Chart.js data containing native stacked bar datasets.
+ */
 export const createStackedBarChartData = ({
   labels,
   data,
   colors,
   rootElement,
   horizontal,
+  stackId = STACKED_BAR_CHART_CONFIG.stackId,
   barWidth,
   maxBarWidth,
 }: {
@@ -153,6 +168,7 @@ export const createStackedBarChartData = ({
   readonly colors: StackedBarChartResolvedColors;
   readonly rootElement: HTMLElement;
   readonly horizontal: boolean;
+  readonly stackId?: string;
   readonly barWidth?: number;
   readonly maxBarWidth?: number;
 }): ChartJSData => {
@@ -168,13 +184,13 @@ export const createStackedBarChartData = ({
       return {
         label: dataset.label,
         data: Array.from(dataset.data),
-        stack: STACKED_BAR_CHART_CONFIG.stackId,
+        stack: stackId,
         backgroundColor: color,
         borderColor: color,
         borderWidth: STACKED_BAR_CHART_CONFIG.borderWidth,
         borderSkipped: false,
         ...(barWidth !== undefined
-          ? { barThickness: barWidth }
+          ? { barThickness: Math.min(barWidth, maxBarWidth ?? barWidth) }
           : {
               maxBarThickness: maxBarWidth ?? STACKED_BAR_CHART_CONFIG.maxBarWidth,
             }),
@@ -194,14 +210,26 @@ export const createStackedBarChartData = ({
   };
 };
 
+/**
+ * Builds native Chart.js options while retaining user-provided axis, tooltip,
+ * data-label and interaction overrides. The renderer owns plot height so the
+ * download row can remain in the surrounding layout.
+ *
+ * @param config - Native options, resolved colors and label contrast resolver.
+ * @returns Chart.js renderer options.
+ */
 export const createStackedBarChartOptions = ({
   options,
   colors,
+  rootElement,
+  resolveLabelColor,
 }: {
   readonly options?: StackedBarChartOptions;
   readonly colors: StackedBarChartResolvedColors;
+  readonly rootElement: HTMLElement;
+  readonly resolveLabelColor: (fill: string) => string;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
   const yScaleConfig = getRecordConfig(scalesConfig, 'y');
@@ -220,13 +248,19 @@ export const createStackedBarChartOptions = ({
   const dataLabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
   const dataLabelFontConfig = getRecordConfig(dataLabelsConfig, 'font');
   const crosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
-  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
-  const crosshairEnabled = options?.crosshair ?? false;
+  const events = optionRecord?.['events'];
+  const crosshairEnabled =
+    options?.crosshair === true &&
+    !(Array.isArray(events) && events.length === 0) &&
+    pluginOptions['tooltip'] !== false &&
+    tooltipConfig['enabled'] !== false;
   const horizontal = options?.horizontal ?? false;
 
   const {
     horizontal: _horizontal,
+    stackId: _stackId,
+    chartBackground: _chartBackground,
     barWidth: _barWidth,
     maxBarWidth: _maxBarWidth,
     boldLabels: _boldLabels,
@@ -244,6 +278,21 @@ export const createStackedBarChartOptions = ({
 
   return {
     ...remainingOptions,
+    height:
+      options?.height ??
+      `var(--stacked-bar-chart-height, ${STACKED_BAR_CHART_CONFIG.defaultHeight})`,
+    ...(options?.chartBackground !== undefined
+      ? { chartBackground: resolveColor(getComputedStyle(rootElement), options.chartBackground) }
+      : {}),
+    ...(optionRecord?.['animation'] === false
+      ? {}
+      : {
+          animation: {
+            duration: STACKED_BAR_CHART_CONFIG.animationDuration,
+            easing: 'easeOutCubic' as const,
+            ...getRecordConfig(optionRecord, 'animation'),
+          },
+        }),
     indexAxis: horizontal ? 'y' : 'x',
     responsive: true,
     maintainAspectRatio: false,
@@ -303,20 +352,28 @@ export const createStackedBarChartOptions = ({
     plugins: {
       ...pluginOptions,
       crosshair: {
-        enabled: crosshairEnabled,
         color: colors.axisText,
+        lineWidth: 1,
+        lineDash: [4, 4],
+        showVertical: true,
+        showHorizontal: true,
         ...crosshairConfig,
-      },
-      candlestickCrosshair: {
         enabled: crosshairEnabled,
-        color: colors.axisText,
-        ...candlestickCrosshairConfig,
       },
       legend: {
         position: 'bottom',
         ...legendConfig,
-        display: options?.showLegend ?? true,
+        display:
+          pluginOptions['legend'] === false
+            ? false
+            : (options?.showLegend ??
+              (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : true)),
         labels: {
+          usePointStyle: true,
+          boxWidth: STACKED_BAR_CHART_CONFIG.legendBoxWidth,
+          boxHeight: STACKED_BAR_CHART_CONFIG.legendBoxHeight,
+          pointStyleWidth: STACKED_BAR_CHART_CONFIG.legendBoxHeight,
+          padding: STACKED_BAR_CHART_CONFIG.legendPadding,
           color: colors.axisText,
           ...legendLabelsConfig,
           font: {
@@ -331,13 +388,16 @@ export const createStackedBarChartOptions = ({
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
         footerColor: colors.tooltipText,
-        ...tooltipConfig,
+        borderWidth: 1,
         mode: 'index',
         intersect: false,
         position: 'nearest',
+        ...tooltipConfig,
+        ...(pluginOptions['tooltip'] === false ? { enabled: false } : {}),
         callbacks: {
           label: (context: TooltipItem<'bar'>) => {
             const datasetLabel = context.dataset.label ?? 'Dataset';
+
             return `${datasetLabel}: ${getTooltipRawValue(context.raw)}`;
           },
           footer: (items: TooltipItem<'bar'>[]) => {
@@ -348,17 +408,25 @@ export const createStackedBarChartOptions = ({
           ...tooltipCallbacksConfig,
         },
       },
-      datalabels: {
-        display: options?.showDataLabels ?? true,
-        color: colors.tooltipText,
-        ...dataLabelsConfig,
-        font: {
-          weight: 'bold',
-          ...dataLabelFontConfig,
-        },
-        formatter: (value: unknown) => getTooltipRawValue(value),
-      },
+      datalabels:
+        pluginOptions['datalabels'] === false
+          ? false
+          : {
+              display: options?.showDataLabels ?? true,
+              color: (context: Context) => {
+                const fill: unknown = context.dataset.backgroundColor;
+
+                return isString(fill) ? resolveLabelColor(fill) : colors.tooltipText;
+              },
+              anchor: 'center',
+              align: 'center',
+              formatter: (value: unknown) => getTooltipRawValue(value),
+              ...dataLabelsConfig,
+              font: {
+                weight: 'bold',
+                ...dataLabelFontConfig,
+              },
+            },
     },
-    onClick: options?.onClick,
   };
 };

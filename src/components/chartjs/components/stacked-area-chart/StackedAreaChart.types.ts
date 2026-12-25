@@ -21,7 +21,7 @@ export interface StackedAreaChartDataset {
 }
 
 export interface StackedAreaChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;
@@ -44,6 +44,7 @@ export type StackedAreaChartOptions = ChartJSOptions & {
   readonly isBoxVisible?: boolean;
   readonly crosshair?: boolean;
   readonly fillOpacity?: number;
+  readonly chartBackground?: string;
 };
 
 export interface StackedAreaChartProps {
@@ -81,6 +82,7 @@ export interface StackedAreaChartWrapperProps {
   readonly 'data-testid'?: string;
   readonly 'data-appearance'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface StackedAreaChartHookReturn {

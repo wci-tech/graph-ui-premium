@@ -1,12 +1,15 @@
 export const STACKED_AREA_CHART_CONFIG = {
+  defaultHeight: '400px',
   stackId: 'stacked-area-total',
+  basicSmoothness: false,
+  smoothSmoothness: 0.4,
   lineWidth: 3,
-  pointRadius: 10,
-  pointHoverScale: 1.35,
+  pointRadius: 6,
+  pointHoverRadius: 8,
   haloRadius: 10,
   haloOpacity: 0.3,
   gradientStartOpacity: 0.6,
-  gradientEndOpacity: 0.07,
+  gradientEndOpacity: 0.08,
   animationDuration: 1800,
   legend: {
     top: 8,
@@ -17,7 +20,8 @@ export const STACKED_AREA_CHART_CONFIG = {
   grid: {
     left: 8,
     right: 8,
-    top: 36,
-    bottom: 0,
+    top: 52,
+    topWithoutLegend: 16,
+    bottom: 16,
   },
 } as const;

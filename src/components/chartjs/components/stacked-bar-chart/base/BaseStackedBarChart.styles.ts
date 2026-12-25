@@ -6,16 +6,11 @@ import { useTheme } from '@wci-tech/core-ui-premium';
 
 import type { StackedBarChartOptions } from '../StackedBarChart.types';
 
-const getHeight = (height?: number | string): string => {
-  if (typeof height === 'number') return `${height}px`;
-  return height ?? 'var(--stacked-bar-chart-height, 400px)';
-};
-
 const getWrapperStyles = (theme: ITheme, options?: StackedBarChartOptions) => css`
   position: relative;
   width: 100%;
-  height: ${getHeight(options?.height)};
-  background-color: var(--stacked-bar-chart-bg-color, transparent);
+  min-width: 0;
+  background-color: ${options?.chartBackground ?? 'var(--stacked-bar-chart-bg-color, transparent)'};
   border-radius: ${options?.isBoxVisible === false ? 0 : theme.border.radius.lg};
 `;
 

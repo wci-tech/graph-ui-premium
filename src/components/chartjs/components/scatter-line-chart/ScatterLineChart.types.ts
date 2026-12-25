@@ -28,7 +28,7 @@ export interface ScatterLineChartDataset {
 }
 
 export interface ScatterLineChartColors {
-  readonly series?: readonly string[];
+  readonly series?: string[];
   readonly axisText?: string;
   readonly axisLine?: string;
   readonly grid?: string;
@@ -54,6 +54,7 @@ export type ScatterLineChartOptions = ChartJSOptions & {
   readonly pointHoverRadius?: number;
   readonly pointStyle?: PointStyle;
   readonly borderWidth?: number;
+  readonly chartBackground?: string;
 };
 
 export interface ScatterLineChartProps {

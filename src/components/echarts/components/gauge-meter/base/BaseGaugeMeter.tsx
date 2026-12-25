@@ -1,11 +1,13 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
 
 import { useGaugeMeter } from '../hooks/useGaugeMeter';
 
+import { useStyles } from './BaseGaugeMeter.styles';
 import type { BaseGaugeMeterProps } from './BaseGaugeMeter.types';
 
 const BaseGaugeMeter = ({
@@ -23,6 +25,7 @@ const BaseGaugeMeter = ({
   className,
   testId = 'echarts-gauge-meter-test-id',
 }: BaseGaugeMeterProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useGaugeMeter(
     compactObject({
       labels,
@@ -38,7 +41,8 @@ const BaseGaugeMeter = ({
     }),
   );
 
-  const wrapperStyles = [customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
@@ -50,7 +54,10 @@ const BaseGaugeMeter = ({
             options: chartOptions,
             showDownload,
             downloadPlacement,
-            customStyles: rendererCustomStyles,
+            customStyles: {
+              ...rendererStyles,
+              chart: css([customStyles?.chart, rendererStyles.chart]),
+            },
           })}
         />
       ) : null}

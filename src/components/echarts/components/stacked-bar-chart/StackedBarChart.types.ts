@@ -43,6 +43,10 @@ export type StackedBarChartOptions = EChartsOption & {
   readonly horizontal?: boolean;
   readonly stackId?: string;
   readonly showLegend?: boolean;
+  readonly showDataLabels?: boolean;
+  readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly barWidth?: number;
@@ -81,12 +85,13 @@ export interface StackedBarChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface StackedBarChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: StackedBarChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: StackedBarChartOptions | undefined;
   readonly wrapperProps: StackedBarChartWrapperProps;
   readonly isReady: boolean;
 }

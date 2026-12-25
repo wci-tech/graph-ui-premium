@@ -1,23 +1,32 @@
+/**
+ * Default dimensions, stacking, legend and animation configuration.
+ */
 export const STACKED_BAR_CHART_CONFIG = {
+  defaultHeight: '400px',
   stackId: 'total',
-  maxBarWidth: 40,
+  borderWidth: 1,
+  maxBarWidth: 44,
   borderRadius: 6,
   animationDuration: 1800,
   legend: {
     bottom: 0,
+    itemWidth: 14,
+    itemHeight: 10,
+    itemGap: 16,
   },
   grid: {
+    bottomWithoutLegend: 12,
     vertical: {
-      left: '3%',
-      right: '4%',
-      top: '12%',
-      bottom: '12%',
+      left: 8,
+      right: 12,
+      top: 12,
+      bottom: 44,
     },
     horizontal: {
-      left: '8%',
-      right: '4%',
-      top: '12%',
-      bottom: '12%',
+      left: 12,
+      right: 12,
+      top: 12,
+      bottom: 44,
     },
   },
 } as const;

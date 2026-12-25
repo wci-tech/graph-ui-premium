@@ -1,21 +1,31 @@
 import type { EChartsOption, LineSeriesOption } from 'echarts';
+import type { TopLevelFormatterParams } from 'echarts/types/dist/shared';
 import * as echarts from 'echarts';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, isFinite, isString } from '@wci-tech/core-ui-premium';
 
 import { STACKED_AREA_CHART_CONFIG } from '@/components/echarts/components/stacked-area-chart/base/BaseStackedAreaChart.constants';
 import type { StackedAreaChartDefinition } from '@/components/echarts/components/stacked-area-chart/base/BaseStackedAreaChart.utils';
 import { getEChartsAlphaColor } from '@/components/echarts/utils/EChartsPointHalo.utils';
 
-const createStackedAreaGradient = (color: string): echarts.graphic.LinearGradient =>
+const createStackedAreaGradient = (
+  color: string,
+  opacity: number,
+): echarts.graphic.LinearGradient =>
   new echarts.graphic.LinearGradient(0, 0, 0, 1, [
     {
       offset: 0,
-      color: getEChartsAlphaColor(color, STACKED_AREA_CHART_CONFIG.gradientStartOpacity),
+      color: opacity === 0 ? 'transparent' : getEChartsAlphaColor(color, opacity),
     },
     {
       offset: 1,
-      color: getEChartsAlphaColor(color, STACKED_AREA_CHART_CONFIG.gradientEndOpacity),
+      color:
+        opacity === 0
+          ? 'transparent'
+          : getEChartsAlphaColor(
+              color,
+              Math.min(opacity, STACKED_AREA_CHART_CONFIG.gradientEndOpacity),
+            ),
     },
   ]);
 
@@ -23,8 +33,13 @@ const createSeries = (
   item: StackedAreaChartDefinition['series'][number],
   index: number,
   appearance: StackedAreaChartDefinition['appearance'],
+  fillOpacity: number,
 ): LineSeriesOption => {
-  const pointRadius = item.pointRadius ?? STACKED_AREA_CHART_CONFIG.pointRadius;
+  const pointRadius = Math.max(0, item.pointRadius ?? STACKED_AREA_CHART_CONFIG.pointRadius);
+  const pointHoverRadius = Math.max(
+    0,
+    item.pointHoverRadius ?? Math.max(pointRadius, STACKED_AREA_CHART_CONFIG.pointHoverRadius),
+  );
 
   const borderWidth = item.borderWidth ?? STACKED_AREA_CHART_CONFIG.lineWidth;
 
@@ -34,16 +49,15 @@ const createSeries = (
     type: 'line',
     stack: STACKED_AREA_CHART_CONFIG.stackId,
     data: item.data,
-    smooth: appearance !== 'basic',
-    showSymbol: true,
+    smooth:
+      item.tension ??
+      (appearance === 'basic'
+        ? STACKED_AREA_CHART_CONFIG.basicSmoothness
+        : STACKED_AREA_CHART_CONFIG.smoothSmoothness),
+    showSymbol: pointRadius > 0,
     showAllSymbol: true,
-    symbol: 'circle',
-    symbolSize: pointRadius,
-    animation: true,
-    animationDuration: STACKED_AREA_CHART_CONFIG.animationDuration,
-    animationDurationUpdate: STACKED_AREA_CHART_CONFIG.animationDuration,
-    animationEasing: 'cubicOut',
-    animationEasingUpdate: 'cubicOut',
+    symbol: pointRadius > 0 ? 'circle' : 'none',
+    symbolSize: pointRadius * 2,
     itemStyle: {
       color: item.pointColor,
       borderColor: item.pointColor,
@@ -51,7 +65,8 @@ const createSeries = (
     },
     emphasis: {
       focus: 'none',
-      scale: STACKED_AREA_CHART_CONFIG.pointHoverScale,
+      scale:
+        pointRadius > 0 && pointHoverRadius > pointRadius ? pointHoverRadius / pointRadius : false,
       itemStyle: {
         color: item.pointColor,
         borderColor: getEChartsAlphaColor(item.pointColor, STACKED_AREA_CHART_CONFIG.haloOpacity),
@@ -79,9 +94,36 @@ const createSeries = (
       color: item.color,
     },
     areaStyle: {
-      color: createStackedAreaGradient(item.color),
+      color: createStackedAreaGradient(item.color, fillOpacity),
+      opacity: 1,
     },
   }) as LineSeriesOption;
+};
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (character) => HTML_ENTITIES[character] ?? character);
+
+const formatTooltip = (params: TopLevelFormatterParams): string => {
+  const items = Array.isArray(params) ? params : [params];
+  const title = escapeHtml(String(items[0]?.name ?? ''));
+
+  const rows = items.map((item) => {
+    const marker = isString(item.marker) ? item.marker : '';
+
+    return `${marker}${escapeHtml(String(item.seriesName ?? 'Dataset'))}: ${escapeHtml(String(item.value ?? '-'))}`;
+  });
+
+  const total = items.reduce((sum, item) => sum + (isFinite(item.value) ? item.value : 0), 0);
+
+  return [title, ...rows, `<strong>Total: ${total}</strong>`].filter(Boolean).join('<br/>');
 };
 
 export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EChartsOption => {
@@ -91,7 +133,16 @@ export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EC
     return {};
   }
 
+  const requestedOpacity = definition.fillOpacity ?? STACKED_AREA_CHART_CONFIG.gradientStartOpacity;
+  const fillOpacity = isFinite(requestedOpacity)
+    ? Math.min(1, Math.max(0, requestedOpacity))
+    : STACKED_AREA_CHART_CONFIG.gradientStartOpacity;
+
   return {
+    ...(definition.chartBackground !== undefined
+      ? { backgroundColor: definition.chartBackground }
+      : {}),
+    color: [...colors.series],
     animation: true,
     animationThreshold: 10000,
     animationDuration: STACKED_AREA_CHART_CONFIG.animationDuration,
@@ -99,26 +150,36 @@ export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EC
     animationEasing: 'cubicOut',
     animationEasingUpdate: 'cubicOut',
     tooltip: {
-      trigger: 'item',
+      trigger: 'axis',
+      confine: true,
       backgroundColor: colors.tooltipBackground,
       borderColor: colors.tooltipBorder,
+      borderWidth: 1,
       textStyle: {
         color: colors.tooltipText,
       },
       axisPointer: {
         show: false,
-        type: 'line',
+        type: 'none',
         snap: true,
+        lineStyle: { color: colors.axisText, width: 1, type: 'dashed' },
+        crossStyle: { color: colors.axisText, width: 1, type: 'dashed' },
+        label: { show: false },
       },
+      formatter: formatTooltip,
     },
     legend: {
       show: true,
+      type: 'scroll',
       top: STACKED_AREA_CHART_CONFIG.legend.top,
       left: 'center',
       itemWidth: STACKED_AREA_CHART_CONFIG.legend.itemWidth,
       itemHeight: STACKED_AREA_CHART_CONFIG.legend.itemHeight,
       itemGap: STACKED_AREA_CHART_CONFIG.legend.itemGap,
       icon: 'circle',
+      pageIconColor: colors.axisText,
+      pageIconInactiveColor: colors.axisLine,
+      pageTextStyle: { color: colors.axisText },
       textStyle: {
         color: colors.axisText,
       },
@@ -143,6 +204,7 @@ export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EC
       },
       axisLine: {
         show: true,
+        onZero: false,
         lineStyle: {
           color: colors.axisLine,
         },
@@ -154,6 +216,10 @@ export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EC
           color: colors.axisLine,
         },
       },
+      splitLine: {
+        show: false,
+        lineStyle: { color: colors.grid },
+      },
     },
     yAxis: {
       type: 'value',
@@ -164,6 +230,7 @@ export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EC
       },
       axisLine: {
         show: true,
+        onZero: false,
         lineStyle: {
           color: colors.axisLine,
         },
@@ -177,11 +244,11 @@ export const getStackedAreaConfig = (definition: StackedAreaChartDefinition): EC
       splitLine: {
         show: true,
         lineStyle: {
-          type: 'dashed',
+          type: 'solid',
           color: colors.grid,
         },
       },
     },
-    series: series.map((item, index) => createSeries(item, index, appearance)),
+    series: series.map((item, index) => createSeries(item, index, appearance, fillOpacity)),
   };
 };

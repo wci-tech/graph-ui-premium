@@ -1,3 +1,4 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -15,26 +16,27 @@ import { TREEMAP_CHART_CONFIG } from './BaseTreemapChart.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
   if (!value) throw new Error(`[TreemapChart] Missing required CSS variable "${variableName}".`);
   return value;
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
   if (!match) return normalizedColor;
   const variableName = match[1];
   if (!variableName) return normalizedColor;
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
+
   if (resolvedColor) return resolveColor(styles, resolvedColor);
-  const fallback = match[2]?.trim();
+
+  const fallback = safeTrim(match[2] ?? '');
+
   if (fallback) return resolveColor(styles, fallback);
   throw new Error(`[TreemapChart] Unable to resolve CSS color variable "${variableName}".`);
 };
@@ -84,7 +86,7 @@ export interface TreemapChartResolvedSeries extends TreemapChartSeries {
 }
 
 interface TreemapChartResolvedItem extends TreemapChartDataItem {
-  readonly label?: { readonly color: string };
+  readonly label?: { color: string };
   readonly children?: TreemapChartResolvedItem[];
 }
 
@@ -133,7 +135,7 @@ const resolveDataItems = (
   hasNativeLabelColor = false,
 ): TreemapChartResolvedItem[] =>
   items
-    .filter((item) => Number.isFinite(item.value) && item.value >= 0)
+    .filter((item) => isFinite(item.value) && item.value >= 0)
     .map((item, index) => {
       const paletteColor = colors.series[index % colors.series.length];
       const color = item.color
@@ -146,28 +148,28 @@ const resolveDataItems = (
         ...item,
         ...(color
           ? {
+            color,
+            itemStyle: {
+              ...item.itemStyle,
               color,
-              itemStyle: {
-                ...item.itemStyle,
-                color,
-                ...(item.itemStyle?.borderColor !== undefined
-                  ? { borderColor: resolveColor(styles, item.itemStyle.borderColor) }
-                  : {}),
-              },
-              ...(!hasNativeLabelColor ? { label: { color: resolveLabelColor(color) } } : {}),
-            }
+              ...(item.itemStyle?.borderColor !== undefined
+                ? { borderColor: resolveColor(styles, item.itemStyle.borderColor) }
+                : {}),
+            },
+            ...(!hasNativeLabelColor ? { label: { color: resolveLabelColor(color) } } : {}),
+          }
           : {}),
         ...(item.children?.length
           ? {
-              children: resolveDataItems(
-                item.children,
-                colors,
-                styles,
-                resolveLabelColor,
-                color,
-                hasNativeLabelColor,
-              ),
-            }
+            children: resolveDataItems(
+              item.children,
+              colors,
+              styles,
+              resolveLabelColor,
+              color,
+              hasNativeLabelColor,
+            ),
+          }
           : {}),
       };
     });
@@ -256,7 +258,7 @@ const mergeTreemapSeries = (
 
   return generated.map((series, index) => {
     const override = custom[index];
-    if (!isRecord(series) || !isRecord(override)) return series;
+    if (!isObject(series) || !isObject(override)) return series;
 
     const generatedLevels = Array.isArray(series['levels']) ? series['levels'] : [];
     const customLevels = Array.isArray(override['levels']) ? override['levels'] : [];
@@ -286,22 +288,22 @@ const mergeTreemapSeries = (
       },
       ...(customLevels.length
         ? {
-            levels: Array.from(
-              { length: Math.max(generatedLevels.length, customLevels.length) },
-              (_, levelIndex) => ({
-                ...asRecord(generatedLevels[levelIndex]),
-                ...asRecord(customLevels[levelIndex]),
-                itemStyle: {
-                  ...asRecord(asRecord(generatedLevels[levelIndex])['itemStyle']),
-                  ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
-                },
-                upperLabel: {
-                  ...asRecord(asRecord(generatedLevels[levelIndex])['upperLabel']),
-                  ...asRecord(asRecord(customLevels[levelIndex])['upperLabel']),
-                },
-              }),
-            ),
-          }
+          levels: Array.from(
+            { length: Math.max(generatedLevels.length, customLevels.length) },
+            (_, levelIndex) => ({
+              ...asRecord(generatedLevels[levelIndex]),
+              ...asRecord(customLevels[levelIndex]),
+              itemStyle: {
+                ...asRecord(asRecord(generatedLevels[levelIndex])['itemStyle']),
+                ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
+              },
+              upperLabel: {
+                ...asRecord(asRecord(generatedLevels[levelIndex])['upperLabel']),
+                ...asRecord(asRecord(customLevels[levelIndex])['upperLabel']),
+              },
+            }),
+          ),
+        }
         : {}),
     };
   }) as EChartsOption['series'];
@@ -363,11 +365,11 @@ export const mergeTreemapChartOptions = (
       ...result,
       ...(styles
         ? Object.fromEntries(
-            ['backgroundColor', 'borderColor'].flatMap((key) => {
-              const color = custom[key];
-              return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
-            }),
-          )
+          ['backgroundColor', 'borderColor'].flatMap((key) => {
+            const color = custom[key];
+            return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
+          }),
+        )
         : {}),
     };
   };

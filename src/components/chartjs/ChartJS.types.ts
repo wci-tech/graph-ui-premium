@@ -51,7 +51,7 @@ export type ChartJSDataset = {
   pointBackgroundColor?: ChartColor;
   pointBorderColor?: ChartColor;
   pointBorderWidth?: number;
-  fill?: boolean;
+  fill?: boolean | 'stack';
   tension?: number;
   clip?: boolean | number | Record<string, number>;
   animation?: ChartAnimationConfig;

@@ -19,6 +19,7 @@ import type {
   ChartData,
   ChartEffect,
   ChartOptions,
+  DownloadPlacement,
 } from '@/engines/engine.types';
 
 const meta: Meta<typeof Chart> = {
@@ -47,6 +48,8 @@ interface ScatterComparisonProps {
   readonly effect?: SharedScatterEffect;
   readonly options?: ChartOptions;
   readonly customStyles?: ChartCustomStyles;
+  readonly showDownload?: boolean;
+  readonly downloadPlacement?: DownloadPlacement;
 }
 
 const SCATTER_EFFECTS: readonly SharedScatterEffect[] = [
@@ -485,12 +488,16 @@ const ScatterComparison = ({
   effect = 'none',
   options,
   customStyles,
+  showDownload,
+  downloadPlacement,
 }: ScatterComparisonProps) => {
   const sharedProps = compactObject({
     type: 'scatter' as const,
     data,
     effect,
     customStyles,
+    showDownload,
+    downloadPlacement,
     options: {
       height: 650,
       ...options,
@@ -671,9 +678,9 @@ export const CommonOptions = () => (
       <PageIntro
         title="Scatter Chart Options"
         description="Common Scatter Chart options are applied to the same normalized data across both engines."
-        statValue="6"
+        statValue="7"
         statLabel="Option Groups"
-        secondaryStatValue="12"
+        secondaryStatValue="14"
         secondaryStatLabel="Examples"
       />
 
@@ -760,6 +767,33 @@ export const CommonOptions = () => (
           data={sizedScatterData}
           options={{
             showLegend: true,
+          }}
+        />
+      </section>
+      <section css={pageSection}>
+        <SectionHeading
+          title="Shared Point Styling"
+          description="Chart-level radius and hover radius apply unless a series overrides them. Both engines preserve point colors and border widths."
+        />
+
+        <ScatterComparison
+          data={{
+            ...scatterData,
+            series: scatterData.series.map((series, index) => ({
+              ...series,
+              ...(index === 0
+                ? { color: '#2563eb', pointColor: '#67e8f9', borderWidth: 2 }
+                : { pointRadius: 12, borderWidth: 0 }),
+            })),
+          }}
+          showDownload
+          downloadPlacement="bottom-right"
+          options={{
+            height: 400,
+            showLegend: true,
+            pointRadius: 6,
+            pointHoverRadius: 14,
+            crosshair: true,
           }}
         />
       </section>

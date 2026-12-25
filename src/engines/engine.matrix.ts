@@ -50,6 +50,7 @@ export const ENGINE_SUPPORTED_TYPES: Record<ResolvedChartEngine, readonly ChartT
     'treemap',
     'gauge',
     'scatter-line',
+    'sunburst',
   ],
 
   uplot: ['line'],

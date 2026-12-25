@@ -1,9 +1,6 @@
-import type {
-  AxisPointerComponentOption,
-  BarSeriesOption,
-  EChartsOption,
-  TooltipComponentOption,
-} from 'echarts';
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
+import type { BarSeriesOption, EChartsOption, TooltipComponentOption } from 'echarts';
+import type { AxisPointerOption } from 'echarts/types/dist/shared';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
 
@@ -18,10 +15,10 @@ import type {
 import { STACKED_BAR_CHART_CONFIG } from './BaseStackedBarChart.constants';
 
 type TooltipTrigger = 'item' | 'axis' | 'none';
-type AxisPointerType = 'line' | 'shadow' | 'none' | 'cross';
 
 export interface StackedBarChartResolvedSeries extends StackedBarChartSeries {
   readonly color: string;
+  readonly labelColor: string;
 }
 
 export interface StackedBarChartDefinition {
@@ -31,6 +28,8 @@ export interface StackedBarChartDefinition {
   readonly horizontal: boolean;
   readonly stackId: string;
   readonly showLegend: boolean;
+  readonly showDataLabels: boolean;
+  readonly chartBackground?: string;
   readonly boldLabels: boolean;
   readonly boldLegends: boolean;
   readonly maxBarWidth: number;
@@ -40,19 +39,16 @@ export interface StackedBarChartDefinition {
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const asTooltip = (value: unknown): TooltipComponentOption =>
-  isRecord(value) ? (value as TooltipComponentOption) : {};
+  isObject(value) ? (value as TooltipComponentOption) : {};
 
-const asAxisPointer = (value: unknown): AxisPointerComponentOption =>
-  isRecord(value) ? (value as AxisPointerComponentOption) : {};
+const asAxisPointer = (value: unknown): AxisPointerOption =>
+  isObject(value) ? (value as AxisPointerOption) : {};
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[StackedBarChart] Missing required CSS variable "${variableName}".`);
@@ -62,7 +58,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -71,11 +67,11 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
@@ -87,6 +83,13 @@ const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
+/**
+ * Resolves semantic colors and series overrides against the chart's CSS tokens.
+ *
+ * @param element - Chart wrapper element.
+ * @param colors - Optional native chart colors.
+ * @returns Resolved colors for the ECharts renderer.
+ */
 export const resolveStackedBarChartColors = (
   element: HTMLElement,
   colors?: StackedBarChartColors,
@@ -101,22 +104,22 @@ export const resolveStackedBarChartColors = (
     series,
     axisText: colors?.axisText
       ? resolveColor(styles, colors.axisText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisText)),
     axisLine: colors?.axisLine
       ? resolveColor(styles, colors.axisLine)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.axisLine)),
     grid: colors?.grid
       ? resolveColor(styles, colors.grid)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.grid)),
     tooltipBackground: colors?.tooltipBackground
       ? resolveColor(styles, colors.tooltipBackground)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBackground)),
     tooltipText: colors?.tooltipText
       ? resolveColor(styles, colors.tooltipText)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipText)),
     tooltipBorder: colors?.tooltipBorder
       ? resolveColor(styles, colors.tooltipBorder)
-      : resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder),
+      : resolveColor(styles, resolveCssVariable(styles, CHART_TOKEN_VARIABLES.tooltipBorder)),
   };
 };
 
@@ -141,43 +144,62 @@ const resolveSeries = (
   element: HTMLElement,
   series: StackedBarChartSeries[],
   colors: StackedBarChartResolvedColors,
+  resolveLabelColor: (fill: string) => string,
 ): StackedBarChartResolvedSeries[] => {
   const styles = getComputedStyle(element);
 
-  return series.map((item, index) => ({
-    ...item,
-    color: getSeriesColor(item, index, colors, styles),
-  }));
+  return series.map((item, index) => {
+    const color = getSeriesColor(item, index, colors, styles);
+
+    return {
+      ...item,
+      color,
+      labelColor: resolveLabelColor(color),
+    };
+  });
 };
 
+/**
+ * Creates the stacked-bar definition from normalized categorical data.
+ * Preserves dataset values and styling while resolving semantic colors.
+ *
+ * @param config - Chart data, options and resolved color configuration.
+ * @returns Stacked-bar definition used by the native option builder.
+ */
 export const createStackedBarChartDefinition = ({
   element,
   data,
   colors,
   options,
+  resolveLabelColor,
 }: {
   readonly element: HTMLElement;
   readonly data: StackedBarChartData;
   readonly colors: StackedBarChartResolvedColors;
   readonly options?: StackedBarChartOptions;
+  readonly resolveLabelColor: (fill: string) => string;
 }): StackedBarChartDefinition => ({
   type: 'stacked-bar',
   labels: [...data.labels],
-  series: resolveSeries(element, data.series, colors),
+  series: resolveSeries(element, data.series, colors, resolveLabelColor),
   horizontal: options?.horizontal ?? false,
   stackId: options?.stackId ?? STACKED_BAR_CHART_CONFIG.stackId,
   showLegend: options?.showLegend ?? true,
+  showDataLabels: options?.showDataLabels ?? true,
   boldLabels: options?.boldLabels ?? false,
   boldLegends: options?.boldLegends ?? false,
-  maxBarWidth: options?.maxBarWidth ?? STACKED_BAR_CHART_CONFIG.maxBarWidth,
+  maxBarWidth: options?.maxBarWidth ?? options?.barWidth ?? STACKED_BAR_CHART_CONFIG.maxBarWidth,
   ...(options?.barWidth !== undefined ? { barWidth: options.barWidth } : {}),
+  ...(options?.chartBackground !== undefined
+    ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+    : {}),
   stackedBarChartColors: colors,
 });
 
 const getSeriesArray = (value: unknown): BarSeriesOption[] => {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) return isObject(value) ? [value as BarSeriesOption] : [];
 
-  return value.filter((item): item is BarSeriesOption => isRecord(item));
+  return value.filter((item): item is BarSeriesOption => isObject(item));
 };
 
 const mergeSeriesItem = (
@@ -196,6 +218,14 @@ const mergeSeriesItem = (
     emphasis: {
       ...asRecord(generatedItem.emphasis),
       ...asRecord(customItem.emphasis),
+      itemStyle: {
+        ...asRecord(asRecord(generatedItem.emphasis)['itemStyle']),
+        ...asRecord(asRecord(customItem.emphasis)['itemStyle']),
+      },
+      label: {
+        ...asRecord(asRecord(generatedItem.emphasis)['label']),
+        ...asRecord(asRecord(customItem.emphasis)['label']),
+      },
     },
     label: {
       ...asRecord(generatedItem.label),
@@ -221,17 +251,52 @@ const mergeSeries = (generatedValue: unknown, customValue: unknown): BarSeriesOp
 const resolveTooltipTrigger = (value: unknown, fallback: TooltipTrigger): TooltipTrigger =>
   value === 'item' || value === 'axis' || value === 'none' ? value : fallback;
 
-const resolveAxisPointerType = (value: unknown, fallback: AxisPointerType): AxisPointerType =>
-  value === 'line' || value === 'shadow' || value === 'none' || value === 'cross'
-    ? value
-    : fallback;
+/**
+ * Merges native axis overrides without losing generated category values,
+ * orientation, label colors, or line styles.
+ */
+const mergeAxisOptions = (
+  generatedValue: unknown,
+  customValue: unknown,
+): Record<string, unknown> => {
+  const generatedAxis = asRecord(generatedValue);
+  const customAxis = asRecord(customValue);
+  const mergeLine = (key: string) => ({
+    ...asRecord(generatedAxis[key]),
+    ...asRecord(customAxis[key]),
+    lineStyle: {
+      ...asRecord(asRecord(generatedAxis[key])['lineStyle']),
+      ...asRecord(asRecord(customAxis[key])['lineStyle']),
+    },
+  });
 
+  return {
+    ...generatedAxis,
+    ...customAxis,
+    axisLabel: {
+      ...asRecord(generatedAxis['axisLabel']),
+      ...asRecord(customAxis['axisLabel']),
+    },
+    axisLine: mergeLine('axisLine'),
+    axisTick: mergeLine('axisTick'),
+    splitLine: mergeLine('splitLine'),
+  };
+};
+
+/**
+ * Merges native ECharts options with the generated stacked-bar configuration.
+ *
+ * Keeps the common renderer options, merges nested styles, and enables
+ * crosshair inspection only when requested and the tooltip is visible.
+ *
+ * @param generatedOptions - Native options generated from normalized chart data.
+ * @param options - Optional shared and engine-specific overrides.
+ * @returns Final native renderer options.
+ */
 export const mergeStackedBarChartOptions = (
   generatedOptions: EChartsOption,
   options?: StackedBarChartOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
-
+): StackedBarChartOptions => {
   const {
     horizontal: _horizontal,
     stackId: _stackId,
@@ -240,55 +305,117 @@ export const mergeStackedBarChartOptions = (
     boldLegends: _boldLegends,
     barWidth: _barWidth,
     maxBarWidth: _maxBarWidth,
+    showDataLabels: _showDataLabels,
     crosshair = false,
     isBoxVisible: _isBoxVisible,
+    chartBackground: _chartBackground,
     tooltip,
     legend,
     grid,
     series,
+    xAxis,
+    yAxis,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const generatedTooltip = asTooltip(generatedOptions.tooltip);
-  const customTooltip = asTooltip(tooltip);
   const generatedPointer = asAxisPointer(generatedTooltip.axisPointer);
-  const customPointer = asAxisPointer(customTooltip.axisPointer);
   const generatedLegend = asRecord(generatedOptions.legend);
 
-  return {
-    ...generatedOptions,
-    ...rest,
-    grid: {
-      ...asRecord(generatedOptions.grid),
-      ...asRecord(grid),
-    },
-    legend: {
+  const mergeLegend = (value: unknown) => {
+    const customLegend = asRecord(value);
+
+    return {
       ...generatedLegend,
-      ...(showLegend !== undefined ? { show: showLegend } : {}),
-      ...asRecord(legend),
-    },
-    tooltip: {
+      ...customLegend,
+      show:
+        showLegend ??
+        (typeof customLegend['show'] === 'boolean'
+          ? customLegend['show']
+          : generatedLegend['show'] !== false),
+      textStyle: {
+        ...asRecord(generatedLegend['textStyle']),
+        ...asRecord(customLegend['textStyle']),
+      },
+    };
+  };
+
+  const mergedLegend = Array.isArray(legend) ? legend.map(mergeLegend) : mergeLegend(legend);
+  const legendVisible = Array.isArray(mergedLegend)
+    ? mergedLegend.some((item) => item.show)
+    : mergedLegend.show;
+
+  const mergeTooltip = (value: unknown): TooltipComponentOption => {
+    const customTooltip = asTooltip(value);
+    const customPointer = asAxisPointer(customTooltip.axisPointer);
+    const pointerEnabled =
+      crosshair &&
+      customTooltip.show !== false &&
+      customTooltip.trigger !== 'none' &&
+      customPointer.show !== false;
+
+    return {
       ...generatedTooltip,
       ...customTooltip,
-      trigger: crosshair
+      trigger: pointerEnabled
         ? 'axis'
         : resolveTooltipTrigger(
             customTooltip.trigger,
             resolveTooltipTrigger(generatedTooltip.trigger, 'axis'),
           ),
+      textStyle: {
+        ...generatedTooltip.textStyle,
+        ...customTooltip.textStyle,
+      },
       axisPointer: {
         ...generatedPointer,
         ...customPointer,
-        show: crosshair,
-        type: crosshair
-          ? 'cross'
-          : resolveAxisPointerType(
-              customPointer.type,
-              resolveAxisPointerType(generatedPointer.type, 'line'),
-            ),
-        snap: true,
+        show: pointerEnabled,
+        type: pointerEnabled ? 'cross' : 'none',
+        snap: customPointer.snap ?? true,
+        lineStyle: {
+          ...generatedPointer.lineStyle,
+          ...customPointer.lineStyle,
+        },
+        crossStyle: {
+          ...asRecord(asRecord(generatedPointer)['crossStyle']),
+          ...asRecord(asRecord(customPointer)['crossStyle']),
+        },
+        label: {
+          ...generatedPointer.label,
+          ...customPointer.label,
+        },
       },
-    },
+    };
+  };
+
+  return {
+    ...generatedOptions,
+    ...rest,
+    height:
+      options?.height ??
+      `var(--stacked-bar-chart-height, ${STACKED_BAR_CHART_CONFIG.defaultHeight})`,
+    grid: Array.isArray(grid)
+      ? grid
+      : {
+          ...asRecord(generatedOptions.grid),
+          bottom: legendVisible
+            ? STACKED_BAR_CHART_CONFIG.grid.vertical.bottom
+            : STACKED_BAR_CHART_CONFIG.grid.bottomWithoutLegend,
+          ...asRecord(grid),
+        },
+    legend: mergedLegend,
+    tooltip: Array.isArray(tooltip) ? tooltip.map(mergeTooltip) : mergeTooltip(tooltip),
+    xAxis: (Array.isArray(xAxis)
+      ? xAxis.map((axis, index) =>
+          index === 0 ? mergeAxisOptions(generatedOptions.xAxis, axis) : axis,
+        )
+      : mergeAxisOptions(generatedOptions.xAxis, xAxis)) as NonNullable<EChartsOption['xAxis']>,
+    yAxis: (Array.isArray(yAxis)
+      ? yAxis.map((axis, index) =>
+          index === 0 ? mergeAxisOptions(generatedOptions.yAxis, axis) : axis,
+        )
+      : mergeAxisOptions(generatedOptions.yAxis, yAxis)) as NonNullable<EChartsOption['yAxis']>,
     series: mergeSeries(generatedOptions.series, series),
   };
 };

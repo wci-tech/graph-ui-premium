@@ -1,3 +1,4 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { Chart, ChartEvent, LegendElement, LegendItem, Plugin, TooltipItem } from 'chart.js';
 import type { TrapezoidElement } from 'chartjs-chart-funnel';
 import type { Context } from 'chartjs-plugin-datalabels';
@@ -46,19 +47,18 @@ type FunnelCrosshairOptions = {
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[FunnelChart] Missing required CSS variable "${variableName}".`);
@@ -68,7 +68,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -77,11 +77,11 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2] ?? '');
 
   if (fallback) return resolveColor(styles, fallback);
 
@@ -136,7 +136,7 @@ export const resolveFunnelChartColors = (
 const getPercentage = (value: number, values: number[]): number => {
   const maxValue = values.reduce((max, item) => Math.max(max, item), 0);
 
-  if (!Number.isFinite(value) || !Number.isFinite(maxValue) || maxValue <= 0) return 0;
+  if (!isFinite(value) || !isFinite(maxValue) || maxValue <= 0) return 0;
   if (maxValue <= 1) return Math.round(value * 100);
 
   return Math.round((value / maxValue) * 100);
@@ -145,7 +145,7 @@ const getPercentage = (value: number, values: number[]): number => {
 const formatFunnelLabel = (value: unknown, context: FunnelLabelContext): string => {
   const label = context.chart.data.labels?.[context.dataIndex];
   const rawData = context.chart.data.datasets[0]?.data ?? [];
-  const numericData = rawData.map(Number).filter(Number.isFinite);
+  const numericData = rawData.map(Number).filter(isFinite);
 
   return `${String(label ?? '')}\n${getPercentage(Number(value), numericData)}%`;
 };
@@ -169,15 +169,15 @@ const getDatasetBackgroundColors = (
 };
 
 const useNativeDataLabels = (options?: FunnelChartOptions): boolean => {
-  const plugins = getRecordConfig(isRecord(options) ? options : undefined, 'plugins');
+  const plugins = getRecordConfig(isObject(options) ? options : undefined, 'plugins');
 
-  return isHorizontalFunnel(options) || isRecord(plugins['datalabels']);
+  return isHorizontalFunnel(options) || isObject(plugins['datalabels']);
 };
 
 export const funnelCrosshairPlugin: Plugin<'funnel'> = {
   id: 'funnelCrosshair',
   afterDatasetsDraw: (chart) => {
-    const plugins = isRecord(chart.options.plugins) ? chart.options.plugins : undefined;
+    const plugins = isObject(chart.options.plugins) ? chart.options.plugins : undefined;
     const config = getRecordConfig(plugins, 'funnelCrosshair') as FunnelCrosshairOptions;
 
     if (config.enabled !== true) return;
@@ -265,7 +265,7 @@ export const createFunnelChartOptions = ({
   readonly rootElement: HTMLElement;
   readonly resolveLabelColor: (fill: string) => string;
 }): ChartJSOptions => {
-  const optionRecord: Record<string, unknown> | undefined = isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
   const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
@@ -319,12 +319,12 @@ export const createFunnelChartOptions = ({
     ...(optionRecord?.['animation'] === false
       ? {}
       : {
-          animation: {
-            duration: FUNNEL_CHART_CONFIG.animationDuration,
-            easing: 'easeOutCubic' as const,
-            ...getRecordConfig(optionRecord, 'animation'),
-          },
-        }),
+        animation: {
+          duration: FUNNEL_CHART_CONFIG.animationDuration,
+          easing: 'easeOutCubic' as const,
+          ...getRecordConfig(optionRecord, 'animation'),
+        },
+      }),
     indexAxis: horizontal ? 'x' : 'y',
     responsive: true,
     maintainAspectRatio: false,
@@ -337,12 +337,12 @@ export const createFunnelChartOptions = ({
     layout: {
       ...layoutConfig,
       padding:
-        typeof layoutConfig['padding'] === 'number'
+        isFinite(layoutConfig['padding'])
           ? layoutConfig['padding']
           : {
-              ...FUNNEL_CHART_CONFIG.layoutPadding,
-              ...getRecordConfig(layoutConfig, 'padding'),
-            },
+            ...FUNNEL_CHART_CONFIG.layoutPadding,
+            ...getRecordConfig(layoutConfig, 'padding'),
+          },
     },
     plugins: {
       ...pluginOptions,
@@ -350,13 +350,13 @@ export const createFunnelChartOptions = ({
         pluginOptions['funnelCrosshair'] === false
           ? false
           : {
-              horizontal,
-              color: colors.axisText,
-              width: FUNNEL_CHART_CONFIG.crosshairWidth,
-              dash: Array.from(FUNNEL_CHART_CONFIG.crosshairDash),
-              ...funnelCrosshairConfig,
-              enabled: crosshairEnabled,
-            },
+            horizontal,
+            color: colors.axisText,
+            width: FUNNEL_CHART_CONFIG.crosshairWidth,
+            dash: Array.from(FUNNEL_CHART_CONFIG.crosshairDash),
+            ...funnelCrosshairConfig,
+            enabled: crosshairEnabled,
+          },
       legend: {
         position: 'bottom',
         align: 'center',
@@ -367,7 +367,7 @@ export const createFunnelChartOptions = ({
         ): void => {
           const dataIndex = legendItem.index;
 
-          if (typeof dataIndex !== 'number') return;
+          if (!isFinite(dataIndex)) return;
 
           const chart = legend.chart;
 
@@ -432,7 +432,7 @@ export const createFunnelChartOptions = ({
           title: (items: TooltipItem<'funnel'>[]): string => items[0]?.label ?? '',
           label: (context: TooltipItem<'funnel'>): string => {
             const value = Number(context.raw);
-            const formatted = Number.isFinite(value)
+            const formatted = isFinite(value)
               ? value.toLocaleString()
               : String(context.raw ?? '');
 
@@ -445,31 +445,31 @@ export const createFunnelChartOptions = ({
         pluginOptions['datalabels'] === false
           ? false
           : {
-              display: nativeDataLabels && (showDataLabels ?? true),
-              color: (context: Context) => {
-                const fill = getDatasetBackgroundColors(
-                  context.dataset.backgroundColor,
-                  colors.series,
-                );
-                return resolveLabelColor(
-                  fill[context.dataIndex % fill.length] ?? colors.tooltipText,
-                );
-              },
-              anchor:
-                (options?.align ?? options?.funnelAlign ?? 'center') === 'center'
-                  ? 'start'
-                  : 'center',
-              align: 'center',
-              textAlign: 'center',
-              formatter: formatFunnelLabel,
-              ...datalabelsConfig,
-              font: {
-                weight: boldLabels ? 'bold' : 'normal',
-                size: FUNNEL_CHART_CONFIG.labelFontSize,
-                lineHeight: 1.2,
-                ...getRecordConfig(datalabelsConfig, 'font'),
-              },
+            display: nativeDataLabels && (showDataLabels ?? true),
+            color: (context: Context) => {
+              const fill = getDatasetBackgroundColors(
+                context.dataset.backgroundColor,
+                colors.series,
+              );
+              return resolveLabelColor(
+                fill[context.dataIndex % fill.length] ?? colors.tooltipText,
+              );
             },
+            anchor:
+              (options?.align ?? options?.funnelAlign ?? 'center') === 'center'
+                ? 'start'
+                : 'center',
+            align: 'center',
+            textAlign: 'center',
+            formatter: formatFunnelLabel,
+            ...datalabelsConfig,
+            font: {
+              weight: boldLabels ? 'bold' : 'normal',
+              size: FUNNEL_CHART_CONFIG.labelFontSize,
+              lineHeight: 1.2,
+              ...getRecordConfig(datalabelsConfig, 'font'),
+            },
+          },
     },
     scales: {
       ...scalesConfig,
@@ -528,7 +528,7 @@ export const createFunnelChartCenterLabelPlugin = ({
 }): Plugin<'funnel'> => ({
   id: 'funnelVerticalCenterLabels',
   afterDatasetsDraw: (chart) => {
-    const plugins = getRecordConfig(isRecord(options) ? options : undefined, 'plugins');
+    const plugins = getRecordConfig(isObject(options) ? options : undefined, 'plugins');
 
     if (
       useNativeDataLabels(options) ||
@@ -541,7 +541,7 @@ export const createFunnelChartCenterLabelPlugin = ({
     const labels = chart.data.labels ?? [];
     const dataset = chart.data.datasets[0];
     const data = dataset?.data ?? [];
-    const numericData = data.map(Number).filter(Number.isFinite);
+    const numericData = data.map(Number).filter(isFinite);
     const fills = getDatasetBackgroundColors(dataset?.backgroundColor, colors.series);
     const meta = chart.getDatasetMeta(0);
 
@@ -557,11 +557,11 @@ export const createFunnelChartCenterLabelPlugin = ({
 
       const value = Number(data[index]);
 
-      if (!Number.isFinite(value)) return;
+      if (!isFinite(value)) return;
 
       const { x, y, base } = (element as TrapezoidElement).getProps(['x', 'y', 'base'], false);
 
-      if (typeof x !== 'number' || typeof y !== 'number' || typeof base !== 'number') {
+      if (!isFinite(x) || !isFinite(y) || !isFinite(base)) {
         return;
       }
 

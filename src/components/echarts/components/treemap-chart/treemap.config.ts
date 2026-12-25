@@ -5,6 +5,8 @@ import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 import { TREEMAP_CHART_CONFIG } from './base/BaseTreemapChart.constants';
 import type { TreemapChartDefinition } from './base/BaseTreemapChart.utils';
 
+import { isFinite, isObject } from '@wci-tech/core-ui-premium';
+
 type TreemapSeriesData = NonNullable<TreemapSeriesOption['data']>;
 type TreemapLevels = NonNullable<TreemapSeriesOption['levels']>;
 
@@ -24,12 +26,11 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+
 
 const getValue = (value: unknown): number | undefined => {
   const result = Array.isArray(value) ? value[0] : value;
-  return typeof result === 'number' && Number.isFinite(result) ? result : undefined;
+  return isFinite(result) ? result : undefined;
 };
 
 const formatValue = (value: number, definition: TreemapChartDefinition): string =>
@@ -144,7 +145,7 @@ export const getTreemapConfig = (definition: EChartsDefinition): EChartsOption =
         color: colors.tooltipText,
       },
       formatter: (params: unknown): string => {
-        if (!isRecord(params)) return '';
+        if (!isObject(params)) return '';
 
         const info = params as TreemapTooltipParam;
         const value = getValue(info.value);

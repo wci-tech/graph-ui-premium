@@ -1,3 +1,4 @@
+import { isFinite, isObject, isString, safeTrim } from '@wci-tech/core-ui-premium';
 import type { ArcElement, Chart, Plugin } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -13,20 +14,17 @@ import { GAUGE_METER_CONFIG } from './BaseGaugeMeter.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
 
-  return isRecord(value) ? value : {};
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[GaugeMeter] Missing required CSS variable "${variableName}".`);
@@ -36,7 +34,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) {
@@ -49,13 +47,13 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
     return normalizedColor;
   }
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) {
     return resolveColor(styles, resolvedColor);
   }
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) {
     return resolveColor(styles, fallback);
@@ -88,10 +86,11 @@ export const resolveGaugeMeterColors = (
 
   return {
     series: resolveSeriesColors(styles, colors?.series),
-    needle: resolveTokenColor(styles, colors?.needle, CHART_TOKEN_VARIABLES.axisLine),
+    needle: resolveTokenColor(styles, colors?.needle, CHART_TOKEN_VARIABLES.axisText),
     label: resolveTokenColor(styles, colors?.label, CHART_TOKEN_VARIABLES.axisText),
     score: resolveTokenColor(styles, colors?.score, CHART_TOKEN_VARIABLES.axisText),
     scoreLabel: resolveTokenColor(styles, colors?.scoreLabel, CHART_TOKEN_VARIABLES.axisText),
+    axisLine: resolveTokenColor(styles, colors?.axisLine, CHART_TOKEN_VARIABLES.grid),
     tooltipBackground: resolveTokenColor(
       styles,
       colors?.tooltipBackground,
@@ -106,26 +105,38 @@ export const resolveGaugeMeterColors = (
   };
 };
 
-export const getGaugeMeterTotal = (data: readonly number[]): number =>
-  data.reduce((total, value) => total + Math.max(0, value), 0);
+/** Resolves the total of the finite, non-negative segment widths. */
+export const getGaugeMeterTotal = (data: number[]): number =>
+  data.reduce((total, value) => total + (isFinite(value) ? Math.max(0, value) : 0), 0);
 
-export const resolveGaugeMeterValue = (data: readonly number[], value?: number): number => {
+/** Resolves the numeric range independently of the proportional segment widths. */
+export const resolveGaugeMeterRange = (data: number[], min?: number, max?: number) => {
+  const lower = isFinite(min) ? min : GAUGE_METER_CONFIG.min;
   const total = getGaugeMeterTotal(data);
-  const resolvedValue = value ?? data[0] ?? 0;
-  const minimumValue = Math.max(resolvedValue, 0);
+  const fallback = lower + (isFinite(total) && total > 0 ? total : GAUGE_METER_CONFIG.max);
+  const upper = isFinite(max) && max > lower ? max : fallback;
 
-  return total > 0 ? Math.min(minimumValue, total) : minimumValue;
+  return { min: lower, max: upper };
 };
 
-const getGaugeDataset = (chart: Chart<'doughnut'>): number[] => {
-  const dataset = chart.data.datasets[0]?.data ?? [];
+/** Resolves the displayed value, preserving zero and clamping to the configured range. */
+export const resolveGaugeMeterValue = (
+  data: number[],
+  value?: number,
+  max?: number,
+  min?: number,
+): number => {
+  const range = resolveGaugeMeterRange(data, min, max);
+  const candidate = value ?? data[0] ?? range.min;
+  const resolved = isFinite(candidate) ? candidate : range.min;
 
-  return dataset.filter((value): value is number => typeof value === 'number');
+  return Math.min(Math.max(resolved, range.min), range.max);
 };
 
 const getFirstArc = (chart: Chart<'doughnut'>): ArcElement | undefined =>
   chart.getDatasetMeta(0).data[0] as ArcElement | undefined;
 
+/** Maps finite segment widths to the doughnut renderer; empty data uses a neutral track. */
 export const createGaugeMeterData = ({
   labels,
   data,
@@ -135,14 +146,18 @@ export const createGaugeMeterData = ({
   readonly data: number[];
   readonly colors: GaugeMeterResolvedColors;
 }): ChartJSData => {
-  const backgroundColor = data.map((_, index) => colors.series[index % colors.series.length]);
+  const hasData = getGaugeMeterTotal(data) > 0;
+  const values = hasData ? data.map((value) => (isFinite(value) ? Math.max(0, value) : 0)) : [1];
+  const backgroundColor = hasData
+    ? values.map((_, index) => colors.series[index % colors.series.length])
+    : [colors.axisLine];
 
   return {
-    labels: Array.from(labels),
+    labels: hasData ? Array.from(labels) : [''],
     datasets: [
       {
         label: 'Gauge',
-        data: Array.from(data),
+        data: values,
         backgroundColor,
         borderColor: 'transparent',
         borderWidth: 0,
@@ -154,298 +169,302 @@ export const createGaugeMeterData = ({
   } as unknown as ChartJSData;
 };
 
+/** Converts the shared angular options to Chart.js rotation and circumference. */
+const resolveAngles = (options?: GaugeMeterOptions) => {
+  const start = isFinite(options?.startAngle) ? options.startAngle : GAUGE_METER_CONFIG.startAngle;
+  const end = isFinite(options?.endAngle) ? options.endAngle : GAUGE_METER_CONFIG.endAngle;
+  const difference = start - end;
+  const sweep = Math.min(
+    360,
+    difference > 0 ? difference : ((difference % 360) + 360) % 360 || 360,
+  );
+
+  return { rotation: 90 - start, sweep };
+};
+
+/** Builds native options while reserving room for the existing HTML score. */
 export const createGaugeMeterOptions = ({
   options,
   colors,
+  value,
+  label,
 }: {
   readonly options?: GaugeMeterOptions;
   readonly colors: GaugeMeterResolvedColors;
+  readonly value: number;
+  readonly label: string;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord = isObject(options) ? options : undefined;
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
   const tooltipConfig = getRecordConfig(pluginOptions, 'tooltip');
   const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
   const layoutConfig = getRecordConfig(optionRecord, 'layout');
-  const paddingConfig = getRecordConfig(layoutConfig, 'padding');
+  const { rotation, sweep } = resolveAngles(options);
+  const radius = optionRecord?.['radius'];
+  const height = options?.height ?? `var(--gauge-meter-height, ${GAUGE_METER_CONFIG.height}px)`;
+  const plotHeight =
+    typeof height === 'number'
+      ? Math.max(120, height - GAUGE_METER_CONFIG.scoreSpace)
+      : `calc(${height} - ${GAUGE_METER_CONFIG.scoreSpace}px)`;
 
   return {
     ...options,
+    height: plotHeight,
     responsive: true,
     maintainAspectRatio: false,
-    rotation: GAUGE_METER_CONFIG.rotation,
-    circumference: GAUGE_METER_CONFIG.circumference,
+    rotation,
+    circumference: sweep,
     cutout: options?.cutout ?? GAUGE_METER_CONFIG.cutout,
-    events: [],
+    ...{
+      radius: typeof radius === 'number' || isString(radius) ? radius : GAUGE_METER_CONFIG.radius,
+    },
     layout: {
+      padding: GAUGE_METER_CONFIG.layoutPadding,
       ...layoutConfig,
-      padding: {
-        ...GAUGE_METER_CONFIG.layoutPadding,
-        ...paddingConfig,
-      },
     },
     scales: {
       x: {
         display: false,
-        grid: {
-          display: false,
-          drawBorder: false,
-          drawTicks: false,
-        },
-        border: {
-          display: false,
-        },
-        ticks: {
-          display: false,
-        },
+        grid: { display: false },
+        border: { display: false },
+        ticks: { display: false },
       },
       y: {
         display: false,
-        grid: {
-          display: false,
-          drawBorder: false,
-          drawTicks: false,
-        },
-        border: {
-          display: false,
-        },
-        ticks: {
-          display: false,
-        },
+        grid: { display: false },
+        border: { display: false },
+        ticks: { display: false },
       },
     },
     plugins: {
       ...pluginOptions,
-      legend: {
-        ...legendConfig,
-        display: false,
-      },
+      legend: { display: false, ...legendConfig },
       tooltip: {
         backgroundColor: colors.tooltipBackground,
         titleColor: colors.tooltipText,
         bodyColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
+        borderWidth: 1,
+        displayColors: false,
+        enabled: pluginOptions['tooltip'] !== false,
         ...tooltipConfig,
-        enabled: false,
+        callbacks: {
+          title: () => '',
+          label: () => `${label}: ${value}${options?.unit ?? ''}`,
+          ...getRecordConfig(tooltipConfig, 'callbacks'),
+        },
       },
-      datalabels: {
-        ...datalabelsConfig,
-        display: false,
-      },
+      datalabels: { ...datalabelsConfig, display: false },
     },
   };
 };
 
-const createNeedlePlugin = ({
-  value,
-  color,
-}: {
+interface GaugeMeterPluginConfig {
+  readonly data: number[];
   readonly value: number;
-  readonly color: string;
-}): Plugin<'doughnut'> => ({
-  id: 'gaugeNeedle',
+  readonly colors: GaugeMeterResolvedColors;
+  readonly options?: GaugeMeterOptions;
+}
 
-  afterDatasetsDraw(chart) {
-    const dataset = getGaugeDataset(chart);
-    const total = getGaugeMeterTotal(dataset);
-    const firstArc = getFirstArc(chart);
+const resolveCanvasColor = (chart: Chart<'doughnut'>, color: string): string =>
+  resolveColor(getComputedStyle(chart.canvas), color);
 
-    if (!firstArc || total <= 0) {
-      return;
-    }
+const getDial = (chart: Chart<'doughnut'>, config: GaugeMeterPluginConfig) => {
+  const arc = getFirstArc(chart);
 
-    const clampedValue = Math.min(Math.max(value, 0), total);
-    const angle = Math.PI + Math.PI * (clampedValue / total);
-    const centerX = firstArc.x;
-    const centerY = firstArc.y - GAUGE_METER_CONFIG.needleCenterOffset;
-    const needleLength = firstArc.outerRadius * GAUGE_METER_CONFIG.needleLengthRatio;
-    const needleHalfWidth = Math.max(
-      GAUGE_METER_CONFIG.needleMinHalfWidth,
-      firstArc.outerRadius * GAUGE_METER_CONFIG.needleWidthRatio,
-    );
-    const pivotRadius = Math.max(
-      GAUGE_METER_CONFIG.pivotMinRadius,
-      firstArc.outerRadius * GAUGE_METER_CONFIG.pivotRadiusRatio,
-    );
+  if (!arc || arc.outerRadius <= 0) return undefined;
 
-    const { ctx } = chart;
+  const { rotation, sweep } = resolveAngles(config.options);
+  const start = ((rotation - 90) * Math.PI) / 180;
+  const circumference = (sweep * Math.PI) / 180;
+  const range = resolveGaugeMeterRange(config.data, config.options?.min, config.options?.max);
 
-    ctx.save();
-    ctx.translate(centerX, centerY);
-    ctx.rotate(angle);
-
-    ctx.beginPath();
-    ctx.moveTo(0, -needleHalfWidth);
-    ctx.lineTo(needleLength, 0);
-    ctx.lineTo(0, needleHalfWidth);
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(0, 0, pivotRadius, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-
-    ctx.restore();
-  },
-});
-
-const resolveCanvasColor = (chart: Chart<'doughnut'>, color: string): string => {
-  const styles = getComputedStyle(chart.canvas);
-  const match = color.trim().match(CSS_VARIABLE_PATTERN);
-
-  if (!match) {
-    return color;
-  }
-
-  const variableName = match[1];
-
-  if (!variableName) {
-    return color;
-  }
-
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
-
-  if (resolvedColor) {
-    return resolvedColor;
-  }
-
-  return match[2]?.trim() ?? color;
+  return { arc, start, circumference, range };
 };
 
-const createScalePlugin = ({
-  options,
-  colors,
-}: {
-  readonly options?: GaugeMeterOptions;
-  readonly colors: GaugeMeterResolvedColors;
-}): Plugin<'doughnut'> => ({
-  id: 'gaugeScale',
+/** Draws a pointer from the actual arc center and follows native doughnut reveal progress. */
+const createNeedlePlugin = (
+  getConfig: () => GaugeMeterPluginConfig | undefined,
+): Plugin<'doughnut'> => ({
+  id: 'gaugeNeedle',
+  afterDatasetsDraw(chart) {
+    const config = getConfig();
 
-  afterDraw(chart) {
-    if (options?.showBoundaryLabels === false) {
-      return;
-    }
+    if (!config) return;
 
-    const dataset = getGaugeDataset(chart);
-    const total = getGaugeMeterTotal(dataset);
-    const firstArc = getFirstArc(chart);
+    const dial = getDial(chart, config);
 
-    if (!firstArc || total <= 0) {
-      return;
-    }
+    if (!dial) return;
 
+    const { arc, start, circumference, range } = dial;
+    const currentSweep = chart
+      .getDatasetMeta(0)
+      .data.reduce((total, item) => total + Math.abs((item as ArcElement).circumference ?? 0), 0);
+    const progress = Math.min(1, currentSweep / circumference);
+    const ratio = (config.value - range.min) / (range.max - range.min);
+    const angle = start + circumference * Math.max(0, Math.min(1, ratio)) * progress;
+    const requestedLength = Number.parseFloat(config.options?.pointerLength ?? '');
+    const lengthRatio = isFinite(requestedLength)
+      ? Math.max(0, Math.min(100, requestedLength)) / 100
+      : GAUGE_METER_CONFIG.needleLengthRatio;
+    const needleLength = arc.outerRadius * lengthRatio;
+    const halfWidth =
+      Math.max(0, config.options?.pointerWidth ?? GAUGE_METER_CONFIG.needleWidth) / 2;
     const { ctx } = chart;
-    const {
-      scaleDivisions,
-      scaleLabelFontSize,
-      scaleTickLength,
-      scaleTickWidth,
-      scaleLabelRadiusRatio,
-      scaleTickOuterRadiusRatio,
-      scaleTickInnerRadiusRatio,
-    } = GAUGE_METER_CONFIG;
-
-    const centerX = firstArc.x;
-    const centerY = firstArc.y;
-    const outerRadius = firstArc.outerRadius;
-    const labelRadius = outerRadius * scaleLabelRadiusRatio;
-    const tickOuterRadius = outerRadius * scaleTickOuterRadiusRatio;
-    const tickInnerRadius =
-      tickOuterRadius -
-      Math.min(
-        scaleTickLength,
-        outerRadius * (scaleTickOuterRadiusRatio - scaleTickInnerRadiusRatio),
-      );
-
-    const labelColor = options?.boundaryLabelColor
-      ? resolveCanvasColor(chart, options.boundaryLabelColor)
-      : colors.label;
 
     ctx.save();
-    ctx.fillStyle = labelColor;
-    ctx.strokeStyle = labelColor;
-    ctx.lineWidth = scaleTickWidth;
-    ctx.font = `400 ${scaleLabelFontSize}px sans-serif`;
+    ctx.translate(arc.x, arc.y);
+    ctx.rotate(angle);
+    ctx.fillStyle = config.colors.needle;
+    ctx.beginPath();
+    ctx.moveTo(-halfWidth, 0);
+    ctx.lineTo(0, -halfWidth);
+    ctx.lineTo(needleLength, 0);
+    ctx.lineTo(0, halfWidth);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(0, 0, GAUGE_METER_CONFIG.pivotRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
+});
+
+/** Draws major and minor ticks inside the arc, with adaptive numeric-label density. */
+const createScalePlugin = (
+  getConfig: () => GaugeMeterPluginConfig | undefined,
+): Plugin<'doughnut'> => ({
+  id: 'gaugeScale',
+  afterDraw(chart) {
+    const config = getConfig();
+
+    if (!config || config.options?.showBoundaryLabels === false) return;
+
+    const dial = getDial(chart, config);
+
+    if (!dial) return;
+
+    const { arc, start, circumference, range } = dial;
+    const { ctx } = chart;
+    const color = config.options?.boundaryLabelColor
+      ? resolveCanvasColor(chart, config.options.boundaryLabelColor)
+      : config.colors.label;
+    const requested = config.options?.splitNumber ?? GAUGE_METER_CONFIG.scaleDivisions;
+    const divisions = isFinite(requested)
+      ? Math.max(1, Math.min(100, Math.round(requested)))
+      : GAUGE_METER_CONFIG.scaleDivisions;
+    const tickRadius = Math.max(0, arc.innerRadius - GAUGE_METER_CONFIG.scaleTickDistance);
+    const labelRadius = Math.max(0, tickRadius - GAUGE_METER_CONFIG.scaleLabelDistance);
+    const format = (value: number) => String(Number(value.toPrecision(6)));
+
+    ctx.save();
+    ctx.font = `400 ${GAUGE_METER_CONFIG.scaleLabelFontSize}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
 
-    for (let index = 0; index <= scaleDivisions; index += 1) {
-      const ratio = index / scaleDivisions;
-      const angle = Math.PI + Math.PI * ratio;
-      const valueAtTick = Math.round(total * ratio);
+    const labelWidth = Math.max(
+      ctx.measureText(format(range.min)).width,
+      ctx.measureText(format(range.max)).width,
+    );
+    const labelStep = Math.max(
+      1,
+      Math.ceil((labelWidth + 8) / Math.max(1, (labelRadius * circumference) / divisions)),
+    );
 
-      const tickOuterX = centerX + Math.cos(angle) * tickOuterRadius;
-      const tickOuterY = centerY + Math.sin(angle) * tickOuterRadius;
-      const tickInnerX = centerX + Math.cos(angle) * tickInnerRadius;
-      const tickInnerY = centerY + Math.sin(angle) * tickInnerRadius;
+    const tickCount = divisions * 4;
 
+    for (let index = 0; index <= tickCount; index += 1) {
+      if (index === tickCount && circumference >= Math.PI * 2 - 0.001) continue;
+
+      const angle = start + (circumference * index) / tickCount;
+      const major = index % 4 === 0;
+      const length = major
+        ? GAUGE_METER_CONFIG.scaleTickLength
+        : GAUGE_METER_CONFIG.scaleMinorTickLength;
+
+      ctx.lineWidth = major
+        ? GAUGE_METER_CONFIG.scaleTickWidth
+        : GAUGE_METER_CONFIG.scaleMinorTickWidth;
       ctx.beginPath();
-      ctx.moveTo(tickOuterX, tickOuterY);
-      ctx.lineTo(tickInnerX, tickInnerY);
+      ctx.moveTo(arc.x + Math.cos(angle) * tickRadius, arc.y + Math.sin(angle) * tickRadius);
+      ctx.lineTo(
+        arc.x + Math.cos(angle) * Math.max(0, tickRadius - length),
+        arc.y + Math.sin(angle) * Math.max(0, tickRadius - length),
+      );
       ctx.stroke();
 
-      const labelX = centerX + Math.cos(angle) * labelRadius;
-      const labelY = centerY + Math.sin(angle) * labelRadius;
+      const division = index / 4;
+      const showLabel =
+        major &&
+        (division === 0 ||
+          division === divisions ||
+          (division % labelStep === 0 && divisions - division >= labelStep));
 
-      ctx.fillText(String(valueAtTick), labelX, labelY);
+      if (showLabel) {
+        const value = range.min + ((range.max - range.min) * division) / divisions;
+
+        ctx.fillText(
+          format(value),
+          arc.x + Math.cos(angle) * labelRadius,
+          arc.y + Math.sin(angle) * labelRadius,
+        );
+      }
     }
 
     ctx.restore();
   },
 });
 
-const createSegmentLabelsPlugin = ({
-  options,
-  colors,
-}: {
-  readonly options?: GaugeMeterOptions;
-  readonly colors: GaugeMeterResolvedColors;
-}): Plugin<'doughnut'> => ({
+/** Draws cumulative segment boundaries in the configured numeric range. */
+const createSegmentLabelsPlugin = (
+  getConfig: () => GaugeMeterPluginConfig | undefined,
+): Plugin<'doughnut'> => ({
   id: 'gaugeSegmentLabels',
-
   afterDraw(chart) {
-    if (options?.showSegmentLabels !== true) {
-      return;
-    }
+    const config = getConfig();
 
-    const dataset = getGaugeDataset(chart);
-    const total = getGaugeMeterTotal(dataset);
-    const firstArc = getFirstArc(chart);
+    if (!config || config.options?.showSegmentLabels !== true) return;
 
-    if (!firstArc || total <= 0) {
-      return;
-    }
+    const dial = getDial(chart, config);
+    const total = getGaugeMeterTotal(config.data);
 
+    if (!dial || total <= 0) return;
+
+    const { arc, start, circumference, range } = dial;
     const { ctx } = chart;
-
-    const labelColor = options?.segmentLabelColor
-      ? resolveCanvasColor(chart, options.segmentLabelColor)
-      : colors.label;
-
+    const color = config.options?.segmentLabelColor
+      ? resolveCanvasColor(chart, config.options.segmentLabelColor)
+      : config.colors.label;
+    const radius = Math.max(
+      0,
+      arc.innerRadius - (config.options.showBoundaryLabels === false ? 16 : 42),
+    );
     let cumulative = 0;
 
     ctx.save();
-    ctx.font = `700 ${GAUGE_METER_CONFIG.segmentLabelFontSize}px sans-serif`;
-    ctx.fillStyle = labelColor;
+    ctx.font = `600 ${GAUGE_METER_CONFIG.segmentLabelFontSize}px sans-serif`;
+    ctx.fillStyle = color;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
-    dataset.forEach((segmentValue, index) => {
-      cumulative += Math.max(0, segmentValue);
+    config.data.forEach((segment, index) => {
+      if (!isFinite(segment) || segment <= 0) return;
 
-      if (index === dataset.length - 1) {
-        return;
-      }
+      cumulative += segment;
 
-      const angle = Math.PI + Math.PI * (cumulative / total);
-      const radius = firstArc.outerRadius * GAUGE_METER_CONFIG.segmentLabelRadiusRatio;
+      if (index === config.data.length - 1 || cumulative >= total) return;
+
+      const ratio = cumulative / total;
+      const angle = start + circumference * ratio;
+      const value = range.min + (range.max - range.min) * ratio;
 
       ctx.fillText(
-        String(cumulative),
-        firstArc.x + Math.cos(angle) * radius,
-        firstArc.y + Math.sin(angle) * radius,
+        String(Number(value.toPrecision(6))),
+        arc.x + Math.cos(angle) * radius,
+        arc.y + Math.sin(angle) * radius,
       );
     });
 
@@ -453,25 +472,11 @@ const createSegmentLabelsPlugin = ({
   },
 });
 
-export const createGaugeMeterPlugins = ({
-  value,
-  colors,
-  options,
-}: {
-  readonly value: number;
-  readonly colors: GaugeMeterResolvedColors;
-  readonly options?: GaugeMeterOptions;
-}): Plugin<'doughnut'>[] => [
-  createNeedlePlugin({
-    value,
-    color: colors.needle,
-  }),
-  createScalePlugin({
-    ...(options ? { options } : {}),
-    colors,
-  }),
-  createSegmentLabelsPlugin({
-    ...(options ? { options } : {}),
-    colors,
-  }),
+/** Creates stable native plugins that read the latest gauge options on each draw. */
+export const createGaugeMeterPlugins = (
+  getConfig: () => GaugeMeterPluginConfig | undefined,
+): Plugin<'doughnut'>[] => [
+  createNeedlePlugin(getConfig),
+  createScalePlugin(getConfig),
+  createSegmentLabelsPlugin(getConfig),
 ];

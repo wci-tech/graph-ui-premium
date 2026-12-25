@@ -2,6 +2,7 @@ export * from './charts/cartesian';
 export * from './charts/circular';
 export * from './charts/financial';
 export * from './charts/funnel';
+export * from './charts/hierarchical';
 export * from './charts/hierarchy';
 export * from './charts/matrix';
 export * from './charts/network';

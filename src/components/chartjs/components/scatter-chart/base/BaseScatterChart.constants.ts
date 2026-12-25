@@ -1,12 +1,20 @@
 export const SCATTER_CHART_CONFIG = {
-  defaultHeight: 400,
+  defaultHeight: '400px',
+  animationDuration: 1800,
   pointRadius: 6,
   pointHoverRadius: 8,
   pointBorderWidth: 1,
   pointHoverBorderWidth: 2,
   tooltipCaretPadding: 14,
+  tooltipBorderWidth: 1,
   crosshairWidth: 1,
-  crosshairDash: [5, 5] as const,
+  crosshairDash: [4, 4] as const,
   haloRadiusOffset: 5,
   haloOpacity: 0.3,
+  chartBottomPadding: 16,
+  legend: {
+    boxWidth: 12,
+    boxHeight: 12,
+    padding: 16,
+  },
 } as const;
