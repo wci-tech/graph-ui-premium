@@ -176,13 +176,13 @@ export const createWaterfallChartData = ({
   const barConfig =
     options?.barWidth !== undefined
       ? {
-        barThickness: Math.min(options.barWidth, options.barMaxWidth ?? options.barWidth),
-      }
+          barThickness: Math.min(options.barWidth, options.barMaxWidth ?? options.barWidth),
+        }
       : {
-        maxBarThickness: options?.barMaxWidth ?? WATERFALL_CHART_CONFIG.defaultBarMaxWidth,
-        barPercentage: WATERFALL_CHART_CONFIG.barPercentage,
-        categoryPercentage: WATERFALL_CHART_CONFIG.categoryPercentage,
-      };
+          maxBarThickness: options?.barMaxWidth ?? WATERFALL_CHART_CONFIG.defaultBarMaxWidth,
+          barPercentage: WATERFALL_CHART_CONFIG.barPercentage,
+          categoryPercentage: WATERFALL_CHART_CONFIG.categoryPercentage,
+        };
 
   const dataset: ChartJSDataset = {
     label: 'Waterfall',
@@ -278,12 +278,12 @@ export const createWaterfallChartOptions = ({
     optionRecord?.['animation'] === false
       ? {}
       : {
-        animation: {
-          duration: WATERFALL_CHART_CONFIG.animationDuration,
-          easing: 'easeOutCubic' as const,
-          ...getRecordConfig(optionRecord, 'animation'),
-        },
-      };
+          animation: {
+            duration: WATERFALL_CHART_CONFIG.animationDuration,
+            easing: 'easeOutCubic' as const,
+            ...getRecordConfig(optionRecord, 'animation'),
+          },
+        };
 
   const labelWeight = options?.boldLabels ? 'bold' : 'normal';
   const legendWeight = options?.boldLegends ? 'bold' : 'normal';
@@ -292,42 +292,40 @@ export const createWaterfallChartOptions = ({
     typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : false;
 
   const showLegend =
-    pluginOptions['legend'] !== false &&
-    (options?.showLegend ?? defaultLegendDisplay);
+    pluginOptions['legend'] !== false && (options?.showLegend ?? defaultLegendDisplay);
 
-  const tooltipState =
-    pluginOptions['tooltip'] === false ? { enabled: false } : {};
+  const tooltipState = pluginOptions['tooltip'] === false ? { enabled: false } : {};
 
   const datalabels =
     pluginOptions['datalabels'] === false
       ? false
       : {
-        display: options?.showDataLabels ?? true,
-        color: colors.axisText,
-        anchor: 'end',
-        align: 'top',
-        formatter: (
-          value: unknown,
-          context: {
-            dataIndex: number;
+          display: options?.showDataLabels ?? true,
+          color: colors.axisText,
+          anchor: 'end',
+          align: 'top',
+          formatter: (
+            value: unknown,
+            context: {
+              dataIndex: number;
+            },
+          ) => {
+            const range = getRange(value);
+
+            if (totalIndices.has(context.dataIndex)) {
+              return getDisplayTotal(range);
+            }
+
+            const change = data[context.dataIndex] ?? range[1] - range[0];
+
+            return `${change > 0 ? '+' : ''}${change}`;
           },
-        ) => {
-          const range = getRange(value);
-
-          if (totalIndices.has(context.dataIndex)) {
-            return getDisplayTotal(range);
-          }
-
-          const change = data[context.dataIndex] ?? range[1] - range[0];
-
-          return `${change > 0 ? '+' : ''}${change}`;
-        },
-        ...datalabelsConfig,
-        font: {
-          weight: labelWeight,
-          ...dataLabelFontConfig,
-        },
-      };
+          ...datalabelsConfig,
+          font: {
+            weight: labelWeight,
+            ...dataLabelFontConfig,
+          },
+        };
 
   return {
     ...remainingOptions,

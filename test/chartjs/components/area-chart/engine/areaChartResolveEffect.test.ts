@@ -1,0 +1,34 @@
+import { describe, expect, it, vi } from 'vitest';
+const { getComponent } = vi.hoisted(() => ({ getComponent: vi.fn() }));
+vi.mock('@/components/chartjs/components/area-chart/engine/__registry__', () => ({ getComponent }));
+import { resolveAreaChartEffect } from '@/components/chartjs/components/area-chart/engine/areaChartResolveEffect';
+describe('resolveAreaChartEffect', () => {
+  it.each([undefined, 'none'] as const)('skips %s', (effect) => {
+    getComponent.mockClear();
+    expect(resolveAreaChartEffect(effect)).toBeUndefined();
+    expect(getComponent).not.toHaveBeenCalled();
+  });
+  it.each([
+    'bounce',
+    'wobble',
+    'elastic',
+    'progressive-trace',
+    'elastic-glide',
+    'staggered-reveal',
+  ] as const)('resolves %s', (effect) => {
+    const config = { options: {} };
+    const resolve = vi.fn(() => config);
+    getComponent.mockReturnValue({ resolve });
+    expect(resolveAreaChartEffect(effect)).toBe(config);
+    expect(getComponent).toHaveBeenCalledWith(effect);
+    expect(resolve).toHaveBeenCalledWith();
+  });
+  it('returns undefined from resolver', () => {
+    getComponent.mockReturnValue({ resolve: () => undefined });
+    expect(resolveAreaChartEffect('bounce')).toBeUndefined();
+  });
+  it('handles missing module', () => {
+    getComponent.mockReturnValue(undefined);
+    expect(() => resolveAreaChartEffect('bounce')).toThrow();
+  });
+});

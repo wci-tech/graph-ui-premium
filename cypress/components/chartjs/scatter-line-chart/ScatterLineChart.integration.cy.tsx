@@ -1,0 +1,172 @@
+/** @jsxImportSource @emotion/react */
+import { ScatterLineChart } from '@/components/chartjs/components';
+import type { ScatterLineChartProps } from '@/components/chartjs/components/scatter-line-chart/ScatterLineChart.types';
+import { css } from '@emotion/react';
+import BaseScatterLineChart from '@/components/chartjs/components/scatter-line-chart/base/BaseScatterLineChart';
+
+const data: ScatterLineChartProps['data'] = [
+  {
+    label: 'Series A',
+    data: [
+      { x: 1, y: 12 },
+      { x: 2, y: 20 },
+      { x: 3, y: 15 },
+    ],
+  },
+];
+const getChart = () => cy.get('[data-testid="scatter-line-chart-test-id"]');
+const getCanvas = () => getChart().find('canvas').first();
+
+describe('ScatterLineChart — integration', () => {
+  it('renders base defaults directly', () => {
+    cy.customMount(<BaseScatterLineChart data={data} />);
+    getCanvas().should('exist');
+    getChart().should('have.attr', 'data-appearance', 'smooth');
+  });
+
+  (
+    [
+      'none',
+      'bounce',
+      'wobble',
+      'elastic',
+      'progressive-trace',
+      'elastic-glide',
+      'staggered-reveal',
+    ] as const
+  ).forEach((effect) => {
+    it(`renders ${effect} effect`, () => {
+      cy.customMount(<ScatterLineChart data={data} effect={effect} />);
+      getChart().should('have.attr', 'data-effect', effect);
+      getCanvas().should('exist');
+    });
+  });
+
+  it('renders multiple series', () => {
+    cy.customMount(
+      <ScatterLineChart
+        data={[
+          ...data,
+          {
+            label: 'Series B',
+            data: [
+              { x: 1, y: 8 },
+              { x: 2, y: 16 },
+            ],
+          },
+        ]}
+      />,
+    );
+    getChart().should('exist');
+    getCanvas().should('exist');
+  });
+
+  it('renders single point', () => {
+    cy.customMount(<ScatterLineChart data={[{ label: 'Single', data: [{ x: 1, y: 12 }] }]} />);
+    getChart().should('exist');
+    getCanvas().should('exist');
+  });
+
+  it('renders empty data', () => {
+    cy.customMount(<ScatterLineChart data={[]} />);
+    getChart().should('exist');
+  });
+
+  it('custom colors', () => {
+    cy.customMount(
+      <ScatterLineChart
+        data={data}
+        colors={{
+          series: ['#2563eb'],
+          axisText: '#333333',
+          axisLine: '#555555',
+          grid: '#dddddd',
+          tooltipBackground: '#ffffff',
+          tooltipText: '#111111',
+          tooltipBorder: '#cccccc',
+        }}
+      />,
+    );
+    getCanvas().should('exist');
+  });
+
+  it('empty palette', () => {
+    cy.customMount(<ScatterLineChart data={data} colors={{ series: [] }} />);
+    getCanvas().should('exist');
+  });
+
+  it('custom styles', () => {
+    cy.customMount(
+      <ScatterLineChart
+        data={data}
+        className="custom-chart"
+        customStyles={{
+          wrapper: css`
+            padding: 20px;
+          `,
+          chart: css`
+            opacity: 0.9;
+          `,
+        }}
+        rendererCustomStyles={{
+          container: css`
+            margin-top: 12px;
+          `,
+          chart: css`
+            opacity: 1;
+          `,
+        }}
+      />,
+    );
+    getChart().should('have.class', 'custom-chart').and('have.css', 'padding-top', '20px');
+  });
+
+  it('custom options', () => {
+    cy.customMount(
+      <ScatterLineChart
+        data={data}
+        options={{
+          crosshair: true,
+          showLegend: true,
+          boldLabels: true,
+          boldLegends: true,
+          isBoxVisible: true,
+          pointRadius: 5,
+          pointHoverRadius: 8,
+          borderWidth: 3,
+        }}
+      />,
+    );
+    getChart().should('have.attr', 'data-crosshair', 'true');
+    getCanvas().should('exist');
+  });
+
+  it('explicit download placement', () => {
+    cy.customMount(<ScatterLineChart data={data} downloadPlacement="top-right" />);
+    getChart().contains('Download').should('exist');
+  });
+
+  it('renders base with explicit props', () => {
+    cy.customMount(
+      <BaseScatterLineChart
+        data={data}
+        appearance="basic"
+        effect="bounce"
+        showDownload={false}
+        rendererCustomStyles={{
+          chart: css`
+            opacity: 1;
+          `,
+        }}
+      />,
+    );
+    getCanvas().should('exist');
+  });
+
+  it('merges custom animation', () => {
+    cy.customMount(
+      <ScatterLineChart data={data} effect="bounce" options={{ animation: { duration: 100 } }} />,
+    );
+    getCanvas().should('exist');
+  });
+});
