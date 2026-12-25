@@ -1,5 +1,6 @@
 import { compactObject } from '@wci-tech/core-ui-premium';
 
+import { isNumberSeriesData } from '@/common/utils/adaptersHelper.utils';
 import type { ChartJSEffect } from '@/components/chartjs/common-effects';
 import type {
   TreemapChartColors,
@@ -7,7 +8,7 @@ import type {
   TreemapChartOptions,
   TreemapChartProps,
 } from '@/components/chartjs/components/treemap-chart/TreemapChart.types';
-import type { ChartEffect, ChartSeriesData, EngineRendererProps } from '@/engines/engine.types';
+import type { ChartEffect, EngineRendererProps } from '@/engines/engine.types';
 
 const TREEMAP_CHART_EFFECTS = [
   'none',
@@ -17,34 +18,55 @@ const TREEMAP_CHART_EFFECTS = [
   'progressive-trace',
   'elastic-glide',
   'staggered-reveal',
-] as const satisfies ChartJSEffect[];
+] as const satisfies readonly ChartJSEffect[];
 
 const isTreemapChartEffect = (effect: ChartEffect | undefined): effect is ChartJSEffect =>
-  effect !== undefined && (TREEMAP_CHART_EFFECTS as ChartEffect[]).includes(effect);
+  effect !== undefined && (TREEMAP_CHART_EFFECTS as readonly ChartEffect[]).includes(effect);
 
 const resolveEffect = (effect: ChartEffect | undefined): ChartJSEffect | undefined =>
   isTreemapChartEffect(effect) ? effect : undefined;
 
-const isNumberSeriesData = (data: ChartSeriesData): data is number[] =>
-  data.every((value) => typeof value === 'number');
+/**
+ * Normalizes numeric series into one treemap. Multiple series with several
+ * values retain their group relationship; single-value series are leaf nodes.
+ */
+const resolveData = (data: EngineRendererProps['data']): TreemapChartItem[] => {
+  const series = data.series
+    .filter((item) => isNumberSeriesData(item.data))
+    .map((item) => ({
+      ...item,
+      items: (item.data as number[]).flatMap((value, index) =>
+        Number.isFinite(value) && value >= 0
+          ? [
+              compactObject({
+                label:
+                  data.labels[index] ??
+                  (item.data.length === 1 ? item.label : `${item.label} ${index + 1}`),
+                value,
+                color: item.color,
+              }),
+            ]
+          : [],
+      ),
+    }))
+    .filter((item) => item.items.length > 0);
 
-const resolveData = (data: EngineRendererProps['data']): TreemapChartItem[] =>
-  data.series.flatMap((series) => {
-    if (!isNumberSeriesData(series.data)) return [];
-    return series.data.map((value, index) =>
+  const grouped = series.length > 1 && series.some((item) => item.items.length > 1);
+
+  return series.flatMap((item) =>
+    item.items.map((node) =>
       compactObject({
-        label: data.labels[index] ?? `${series.label} ${index + 1}`,
-        value,
-        group: data.series.length > 1 ? series.label : undefined,
-        color: series.color,
+        ...node,
+        group: grouped ? item.label : undefined,
       }),
-    );
-  });
+    ),
+  );
+};
 
 const resolveColors = (colors: EngineRendererProps['colors']): TreemapChartColors | undefined => {
   if (!colors) return undefined;
   return compactObject({
-    series: colors.series,
+    series: colors.series ? Array.from(colors.series) : undefined,
     axisText: colors.axisText,
     axisLine: colors.axisLine,
     grid: colors.grid,

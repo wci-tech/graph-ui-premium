@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { it, expect, vi, afterEach } from 'vitest';
 afterEach(() => vi.restoreAllMocks());
 import type { Chart } from 'chart.js';
 import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';

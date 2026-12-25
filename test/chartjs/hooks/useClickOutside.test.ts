@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { it, expect, vi, afterEach } from 'vitest';
 afterEach(() => vi.restoreAllMocks());
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';

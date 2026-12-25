@@ -89,4 +89,23 @@ describe('ECharts FunnelChart — Interaction', () => {
         getFunnelChart().children().should('have.length', initialCount);
       });
   });
+
+  it('does not show crosshair overlays when tooltip is disabled', () => {
+    cy.customMount(
+      <FunnelChart {...mockData} options={{ crosshair: true, tooltip: { show: false } }} />,
+    );
+    getRenderedChart().should('exist');
+    getFunnelChart().should('have.attr', 'data-crosshair', 'false');
+    getFunnelChart()
+      .children()
+      .its('length')
+      .then((count) => {
+        getFunnelChart().trigger('pointermove', {
+          eventConstructor: 'PointerEvent',
+          clientX: 100,
+          clientY: 100,
+        });
+        getFunnelChart().children().should('have.length', count);
+      });
+  });
 });

@@ -61,6 +61,8 @@ export const adaptChartJSFunnelProps = (props: EngineRendererProps): FunnelChart
   return compactObject({
     labels: Array.from(data.labels),
     data: resolveData(data),
+    label: data.series[0]?.label,
+    color: data.series[0]?.color,
     colors: resolveColors(colors),
     effect: resolveEffect(effect),
     options: options as FunnelChartOptions | undefined,

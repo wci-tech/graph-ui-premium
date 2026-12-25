@@ -10,8 +10,8 @@ import type { SunburstChartOptions } from '@/components/echarts/components/sunbu
 vi.mock('@/common/utils/heatmapLabelColor.utils', () => ({
   createHeatmapLabelColorResolver:
     (_element: HTMLElement, getAccessibleTextColor: (backgroundColor: string) => string) =>
-      (backgroundColor: string) =>
-        getAccessibleTextColor(backgroundColor),
+    (backgroundColor: string) =>
+      getAccessibleTextColor(backgroundColor),
 }));
 
 const element = document.createElement('div');
@@ -110,14 +110,10 @@ it('normalizes hierarchy without mutating input and supports all data sources', 
   });
 });
 it('uses fallback palette when shared color variables are empty', () => {
-  const mapSpy = vi
-    .spyOn(CHART_COLOR_VARIABLES, 'map')
-    .mockReturnValue([]);
+  const mapSpy = vi.spyOn(CHART_COLOR_VARIABLES, 'map').mockReturnValue([]);
 
   try {
-    expect(
-      getResolvedSunburstChartColors(document.createElement('div')).series,
-    ).toEqual([
+    expect(getResolvedSunburstChartColors(document.createElement('div')).series).toEqual([
       '#f5456e',
       '#3d9eff',
       '#59cc26',

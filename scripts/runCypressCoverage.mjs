@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 
 const rootDir = process.cwd();
@@ -55,6 +55,20 @@ execFileSync(
 );
 
 console.log('\nCypress component tests completed.\n');
+
+/**
+ * Verify that Cypress collected coverage before running NYC.
+ */
+const hasCoverageData =
+  existsSync(nycOutputDir) && readdirSync(nycOutputDir).some((file) => file.endsWith('.json'));
+
+if (!hasCoverageData) {
+  throw new Error(
+    '[Coverage Error]: Cypress did not generate .nyc_output coverage data.\n' +
+      'Check Istanbul instrumentation, Cypress coverage support and task registration.',
+  );
+}
+
 console.log('Generating final Cypress coverage report...\n');
 
 /**

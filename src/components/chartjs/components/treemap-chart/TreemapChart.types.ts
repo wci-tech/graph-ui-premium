@@ -38,6 +38,7 @@ export type TreemapChartOptions = ChartJSOptions & {
   readonly borderWidth?: number;
   readonly borderRadius?: number;
   readonly showLabels?: boolean;
+  readonly showDataLabels?: boolean;
   readonly showLegend?: boolean;
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
@@ -45,6 +46,7 @@ export type TreemapChartOptions = ChartJSOptions & {
   readonly minimumLabelValue?: number;
   readonly isBoxVisible?: boolean;
   readonly chartBackground?: string;
+  readonly valueSuffix?: string;
   readonly valueFormatter?: (value: number) => string;
   readonly onClick?: (event: ChartEvent, elements: ActiveElement[]) => void;
 };

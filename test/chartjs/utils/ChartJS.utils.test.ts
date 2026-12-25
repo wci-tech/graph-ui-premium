@@ -54,22 +54,16 @@ it('merges dataset and chart options', () => {
   try {
     expect(getCanvasCssVariable(canvas, '--missing')).toBeUndefined();
 
-    expect(
-      getCanvasCssVariable(canvas, CHART_JS_CSS_VARIABLES.lineColor),
-    ).toBe('red');
+    expect(getCanvasCssVariable(canvas, CHART_JS_CSS_VARIABLES.lineColor)).toBe('red');
 
-    expect(
-      getCanvasCssVariable(canvas, CHART_JS_CSS_VARIABLES.labelColor),
-    ).toBe('blue');
+    expect(getCanvasCssVariable(canvas, CHART_JS_CSS_VARIABLES.labelColor)).toBe('blue');
 
     expect(createDataset(dataset, 'red')).toMatchObject({
       borderColor: 'red',
       backgroundColor: 'transparent',
     });
 
-    expect(
-      createDataset({ ...dataset, color: 'green' }),
-    ).toMatchObject({
+    expect(createDataset({ ...dataset, color: 'green' })).toMatchObject({
       borderColor: 'green',
     });
 
@@ -112,9 +106,7 @@ it('merges dataset and chart options', () => {
       },
     };
 
-    expect(createChartOptions({ canvas, options })).toMatchObject(
-      options,
-    );
+    expect(createChartOptions({ canvas, options })).toMatchObject(options);
 
     expect(
       createChartOptions({
@@ -197,14 +189,9 @@ it('merges dataset and chart options', () => {
 it('creates SVG blob URL', () => {
   const canvas = document.createElement('canvas');
 
-  vi.spyOn(canvas, 'toDataURL').mockReturnValue(
-    'data:image/png;base64,abc',
-  );
+  vi.spyOn(canvas, 'toDataURL').mockReturnValue('data:image/png;base64,abc');
 
-  const original = Object.getOwnPropertyDescriptor(
-    URL,
-    'createObjectURL',
-  );
+  const original = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
 
   const create = vi.fn(() => 'blob:test');
 

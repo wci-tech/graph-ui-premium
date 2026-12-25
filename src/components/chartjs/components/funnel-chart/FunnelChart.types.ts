@@ -29,6 +29,10 @@ export interface FunnelChartCustomStyles {
 
 export type FunnelChartOptions = ChartJSOptions & {
   readonly align?: FunnelChartAlignment;
+  readonly funnelAlign?: FunnelChartAlignment;
+  readonly horizontal?: boolean;
+  readonly chartBackground?: string;
+  readonly showDataLabels?: boolean;
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
   readonly showLegend?: boolean;
@@ -40,6 +44,8 @@ export type FunnelChartOptions = ChartJSOptions & {
 export interface FunnelChartProps {
   readonly labels: string[];
   readonly data: number[];
+  readonly label?: string;
+  readonly color?: string;
   readonly colors?: FunnelChartColors;
   readonly effect?: FunnelChartEffect;
   readonly options?: FunnelChartOptions;
@@ -56,6 +62,8 @@ export type FunnelChartHookProps = Pick<
   FunnelChartProps,
   | 'labels'
   | 'data'
+  | 'label'
+  | 'color'
   | 'colors'
   | 'options'
   | 'effect'

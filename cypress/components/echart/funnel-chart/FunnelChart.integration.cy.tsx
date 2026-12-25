@@ -143,4 +143,63 @@ describe('ECharts FunnelChart — Integration', () => {
     cy.customMount(<FunnelChart {...mockData} chartId="custom-funnel-id" />);
     getRenderedChart().should('exist');
   });
+
+  it('renders horizontal funnel with custom labels and hidden download', () => {
+    cy.customMount(
+      <FunnelChart
+        {...mockData}
+        showDownload={false}
+        testId="horizontal-funnel"
+        options={{
+          horizontal: true,
+          showDataLabels: false,
+          showLegend: false,
+          boldLabels: true,
+          boldLegends: true,
+        }}
+      />,
+    );
+    cy.get('[data-testid="horizontal-funnel"]')
+      .should('have.attr', 'data-effect', 'none')
+      .find('canvas, svg')
+      .should('exist');
+    cy.get('[data-testid="horizontal-funnel"]')
+      .find('[data-testid="chart-download-popover"]')
+      .should('not.exist');
+  });
+
+  it('renders base with custom styles and explicit options', () => {
+    cy.customMount(
+      <BaseFunnelChart
+        {...mockData}
+        effect="none"
+        showDownload={false}
+        downloadPlacement="bottom-left"
+        testId="base-custom"
+        className="base-custom"
+        options={{ horizontal: true, crosshair: true }}
+        customStyles={{
+          wrapper: css`
+            padding: 8px;
+          `,
+          chart: css`
+            opacity: 1;
+          `,
+        }}
+        rendererCustomStyles={{
+          container: css`
+            margin-top: 4px;
+          `,
+          chart: css`
+            opacity: 1;
+          `,
+        }}
+      />,
+    );
+    cy.get('[data-testid="base-custom"]')
+      .should('have.class', 'base-custom')
+      .and('have.attr', 'data-crosshair', 'true')
+      .find('canvas, svg')
+      .should('exist');
+  });
 });

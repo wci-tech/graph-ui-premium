@@ -141,7 +141,6 @@ const chartShell = css`
   position: relative;
   width: 100%;
   min-width: 0;
-  min-height: 650px;
   margin-top: 16px;
 
   > div {
@@ -350,15 +349,7 @@ export const DefaultRendering = () => (
               chartName="Chart 1"
               description="Chart 1 renders the shared funnel data using Chart.js."
             >
-              <Chart
-                type="funnel"
-                engine="chart-1"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 650,
-                }}
-              />
+              <Chart type="funnel" engine="chart-1" data={commonData} effect="none" />
             </ChartCard>
           </ComparisonItem>
           <ComparisonItem>
@@ -366,15 +357,7 @@ export const DefaultRendering = () => (
               chartName="Chart 2"
               description="Chart 2 renders the same shared funnel data using ECharts."
             >
-              <Chart
-                type="funnel"
-                engine="chart-2"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 650,
-                }}
-              />
+              <Chart type="funnel" engine="chart-2" data={commonData} effect="none" />
             </ChartCard>
           </ComparisonItem>
         </ComparisonGrid>
@@ -389,6 +372,7 @@ type SharedFunnelEffect =
   | 'wobble'
   | 'elastic'
   | 'progressive-trace'
+  | 'elastic-glide'
   | 'staggered-reveal';
 
 const EffectComparison = ({
@@ -484,6 +468,14 @@ export const ElasticEffect = () => (
   />
 );
 
+export const ElasticGlideEffect = () => (
+  <EffectComparison
+    title="Funnel Elastic Glide Effect"
+    description="Funnel stages enter using the shared elastic-glide effect."
+    effect="elastic-glide"
+  />
+);
+
 export const StaggerEffect = () => (
   <EffectComparison
     title="Funnel Stagger Effect"
@@ -498,15 +490,15 @@ export const CustomOptions = () => (
       <PageIntro
         title="Funnel Chart Options"
         description="Orientation, alignment, sorting, tooltip, crosshair, labels, legends, and colors are compared across Chart 1 and Chart 2."
-        statValue="8"
+        statValue="9"
         statLabel="Option Groups"
-        secondaryStatValue="16"
+        secondaryStatValue="18"
         secondaryStatLabel="Examples"
       />
       <section css={pageSection}>
         <SectionHeading
-          title="Horizontal and Ascending"
-          description="Chart 1 uses a horizontal funnel while Chart 2 uses ascending sort for a pyramid-style presentation."
+          title="Horizontal Funnel"
+          description="Both charts render the same stages horizontally using the shared horizontal option."
         />
         <ComparisonGrid>
           <ComparisonItem>
@@ -521,7 +513,7 @@ export const CustomOptions = () => (
                 effect="none"
                 options={{
                   height: 650,
-                  indexAxis: 'x',
+                  horizontal: true,
                   align: 'center',
                 }}
               />
@@ -530,7 +522,7 @@ export const CustomOptions = () => (
           <ComparisonItem>
             <ChartCard
               chartName="Chart 2"
-              description="Chart 2 ascending funnel rendered as a pyramid."
+              description="Chart 2 horizontal funnel with centered alignment."
             >
               <Chart
                 type="funnel"
@@ -539,7 +531,8 @@ export const CustomOptions = () => (
                 effect="none"
                 options={{
                   height: 650,
-                  sort: 'ascending',
+                  horizontal: true,
+                  align: 'center',
                 }}
               />
             </ChartCard>
@@ -555,7 +548,7 @@ export const CustomOptions = () => (
           <ComparisonItem>
             <ChartCard
               chartName="Chart 1"
-              description="Chart 1 horizontal funnel with left alignment."
+              description="Chart 1 vertical funnel with left alignment."
             >
               <Chart
                 type="funnel"
@@ -564,7 +557,6 @@ export const CustomOptions = () => (
                 effect="none"
                 options={{
                   height: 650,
-                  indexAxis: 'x',
                   align: 'left',
                 }}
               />
@@ -579,7 +571,7 @@ export const CustomOptions = () => (
                 effect="none"
                 options={{
                   height: 650,
-                  funnelAlign: 'left',
+                  align: 'left',
                 }}
               />
             </ChartCard>
@@ -595,7 +587,7 @@ export const CustomOptions = () => (
           <ComparisonItem>
             <ChartCard
               chartName="Chart 1"
-              description="Chart 1 horizontal funnel with right alignment."
+              description="Chart 1 vertical funnel with right alignment."
             >
               <Chart
                 type="funnel"
@@ -604,7 +596,6 @@ export const CustomOptions = () => (
                 effect="none"
                 options={{
                   height: 650,
-                  indexAxis: 'x',
                   align: 'right',
                 }}
               />
@@ -619,7 +610,7 @@ export const CustomOptions = () => (
                 effect="none"
                 options={{
                   height: 650,
-                  funnelAlign: 'right',
+                  align: 'right',
                 }}
               />
             </ChartCard>
@@ -796,6 +787,55 @@ export const CustomOptions = () => (
       </section>
       <section css={pageSection}>
         <SectionHeading
+          title="Renderer Options"
+          description="Both engines honor height, chart background, bold legends, hidden stage labels, and download visibility."
+        />
+        <ComparisonGrid>
+          <ComparisonItem>
+            <ChartCard chartName="Chart 1" description="Chart 1 with renderer and label overrides.">
+              <Chart
+                type="funnel"
+                engine="chart-1"
+                data={salesData}
+                effect="none"
+                showDownload={false}
+                options={{
+                  height: 400,
+                  chartBackground: '#f8fafc',
+                  showDataLabels: false,
+                  boldLegends: true,
+                  isBoxVisible: false,
+                  animation: false,
+                }}
+              />
+            </ChartCard>
+          </ComparisonItem>
+          <ComparisonItem>
+            <ChartCard
+              chartName="Chart 2"
+              description="Chart 2 with the same renderer and label overrides."
+            >
+              <Chart
+                type="funnel"
+                engine="chart-2"
+                data={salesData}
+                effect="none"
+                showDownload={false}
+                options={{
+                  height: 400,
+                  chartBackground: '#f8fafc',
+                  showDataLabels: false,
+                  boldLegends: true,
+                  isBoxVisible: false,
+                  animation: false,
+                }}
+              />
+            </ChartCard>
+          </ComparisonItem>
+        </ComparisonGrid>
+      </section>
+      <section css={pageSection}>
+        <SectionHeading
           title="Custom Colors"
           description="Both engines receive the same shared semantic chart color configuration."
         />
@@ -842,6 +882,34 @@ export const CustomOptions = () => (
           </ComparisonItem>
         </ComparisonGrid>
       </section>
+    </div>
+  </main>
+);
+
+export const NativeAscending = () => (
+  <main role="main">
+    <div css={pageContainer}>
+      <SectionHeading
+        title="ECharts Ascending Funnel"
+        description="The native ECharts sort option remains available for pyramid-style rendering."
+      />
+      <ChartCard
+        chartName="Chart 2"
+        description="Ascending order with native gap and minimum stage size."
+      >
+        <Chart
+          type="funnel"
+          engine="chart-2"
+          data={commonData}
+          effect="none"
+          options={{
+            sort: 'ascending',
+            gap: 4,
+            minSize: '10%',
+            height: 650,
+          }}
+        />
+      </ChartCard>
     </div>
   </main>
 );

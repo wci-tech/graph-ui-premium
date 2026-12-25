@@ -2730,10 +2730,10 @@
     convert-source-map "^2.0.0"
     tinyrainbow "^3.1.0"
 
-"@wci-tech/core-ui-premium@2.3.0-test-1797581462466":
-  version "2.3.0-test-1797581462466"
-  resolved "https://npm.pkg.github.com/download/@wci-tech/core-ui-premium/2.3.0-test-1797581462466/494b3b6f7cc21b47a120694d9a86180eb645a2bf#494b3b6f7cc21b47a120694d9a86180eb645a2bf"
-  integrity sha512-2TOFwJoAH+7yITltMUWcu/LhBzAErHevz7ppGjBeC9qOT5z01Jpur7TknOg9N4LDdcQp7lAi92lZvh7wwhEBIw==
+"@wci-tech/core-ui-premium@2.3.0-test-1798210044091":
+  version "2.3.0-test-1798210044091"
+  resolved "https://npm.pkg.github.com/download/@wci-tech/core-ui-premium/2.3.0-test-1798210044091/6c1b68568a26477e19e68f018ccbee52a84e1871#6c1b68568a26477e19e68f018ccbee52a84e1871"
+  integrity sha512-h7J0qrD10MtSIUL73yxADONtuGMaDLKOT6rzXjEHUEm7wNLPHNAN2jLl2E/PmlxklyMVul/scGfNHy7u8QRrBQ==
   dependencies:
     "@lottiefiles/dotlottie-web" "0.83.2"
     canvas-confetti "^1.9.4"

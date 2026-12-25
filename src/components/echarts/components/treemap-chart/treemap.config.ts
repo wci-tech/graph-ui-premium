@@ -5,6 +5,8 @@ import type { EChartsDefinition } from '@/components/echarts/ECharts.types';
 import { TREEMAP_CHART_CONFIG } from './base/BaseTreemapChart.constants';
 import type { TreemapChartDefinition } from './base/BaseTreemapChart.utils';
 
+import { isFinite, isObject } from '@wci-tech/core-ui-premium';
+
 type TreemapSeriesData = NonNullable<TreemapSeriesOption['data']>;
 type TreemapLevels = NonNullable<TreemapSeriesOption['levels']>;
 
@@ -24,41 +26,22 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const getTooltipValue = (value: unknown): string => {
-  if (typeof value === 'number' || typeof value === 'string') return String(value);
-  if (Array.isArray(value)) return value.join(', ');
-  return '';
+const getValue = (value: unknown): number | undefined => {
+  const result = Array.isArray(value) ? value[0] : value;
+  return isFinite(result) ? result : undefined;
 };
 
-const getTreemapLevels = (colors: TreemapChartDefinition['treemapChartColors']): TreemapLevels => [
+const formatValue = (value: number, definition: TreemapChartDefinition): string =>
+  definition.valueFormatter?.(value) ?? `${value.toLocaleString()}${definition.valueSuffix}`;
+
+const getTreemapLevels = (definition: TreemapChartDefinition): TreemapLevels => [
   {
     itemStyle: {
-      borderColor: colors.axisLine,
-      borderWidth: TREEMAP_CHART_CONFIG.levelOneBorderWidth,
-      gapWidth: TREEMAP_CHART_CONFIG.levelOneGapWidth,
+      borderColor: definition.treemapChartColors.axisLine,
+      borderWidth: definition.borderWidth,
+      gapWidth: definition.spacing,
     },
-    upperLabel: {
-      show: false,
-    },
-  },
-  {
-    colorSaturation: TREEMAP_CHART_CONFIG.levelTwoSaturation,
-    itemStyle: {
-      borderColor: colors.grid,
-      borderWidth: TREEMAP_CHART_CONFIG.levelTwoBorderWidth,
-      gapWidth: TREEMAP_CHART_CONFIG.levelTwoGapWidth,
-    },
-  },
-  {
-    colorSaturation: TREEMAP_CHART_CONFIG.levelThreeSaturation,
-    itemStyle: {
-      borderColor: colors.grid,
-      borderWidth: TREEMAP_CHART_CONFIG.levelThreeBorderWidth,
-      gapWidth: TREEMAP_CHART_CONFIG.levelThreeGapWidth,
-    },
+    upperLabel: { show: false },
   },
 ];
 
@@ -74,6 +57,10 @@ const createSeries = (
     name: item.label,
     type: 'treemap',
     data: item.data as TreemapSeriesData,
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: definition.showBreadcrumb ? 32 : 0,
     visibleMin: definition.visibleMin,
     ...(definition.leafDepth !== null ? { leafDepth: definition.leafDepth } : {}),
     drillDownIcon: definition.drillDownIcon,
@@ -81,17 +68,22 @@ const createSeries = (
     nodeClick: definition.nodeClick,
     label: {
       show: definition.showLabels,
-      formatter: '{b}',
-      color: colors.tooltipText,
+      formatter: (params: { name?: string; value?: unknown }) => {
+        const value = getValue(params.value);
+        if (value === undefined || value < definition.minimumLabelValue) return '';
+        return `${params.name ?? ''}\n${formatValue(value, definition)}`;
+      },
+      color: item.labelColor,
+      fontSize: TREEMAP_CHART_CONFIG.labelFontSize,
       fontWeight: definition.boldLabels ? 'bold' : 'normal',
       overflow: 'truncate',
     },
     upperLabel: {
       show: definition.showUpperLabels,
       height: TREEMAP_CHART_CONFIG.upperLabelHeight,
-      color: colors.tooltipText,
+      color: definition.upperLabelColor,
       backgroundColor: colors.axisLine,
-      fontWeight: 'bold',
+      fontWeight: definition.boldLabels ? 'bold' : 'normal',
     },
     breadcrumb: {
       show: definition.showBreadcrumb,
@@ -100,7 +92,7 @@ const createSeries = (
         color: item.color,
         borderColor: colors.grid,
         textStyle: {
-          color: colors.tooltipText,
+          color: item.labelColor,
         },
       },
       emphasis: {
@@ -111,17 +103,17 @@ const createSeries = (
     },
     itemStyle: {
       color: item.color,
-      borderColor: colors.grid,
-      borderWidth: TREEMAP_CHART_CONFIG.borderWidth,
-      gapWidth: TREEMAP_CHART_CONFIG.gapWidth,
+      borderColor: colors.axisLine,
+      borderWidth: definition.borderWidth,
+      gapWidth: definition.spacing,
     },
     emphasis: {
       focus: 'descendant',
       upperLabel: {
-        show: true,
+        show: definition.showUpperLabels,
       },
     },
-    levels: getTreemapLevels(colors),
+    levels: getTreemapLevels(definition),
   };
 };
 
@@ -132,6 +124,9 @@ export const getTreemapConfig = (definition: EChartsDefinition): EChartsOption =
   if (!colors || colors.series.length === 0) return {};
 
   return {
+    ...(treemapDefinition.chartBackground !== undefined
+      ? { backgroundColor: treemapDefinition.chartBackground }
+      : {}),
     animation: true,
     animationThreshold: TREEMAP_CHART_CONFIG.animationThreshold,
     animationDuration: TREEMAP_CHART_CONFIG.animationDuration,
@@ -148,12 +143,13 @@ export const getTreemapConfig = (definition: EChartsDefinition): EChartsOption =
         color: colors.tooltipText,
       },
       formatter: (params: unknown): string => {
-        if (!isRecord(params)) return '';
+        if (!isObject(params)) return '';
 
         const info = params as TreemapTooltipParam;
-        const value = getTooltipValue(info.value);
+        const value = getValue(info.value);
         const treePathInfo = Array.isArray(info.treePathInfo) ? info.treePathInfo : [];
         const path = treePathInfo
+          .slice(1, -1)
           .map((item) => (typeof item.name === 'string' ? item.name : ''))
           .filter(Boolean)
           .map(escapeHtml)
@@ -162,9 +158,10 @@ export const getTreemapConfig = (definition: EChartsDefinition): EChartsOption =
 
         return [
           path ? `<div style="font-size:12px;margin-bottom:4px">${path}</div>` : '',
-          `<div style="font-size:14px;font-weight:700">${name}: ${escapeHtml(value)}${escapeHtml(
-            treemapDefinition.valueSuffix,
-          )}</div>`,
+          `<div style="font-size:14px;font-weight:700">${name}</div>`,
+          treemapDefinition.showTooltipValue && value !== undefined
+            ? `<div>Value: ${escapeHtml(formatValue(value, treemapDefinition))}</div>`
+            : '',
         ].join('');
       },
     },

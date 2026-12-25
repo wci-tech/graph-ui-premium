@@ -88,13 +88,9 @@ it('creates, replays and destroys charts, ignoring stale frames', () => {
   const root = createRoot(document.createElement('div'));
   const frames: FrameRequestCallback[] = [];
 
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
-    (callback) => frames.push(callback),
-  );
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
 
-  const cancel = vi
-    .spyOn(window, 'cancelAnimationFrame')
-    .mockImplementation(() => { });
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
   try {
     act(() =>
@@ -150,13 +146,9 @@ it('cleans up before the second animation frame is scheduled', () => {
   const root = createRoot(document.createElement('div'));
   const frames: FrameRequestCallback[] = [];
 
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
-    (callback) => frames.push(callback),
-  );
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
 
-  const cancel = vi
-    .spyOn(window, 'cancelAnimationFrame')
-    .mockImplementation(() => { });
+  const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
   try {
     act(() =>
@@ -185,11 +177,9 @@ it('ignores animation callbacks executed after chart cleanup', () => {
   const root = createRoot(document.createElement('div'));
   const frames: FrameRequestCallback[] = [];
 
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(
-    (callback) => frames.push(callback),
-  );
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => frames.push(callback));
 
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => { });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
   try {
     act(() =>
@@ -220,7 +210,7 @@ it('preserves a replacement chart reference during cleanup', () => {
 
   vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
 
-  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => { });
+  vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
 
   const replacementChart = {
     destroy: vi.fn(),

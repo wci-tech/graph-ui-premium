@@ -62,11 +62,5 @@ it('guards invalid points and draws valid halos', () => {
 
   draw(createPointHaloPlugin({ radiusOffset: 2, opacity: 2 }));
 
-  expect(ctx.arc).toHaveBeenLastCalledWith(
-    10,
-    20,
-    5,
-    0,
-    Math.PI * 2,
-  );
+  expect(ctx.arc).toHaveBeenLastCalledWith(10, 20, 5, 0, Math.PI * 2);
 });

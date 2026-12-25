@@ -1,60 +1,73 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { EngineRendererProps } from '@/engines/engine.types';
+import { describe, expect, it } from 'vitest';
+
 import { adaptChartJSFunnelProps } from '@/components/chartjs/engine-layer/adapters/funnel.adapter';
-import { toNumberSeriesData } from '@/common/utils/adaptersHelper.utils';
+import type { ChartEffect, EngineRendererProps } from '@/engines/engine.types';
 
-vi.mock('@/common/utils/adaptersHelper.utils', () => ({
-  toNumberSeriesData: vi.fn((data: unknown) => data),
-}));
-
-type Props = EngineRendererProps;
-const createProps = (overrides: Partial<Props> = {}): Props => ({
-  type: 'funnel' as Props['type'],
-  resolvedEngine: 'chartjs',
-  data: { labels: ['Jan'], series: [{ label: 'Revenue', data: [10] }] },
-  ...overrides,
-});
-
-const colors = {
-  series: ['red'],
-  axisText: 'black',
-  axisLine: 'gray',
-  grid: 'silver',
-  tooltipBackground: 'white',
-  tooltipText: 'black',
-  tooltipBorder: 'gray',
-};
+const createProps = (overrides: Partial<EngineRendererProps> = {}): EngineRendererProps =>
+  ({
+    type: 'funnel',
+    resolvedEngine: 'chartjs',
+    data: {
+      labels: ['Visitors', 'Leads', 'Customers'],
+      series: [
+        {
+          label: 'Conversion',
+          data: [100, 60, 20],
+          color: '#3155e7',
+        },
+      ],
+    },
+    ...overrides,
+  }) as EngineRendererProps;
 
 describe('adaptChartJSFunnelProps', () => {
-  it('maps renderer properties and colors', () => {
-    const options = { showLegend: true };
-    const customStyles = {};
-    const result = adaptChartJSFunnelProps(
-      createProps({
-        colors,
-        options,
-        customStyles,
-        effect: 'bounce',
-        showDownload: false,
-        downloadPlacement: 'top-right',
-        className: 'custom',
-        testId: 'chart',
-      }),
-    );
-    expect(result).toMatchObject({
-      effect: 'bounce',
-      options,
-      rendererCustomStyles: customStyles,
+  it('transforms funnel data using the first series', () => {
+    const props = createProps();
+    const result = adaptChartJSFunnelProps(props);
+
+    expect(result.labels).toEqual(['Visitors', 'Leads', 'Customers']);
+    expect(result.data).toEqual([100, 60, 20]);
+    expect(result.label).toBe('Conversion');
+    expect(result.color).toBe('#3155e7');
+
+    expect(result.labels).not.toBe(props.data.labels);
+    expect(result.data).not.toBe(props.data.series[0]?.data);
+  });
+
+  it('forwards supported properties and colors', () => {
+    const props = createProps({
+      effect: 'elastic',
+      colors: {
+        series: ['red', 'blue', 'green'],
+        axisText: '#111111',
+        axisLine: '#222222',
+        grid: '#333333',
+        tooltipBackground: '#444444',
+        tooltipText: '#ffffff',
+        tooltipBorder: '#555555',
+      },
+      options: {},
       showDownload: false,
-      downloadPlacement: 'top-right',
-      className: 'custom',
-      testId: 'chart',
-      colors: { series: ['red'], tooltipText: 'black' },
+      downloadPlacement: 'bottom-left',
+      customStyles: {},
+      className: 'custom-funnel',
+      testId: 'custom-funnel-test-id',
     });
-    expect(result.colors?.series).not.toBe(colors.series);
-    expect(
-      adaptChartJSFunnelProps(createProps({ colors: { axisText: 'red' } })).colors,
-    ).not.toHaveProperty('series');
+
+    const result = adaptChartJSFunnelProps(props);
+
+    expect(result).toMatchObject({
+      effect: 'elastic',
+      colors: props.colors,
+      options: props.options,
+      showDownload: false,
+      downloadPlacement: 'bottom-left',
+      rendererCustomStyles: props.customStyles,
+      className: 'custom-funnel',
+      testId: 'custom-funnel-test-id',
+    });
+
+    expect(result.colors?.series).not.toBe(props.colors?.series);
   });
 
   it.each([
@@ -65,29 +78,143 @@ describe('adaptChartJSFunnelProps', () => {
     'progressive-trace',
     'elastic-glide',
     'staggered-reveal',
-  ] as const)('preserves effect %s', (effect) => {
-    expect(adaptChartJSFunnelProps(createProps({ effect })).effect).toBe(effect);
+  ] as const)('supports the %s effect', (effect) => {
+    const result = adaptChartJSFunnelProps(createProps({ effect }));
+
+    expect(result.effect).toBe(effect);
   });
 
-  it('handles missing and unsupported optional properties', () => {
-    const result = adaptChartJSFunnelProps(createProps({ data: { labels: [], series: [] } }));
-    expect(result.effect).toBe(undefined);
-    expect(result).not.toHaveProperty('colors');
-    expect(result).not.toHaveProperty('options');
-    expect(result).not.toHaveProperty('rendererCustomStyles');
-    expect(
-      adaptChartJSFunnelProps(createProps({ effect: 'invalid' as NonNullable<Props['effect']> }))
-        .effect,
-    ).toBe(undefined);
-  });
-  it('maps numeric series', () => {
-    const props = createProps();
-    const result = adaptChartJSFunnelProps(props);
-    expect(toNumberSeriesData).toHaveBeenCalledWith([10]);
-    expect(result.labels).toEqual(['Jan']);
-    expect(result.data).toEqual([10]);
-    expect(adaptChartJSFunnelProps(createProps({ data: { labels: [], series: [] } })).data).toEqual(
-      [],
+  it('omits an unsupported effect', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        effect: 'unsupported' as ChartEffect,
+      }),
     );
+
+    expect(result.effect).toBeUndefined();
+  });
+
+  it('omits optional properties when not provided', () => {
+    const result = adaptChartJSFunnelProps(createProps());
+
+    expect(result.effect).toBeUndefined();
+    expect(result.colors).toBeUndefined();
+    expect(result.options).toBeUndefined();
+    expect(result.showDownload).toBeUndefined();
+    expect(result.downloadPlacement).toBeUndefined();
+    expect(result.rendererCustomStyles).toBeUndefined();
+    expect(result.className).toBeUndefined();
+    expect(result.testId).toBeUndefined();
+  });
+
+  it('handles colors without a series palette', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        colors: {
+          axisText: 'red',
+          grid: 'blue',
+        },
+      }),
+    );
+
+    expect(result.colors).toEqual({
+      axisText: 'red',
+      grid: 'blue',
+    });
+
+    expect(result.colors?.series).toBeUndefined();
+  });
+
+  it('handles an empty series palette', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        colors: {
+          series: [],
+        },
+      }),
+    );
+
+    expect(result.colors?.series).toEqual([]);
+  });
+
+  it('handles empty data', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        data: {
+          labels: [],
+          series: [],
+        },
+      }),
+    );
+
+    expect(result.labels).toEqual([]);
+    expect(result.data).toEqual([]);
+    expect(result.label).toBeUndefined();
+    expect(result.color).toBeUndefined();
+  });
+
+  it('uses only the first series when multiple series exist', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        data: {
+          labels: ['A', 'B'],
+          series: [
+            {
+              label: 'First',
+              data: [100, 50],
+              color: 'red',
+            },
+            {
+              label: 'Second',
+              data: [80, 40],
+              color: 'blue',
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(result.data).toEqual([100, 50]);
+    expect(result.label).toBe('First');
+    expect(result.color).toBe('red');
+  });
+
+  it('handles an empty numeric series without a color', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        data: {
+          labels: [],
+          series: [
+            {
+              label: 'Empty',
+              data: [],
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(result.data).toEqual([]);
+    expect(result.label).toBe('Empty');
+    expect(result.color).toBeUndefined();
+  });
+
+  it('handles non-numeric series data', () => {
+    const result = adaptChartJSFunnelProps(
+      createProps({
+        data: {
+          labels: ['A'],
+          series: [
+            {
+              label: 'Invalid',
+              data: [{ x: 1, y: 2 }],
+            },
+          ],
+        },
+      }),
+    );
+
+    expect(result.data).toEqual([]);
+    expect(result.label).toBe('Invalid');
   });
 });

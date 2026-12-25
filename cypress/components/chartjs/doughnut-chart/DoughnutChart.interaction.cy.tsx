@@ -3,10 +3,7 @@ import { DoughnutChart } from '@/components/chartjs/components';
 import { useState } from 'react';
 
 const labels = ['Revenue', 'Costs', 'Profit'];
-const series = [
-  { label: 'Current', data: [45, 30, 25] },
-  { label: 'Previous', data: [40, 35, 25] },
-];
+
 const mockData = { labels, data: [45, 30, 25] };
 const getChart = () => cy.get('[data-testid="doughnut-chart-test-id"]');
 const getRenderedChart = () => getChart().find('canvas').first();

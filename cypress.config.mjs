@@ -45,7 +45,7 @@ export default defineConfig({
                   ],
 
                   extension: ['.tsx'],
-                  requireEnv: true,
+                  requireEnv: false,
                   cypress: true,
                 }),
               ]
