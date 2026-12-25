@@ -55,7 +55,13 @@ export interface TreemapChartCustomStyles {
 
 export type TreemapChartOptions = EChartsOption & {
   readonly showLabels?: boolean;
+  readonly showDataLabels?: boolean;
   readonly boldLabels?: boolean;
+  readonly spacing?: number;
+  readonly borderWidth?: number;
+  readonly minimumLabelValue?: number;
+  readonly showTooltipValue?: boolean;
+  readonly valueFormatter?: (value: number) => string;
   readonly showUpperLabels?: boolean;
   readonly showBreadcrumb?: boolean;
   readonly leafDepth?: number | null;
@@ -66,6 +72,8 @@ export type TreemapChartOptions = EChartsOption & {
   readonly valueSuffix?: string;
   readonly isBoxVisible?: boolean;
   readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
 };
 
 export interface TreemapChartProps {
@@ -103,7 +111,7 @@ export interface TreemapChartWrapperProps {
 export interface TreemapChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: TreemapChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: TreemapChartOptions | undefined;
   readonly wrapperProps: TreemapChartWrapperProps;
   readonly isReady: boolean;
 }

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useAccessibleTextColor, useTheme } from '@wci-tech/core-ui-premium';
 
 import {
   createTreemapChartData,
@@ -17,14 +17,19 @@ export const useTreemapChart = ({
   data,
   colors,
   options,
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'treemap-chart-test-id',
 }: TreemapChartHookProps): TreemapChartHookReturn => {
+  const { theme } = useTheme();
+  const resolveLabelColor = useAccessibleTextColor();
+
   const wrapperRef = useRef<HTMLDivElement>(null);
+
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
+
   const [resolvedColors, setResolvedColors] = useState<TreemapChartResolvedColors>();
 
   useLayoutEffect(() => {
@@ -33,30 +38,45 @@ export const useTreemapChart = ({
 
   useLayoutEffect(() => {
     if (!rootElement) return;
+
     setResolvedColors(resolveTreemapChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   const processedData = useMemo<TreemapChartHookReturn['processedData']>(() => {
-    if (!rootElement || !resolvedColors) return { datasets: [] };
+    if (!rootElement || !resolvedColors) {
+      return { datasets: [] };
+    }
+
     return createTreemapChartData(
       compactObject({
         data,
         colors: resolvedColors,
         rootElement,
         options,
+        resolveLabelColor,
+      }),
+    );
+  }, [data, options, resolvedColors, rootElement, resolveLabelColor]);
+
+  const treemapOptions = useMemo<TreemapChartHookReturn['treemapOptions']>(() => {
+    if (!resolvedColors || !rootElement) return undefined;
+
+    return createTreemapChartOptions(
+      compactObject({
+        data,
+        options,
+        colors: resolvedColors,
+        rootElement,
       }),
     );
   }, [data, options, resolvedColors, rootElement]);
-
-  const treemapOptions = useMemo<TreemapChartHookReturn['treemapOptions']>(() => {
-    if (!resolvedColors) return undefined;
-    return createTreemapChartOptions(
-      compactObject({
-        options,
-        colors: resolvedColors,
-      }),
-    );
-  }, [options, resolvedColors]);
 
   const wrapperProps = useMemo<TreemapChartHookReturn['wrapperProps']>(
     () =>

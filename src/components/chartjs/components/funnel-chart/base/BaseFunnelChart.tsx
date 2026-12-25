@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -16,6 +17,8 @@ registerFunnelChart();
 export const BaseFunnelChart = ({
   labels,
   data,
+  label,
+  color,
   colors,
   options,
   effect,
@@ -33,6 +36,8 @@ export const BaseFunnelChart = ({
       compactObject({
         labels,
         data,
+        label,
+        color,
         colors,
         options,
         effect,
@@ -43,9 +48,10 @@ export const BaseFunnelChart = ({
       }),
     );
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
-  if (!isReady) {
+  if (!isReady || !funnelOptions) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
   }
 
@@ -56,7 +62,10 @@ export const BaseFunnelChart = ({
     plugins,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (

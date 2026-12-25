@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import Chartjs from '@/components/chartjs/Chartjs';
@@ -17,7 +18,7 @@ export const BaseTreemapChart = ({
   data,
   colors,
   options,
-  effect,
+  effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
   rendererCustomStyles,
@@ -38,7 +39,8 @@ export const BaseTreemapChart = ({
       testId,
     }),
   );
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
   if (!isReady) return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
 
@@ -48,14 +50,15 @@ export const BaseTreemapChart = ({
     options: treemapOptions,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
-      <div css={customStyles?.chart}>
-        <Chartjs {...chartjsProps} />
-      </div>
+      <Chartjs {...chartjsProps} />
     </div>
   );
 };

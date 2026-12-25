@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 
 import { css } from '@emotion/react';
+import { compactObject } from '@wci-tech/core-ui-premium';
 
 import BaseFunnelChart from '../base/BaseFunnelChart';
 import type {
@@ -14,7 +15,17 @@ import type {
 import { resolveFunnelChartEffect } from './funnelChartResolveEffect';
 
 export const FunnelChartEngine = (props: FunnelChartProps) => {
-  const { effect = 'none', options, customStyles, ...rest } = props;
+  const {
+    effect = 'none',
+    options,
+    customStyles,
+    rendererCustomStyles,
+    showDownload,
+    downloadPlacement,
+    className,
+    testId,
+    ...rest
+  } = props;
 
   const effectConfig = resolveFunnelChartEffect(effect);
 
@@ -23,7 +34,7 @@ export const FunnelChartEngine = (props: FunnelChartProps) => {
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
-    [effectConfig, customStyles],
+    [effectConfig?.customStyles?.chart, effectConfig?.customStyles?.wrapper, customStyles],
   );
 
   const mergedOptions = useMemo<FunnelChartOptions>(
@@ -36,10 +47,17 @@ export const FunnelChartEngine = (props: FunnelChartProps) => {
 
   return (
     <BaseFunnelChart
-      {...rest}
-      effect={effect}
-      options={mergedOptions}
-      customStyles={mergedStyles}
+      {...compactObject({
+        ...rest,
+        effect,
+        options: mergedOptions,
+        customStyles: mergedStyles,
+        rendererCustomStyles,
+        showDownload,
+        downloadPlacement,
+        className,
+        testId,
+      })}
     />
   );
 };

@@ -272,20 +272,17 @@ const chartShell = css`
   position: relative;
   width: 100%;
   min-width: 0;
-  height: 540px;
   margin-top: 16px;
-  overflow: hidden;
 
   > div {
     width: 100%;
     min-width: 0;
-    height: 100%;
   }
 `;
 
 const largeChartShell = css`
   ${chartShell};
-  height: 650px;
+  --treemap-chart-height: 650px;
 `;
 
 const codePill = css`
@@ -335,7 +332,7 @@ const customChartVariables = css`
   --wci-chart-axis-line: #475569;
   --wci-chart-grid: #cbd5e1;
   --wci-chart-tooltip-background: #111827;
-  --wci-chart-tooltip-text: #ffffff;
+  --wci-chart-tooltip-text: var(--wci-white);
   --wci-chart-tooltip-border: #475569;
 `;
 
@@ -352,7 +349,7 @@ const softChartVariables = css`
   --wci-chart-axis-text: #334155;
   --wci-chart-axis-line: #94a3b8;
   --wci-chart-grid: #cbd5e1;
-  --wci-chart-tooltip-background: #ffffff;
+  --wci-chart-tooltip-background: var(--wci-white);
   --wci-chart-tooltip-text: #334155;
   --wci-chart-tooltip-border: #cbd5e1;
 `;
@@ -371,7 +368,7 @@ const darkChartVariables = css`
   --wci-chart-axis-line: #475569;
   --wci-chart-grid: #334155;
   --wci-chart-tooltip-background: #020617;
-  --wci-chart-tooltip-text: #ffffff;
+  --wci-chart-tooltip-text: var(--wci-white);
   --wci-chart-tooltip-border: #475569;
 `;
 
@@ -524,13 +521,7 @@ export const DefaultRendering: Story = {
                 description="ChartJS renders the shared numeric treemap data."
                 api='engine="chart-1"'
               >
-                <Chart
-                  type="treemap"
-                  engine="chart-1"
-                  data={commonData}
-                  effect="progressive-trace"
-                  options={{ boldLabels: true }}
-                />
+                <Chart type="treemap" engine="chart-1" data={commonData} effect="none" />
               </ChartCard>
             </ComparisonItem>
 
@@ -540,18 +531,7 @@ export const DefaultRendering: Story = {
                 description="ECharts renders the same shared numeric treemap data."
                 api='engine="chart-2"'
               >
-                <Chart
-                  type="treemap"
-                  engine="chart-2"
-                  data={commonData}
-                  effect="progressive-trace"
-                  options={{
-                    boldLabels: true,
-                    leafDepth: null,
-                    showUpperLabels: false,
-                    showBreadcrumb: true,
-                  }}
-                />
+                <Chart type="treemap" engine="chart-2" data={commonData} effect="none" />
               </ChartCard>
             </ComparisonItem>
           </ComparisonGrid>
@@ -604,17 +584,7 @@ const EffectComparison = ({
               description={`ECharts using ${effect}.`}
               api={`effect="${effect}"`}
             >
-              <Chart
-                type="treemap"
-                engine="chart-2"
-                data={commonData}
-                effect={effect}
-                options={{
-                  leafDepth: null,
-                  showUpperLabels: false,
-                  showBreadcrumb: true,
-                }}
-              />
+              <Chart type="treemap" engine="chart-2" data={commonData} effect={effect} />
             </ChartCard>
           </ComparisonItem>
         </ComparisonGrid>
@@ -657,17 +627,7 @@ export const Effects: Story = {
                   description={`ECharts using ${effect}.`}
                   api={`effect="${effect}"`}
                 >
-                  <Chart
-                    type="treemap"
-                    engine="chart-2"
-                    data={commonData}
-                    effect={effect}
-                    options={{
-                      leafDepth: null,
-                      showUpperLabels: false,
-                      showBreadcrumb: true,
-                    }}
-                  />
+                  <Chart type="treemap" engine="chart-2" data={commonData} effect={effect} />
                 </ChartCard>
               </ComparisonItem>
             </ComparisonGrid>
@@ -745,8 +705,8 @@ export const Options: Story = {
         <PageIntro
           title="Treemap Options"
           description="Comparison of the main options supported by the ChartJS and ECharts Treemap implementations."
-          statValue="6"
-          statLabel="Options"
+          statValue="8"
+          statLabel="Examples"
           secondaryStatValue="2"
           secondaryStatLabel="Engines"
         />
@@ -844,7 +804,7 @@ export const Options: Story = {
         <section css={pageSection}>
           <SectionHeading
             title="Value Formatting"
-            description="Both implementations customize the value displayed in their tooltip."
+            description="Both engines support value formatting in node labels and tooltips."
           />
 
           <ComparisonGrid>
@@ -852,7 +812,7 @@ export const Options: Story = {
               <ChartCard
                 chartName="Chart 1"
                 description="ChartJS formats values as percentages."
-                api="options.valueFormatter"
+                api="options.valueFormatter / valueSuffix"
               >
                 <Chart
                   type="treemap"
@@ -881,6 +841,7 @@ export const Options: Story = {
                   effect="none"
                   options={{
                     valueSuffix: '%',
+                    minimumLabelValue: 7,
                     boldLabels: true,
                     leafDepth: null,
                     showUpperLabels: false,
@@ -920,8 +881,8 @@ export const Options: Story = {
             <ComparisonItem>
               <ChartCard
                 chartName="Chart 2"
-                description="ECharts reduces nodes below visibleMin."
-                api="visibleMin: 20"
+                description="ECharts hides labels by value and can additionally hide nodes by minimum visible pixel area."
+                api="minimumLabelValue: 20 / visibleMin: 20"
               >
                 <Chart
                   type="treemap"
@@ -930,6 +891,7 @@ export const Options: Story = {
                   effect="none"
                   options={{
                     visibleMin: 20,
+                    minimumLabelValue: 20,
                     boldLabels: true,
                     leafDepth: null,
                     showUpperLabels: false,
@@ -1050,6 +1012,72 @@ export const Options: Story = {
             </ComparisonItem>
           </ComparisonGrid>
         </section>
+
+        <section css={pageSection}>
+          <SectionHeading
+            title="Spacing and Borders"
+            description="Both renderers support node spacing and outline width. Chart 1 also supports its native dataset border radius and legend."
+          />
+          <ComparisonGrid>
+            <ComparisonItem>
+              <ChartCard chartName="Chart 1" api="options.spacing / borderWidth / borderRadius">
+                <Chart
+                  type="treemap"
+                  engine="chart-1"
+                  data={departmentData}
+                  options={{
+                    spacing: 4,
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    showLegend: true,
+                    boldLegends: true,
+                  }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+            <ComparisonItem>
+              <ChartCard chartName="Chart 2" api="options.spacing / borderWidth">
+                <Chart
+                  type="treemap"
+                  engine="chart-2"
+                  data={departmentData}
+                  options={{ spacing: 4, borderWidth: 1 }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+          </ComparisonGrid>
+        </section>
+
+        <section css={pageSection}>
+          <SectionHeading
+            title="Native Animation and Tooltip Values"
+            description="Disable native animation even when an effect is selected, and hide numeric tooltip values independently of labels."
+          />
+          <ComparisonGrid>
+            <ComparisonItem>
+              <ChartCard chartName="Chart 1" api="options.animation / showTooltipValue">
+                <Chart
+                  type="treemap"
+                  engine="chart-1"
+                  data={departmentData}
+                  effect="bounce"
+                  options={{ animation: false, showTooltipValue: false }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+            <ComparisonItem>
+              <ChartCard chartName="Chart 2" api="options.animation / showTooltipValue">
+                <Chart
+                  type="treemap"
+                  engine="chart-2"
+                  data={departmentData}
+                  effect="bounce"
+                  options={{ animation: false, showTooltipValue: false }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+          </ComparisonGrid>
+        </section>
       </div>
     </main>
   ),
@@ -1084,7 +1112,7 @@ export const CustomTooltip: Story = {
                   options={{
                     plugins: {
                       tooltip: {
-                        backgroundColor: '#ffffff',
+                        backgroundColor: 'var(--wci-white)',
                         borderColor: '#f5456e',
                         borderWidth: 2,
                         cornerRadius: 10,
@@ -1133,7 +1161,7 @@ export const CustomTooltip: Story = {
                     showBreadcrumb: true,
                     tooltip: {
                       trigger: 'item',
-                      backgroundColor: '#ffffff',
+                      backgroundColor: 'var(--wci-white)',
                       borderColor: '#f5456e',
                       borderWidth: 2,
                       padding: 14,
@@ -1235,7 +1263,7 @@ export const Colors: Story = {
                     axisText: '#334155',
                     axisLine: '#475569',
                     grid: '#cbd5e1',
-                    tooltipBackground: '#ffffff',
+                    tooltipBackground: 'var(--wci-white)',
                     tooltipText: '#0f172a',
                     tooltipBorder: '#94a3b8',
                   }}
@@ -1259,7 +1287,7 @@ export const Colors: Story = {
                     axisText: '#334155',
                     axisLine: '#475569',
                     grid: '#cbd5e1',
-                    tooltipBackground: '#ffffff',
+                    tooltipBackground: 'var(--wci-white)',
                     tooltipText: '#0f172a',
                     tooltipBorder: '#94a3b8',
                   }}
@@ -1462,7 +1490,7 @@ export const LargeDataset: Story = {
               <ChartCard
                 large
                 chartName="Chart 2"
-                description="ECharts reduces small-node visual noise."
+                description="ECharts hides nodes below the configured visible pixel area and small-value labels."
                 api="visibleMin: 6"
               >
                 <Chart
@@ -1473,6 +1501,7 @@ export const LargeDataset: Story = {
                   options={{
                     height: 650,
                     visibleMin: 6,
+                    minimumLabelValue: 6,
                     boldLabels: true,
                     leafDepth: null,
                     showUpperLabels: false,
@@ -1547,6 +1576,104 @@ export const CustomHeight: Story = {
             </ComparisonItem>
           </ComparisonGrid>
         </section>
+      </div>
+    </main>
+  ),
+};
+
+export const DownloadPlacement: Story = {
+  render: () => (
+    <main role="main">
+      <div css={pageContainer}>
+        <PageIntro
+          title="Treemap Downloads"
+          description="Both engines place the download action outside the plot and support the same four positions."
+        />
+        {(['top-left', 'top-right', 'bottom-left', 'bottom-right'] as const).map((placement) => (
+          <section key={placement} css={pageSection}>
+            <SectionHeading title={placement} description="Download position" />
+            <ComparisonGrid>
+              <ComparisonItem>
+                <ChartCard chartName="Chart 1">
+                  <Chart
+                    type="treemap"
+                    engine="chart-1"
+                    data={departmentData}
+                    showDownload
+                    downloadPlacement={placement}
+                    options={{ fileName: 'treemap-chart' }}
+                  />
+                </ChartCard>
+              </ComparisonItem>
+              <ComparisonItem>
+                <ChartCard chartName="Chart 2">
+                  <Chart
+                    type="treemap"
+                    engine="chart-2"
+                    data={departmentData}
+                    showDownload
+                    downloadPlacement={placement}
+                    options={{ fileName: 'treemap-chart' }}
+                  />
+                </ChartCard>
+              </ComparisonItem>
+            </ComparisonGrid>
+          </section>
+        ))}
+      </div>
+    </main>
+  ),
+};
+
+export const SharedStyling: Story = {
+  render: () => (
+    <main role="main">
+      <div css={pageContainer}>
+        <PageIntro
+          title="Treemap Shared Styling"
+          description="Style the outer container, plot and download action independently with shared renderer style slots."
+        />
+        <ComparisonGrid>
+          {(['chart-1', 'chart-2'] as const).map((engine, index) => (
+            <ComparisonItem key={engine}>
+              <ChartCard chartName={index === 0 ? 'Chart 1' : 'Chart 2'}>
+                <Chart
+                  type="treemap"
+                  engine={engine}
+                  data={departmentData}
+                  options={{
+                    height: 400,
+                    chartBackground: 'var(--wci-chart-tooltip-background)',
+                    isBoxVisible: false,
+                    boldLabels: true,
+                  }}
+                  customStyles={{
+                    container: css`
+                      border: 1px solid var(--wci-chart-grid);
+                      border-radius: 12px;
+                      padding: 12px;
+                    `,
+                    chart: css`
+                      min-width: 0;
+                    `,
+                    downloadWrapper: css`
+                      padding: 8px;
+                    `,
+                  }}
+                  showDownload
+                  downloadPlacement="bottom-right"
+                />
+                <Chart
+                  type="treemap"
+                  engine={engine}
+                  data={smallValueData}
+                  showDownload={false}
+                  options={{ height: 280 }}
+                />
+              </ChartCard>
+            </ComparisonItem>
+          ))}
+        </ComparisonGrid>
       </div>
     </main>
   ),

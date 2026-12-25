@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useAccessibleTextColor, useTheme } from '@wci-tech/core-ui-premium';
 
 import { applyEChartsSeriesAnimation } from '@/components/echarts/utils/ECharts.animation';
 import { createEChartsOptions } from '@/components/echarts/utils/ECharts.utils';
@@ -34,6 +34,8 @@ export const useFunnelChart = ({
   className,
   testId = 'echarts-funnel-chart-test-id',
 }: FunnelChartHookProps): FunnelChartHookReturn => {
+  const { theme } = useTheme();
+  const resolveLabelColor = useAccessibleTextColor();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -60,7 +62,14 @@ export const useFunnelChart = ({
     }
 
     setResolvedColors(resolveFunnelChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the normalized FunnelChart definition after all
@@ -76,10 +85,11 @@ export const useFunnelChart = ({
         element: rootElement,
         data,
         colors: resolvedColors,
+        resolveLabelColor,
         options,
       }),
     );
-  }, [rootElement, data, resolvedColors, options]);
+  }, [rootElement, data, resolvedColors, options, resolveLabelColor]);
 
   /**
    * Build the final ECharts options and apply the
@@ -94,10 +104,22 @@ export const useFunnelChart = ({
 
     const mergedOptions = mergeFunnelChartOptions(generatedOptions, options);
 
-    return applyEChartsSeriesAnimation(mergedOptions, options);
+    if (mergedOptions.animation === false) return mergedOptions;
+
+    const animatedOptions = applyEChartsSeriesAnimation(mergedOptions, options);
+
+    return { ...mergedOptions, ...animatedOptions };
   }, [definition, options]);
 
-  const crosshairEnabled = options?.crosshair === true;
+  const tooltip = options?.tooltip;
+  const tooltips = Array.isArray(tooltip) ? tooltip : [tooltip];
+  const crosshairEnabled =
+    options?.crosshair === true &&
+    tooltips.some((item) => item?.show !== false && item?.trigger !== 'none');
+
+  useLayoutEffect(() => {
+    if (!crosshairEnabled) setCrosshair(DEFAULT_CROSSHAIR);
+  }, [crosshairEnabled]);
 
   /**
    * Track the pointer position for the optional

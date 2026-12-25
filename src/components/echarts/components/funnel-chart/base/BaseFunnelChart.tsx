@@ -1,5 +1,6 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
@@ -7,7 +8,6 @@ import type { EChartsProps } from '@/components/echarts/ECharts.types';
 
 import { useFunnelChart } from '../hooks/useFunnelChart';
 
-import { DEFAULT_FUNNEL_CHART_ID } from './BaseFunnelChart.constants';
 import { useStyles } from './BaseFunnelChart.styles';
 import type { BaseFunnelChartProps } from './BaseFunnelChart.types';
 
@@ -15,7 +15,7 @@ const BaseFunnelChart = ({
   data,
   colors,
   options,
-  chartId = DEFAULT_FUNNEL_CHART_ID,
+  chartId,
   effect = 'none',
   showDownload = true,
   downloadPlacement = 'top-right',
@@ -47,11 +47,12 @@ const BaseFunnelChart = ({
     }),
   );
 
-  const styles = useStyles(crosshair, definition?.funnelChartColors.axisText);
+  const styles = useStyles(options, crosshair, definition?.funnelChartColors.axisText);
 
-  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, rendererCustomStyles?.container];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
 
-  if (!isReady) {
+  if (!isReady || !chartOptions) {
     return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
   }
 
@@ -60,7 +61,10 @@ const BaseFunnelChart = ({
     options: chartOptions,
     showDownload,
     downloadPlacement,
-    customStyles: rendererCustomStyles,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
   });
 
   return (
@@ -71,7 +75,7 @@ const BaseFunnelChart = ({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
-      <ECharts key={`${chartId}-${effect}`} {...echartsProps} />
+      <ECharts key={`${chartId ?? ''}-${effect}`} {...echartsProps} />
       {crosshairEnabled && crosshair.visible ? (
         <>
           <div css={styles.horizontalCrosshair} />
