@@ -14,6 +14,10 @@ import type {
 
 import { resolveStackedBarChartEffect } from './stackedBarChartResolveEffect';
 
+/**
+ * Applies the registered animation effect and merges consumer options and
+ * styles. Explicit consumer options take precedence over effect defaults.
+ */
 export const StackedBarChartEngine = (props: StackedBarChartProps) => {
   const {
     effect = 'none',
@@ -39,12 +43,18 @@ export const StackedBarChartEngine = (props: StackedBarChartProps) => {
 
   const mergedOptions = useMemo<StackedBarChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
-      animation: {
-        ...options?.animation,
-        ...effectConfig?.options?.animation,
-      },
+      ...options,
+      ...((options as Record<string, unknown> | undefined)?.['animation'] === false ||
+      (options?.animation === undefined &&
+        (effectConfig?.options as Record<string, unknown> | undefined)?.['animation'] === false)
+        ? {}
+        : {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }),
     }),
     [effectConfig?.options, options],
   );

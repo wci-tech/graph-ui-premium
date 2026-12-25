@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useTheme } from '@wci-tech/core-ui-premium';
 import type { Plugin } from 'chart.js';
 
 import {
@@ -22,12 +22,13 @@ export const useGaugeMeter = ({
   value,
   colors,
   options,
-  effect,
+  effect = 'none',
   customStyles,
   rendererCustomStyles,
   className,
   testId = 'gauge-meter-test-id',
 }: GaugeMeterHookProps): GaugeMeterHookReturn => {
+  const { theme } = useTheme();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
   const [resolvedColors, setResolvedColors] = useState<GaugeMeterResolvedColors>();
@@ -42,9 +43,19 @@ export const useGaugeMeter = ({
     }
 
     setResolvedColors(resolveGaugeMeterColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
-  const resolvedValue = useMemo(() => resolveGaugeMeterValue(data, value), [data, value]);
+  const resolvedValue = useMemo(
+    () => resolveGaugeMeterValue(data, value ?? options?.value, options?.max, options?.min),
+    [data, value, options?.value, options?.max, options?.min],
+  );
 
   const processedData = useMemo(() => {
     if (!resolvedColors) {
@@ -70,23 +81,27 @@ export const useGaugeMeter = ({
       compactObject({
         options,
         colors: resolvedColors,
-      }),
-    );
-  }, [options, resolvedColors]);
-
-  const plugins = useMemo<Plugin<'doughnut'>[]>(() => {
-    if (!resolvedColors) {
-      return [];
-    }
-
-    return createGaugeMeterPlugins(
-      compactObject({
         value: resolvedValue,
-        colors: resolvedColors,
-        options,
+        label: options?.label ?? labels[0] ?? 'Score',
       }),
     );
-  }, [options, resolvedColors, resolvedValue]);
+  }, [options, resolvedColors, resolvedValue, labels]);
+
+  const pluginConfig = useMemo(
+    () =>
+      resolvedColors
+        ? compactObject({ data, value: resolvedValue, colors: resolvedColors, options })
+        : undefined,
+    [data, options, resolvedColors, resolvedValue],
+  );
+  const pluginConfigRef = useRef(pluginConfig);
+  useLayoutEffect(() => {
+    pluginConfigRef.current = pluginConfig;
+  }, [pluginConfig]);
+  const plugins = useMemo<Plugin<'doughnut'>[]>(
+    () => createGaugeMeterPlugins(() => pluginConfigRef.current),
+    [],
+  );
 
   const wrapperProps = useMemo(
     () =>

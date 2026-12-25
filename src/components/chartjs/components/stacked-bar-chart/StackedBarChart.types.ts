@@ -35,6 +35,8 @@ export interface StackedBarChartCustomStyles {
 
 export type StackedBarChartOptions = ChartJSOptions & {
   readonly horizontal?: boolean;
+  readonly stackId?: string;
+  readonly chartBackground?: string;
   readonly barWidth?: number;
   readonly maxBarWidth?: number;
   readonly boldLabels?: boolean;
@@ -78,12 +80,14 @@ export interface StackedBarChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface StackedBarChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly processedData: ChartJSData;
   readonly stackedBarOptions: ChartjsProps['options'] | undefined;
+  readonly plugins: NonNullable<ChartjsProps['plugins']>;
   readonly wrapperProps: StackedBarChartWrapperProps;
   readonly isReady: boolean;
 }

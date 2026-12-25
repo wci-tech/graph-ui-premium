@@ -6,6 +6,7 @@ import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import BaseGaugeMeter from '../base/BaseGaugeMeter';
+import { GAUGE_METER_CONFIG } from '../base/BaseGaugeMeter.constants';
 import type {
   GaugeMeterCustomStyles,
   GaugeMeterOptions,
@@ -32,13 +33,9 @@ export const GaugeMeterEngine = (props: GaugeMeterProps) => {
   const mergedStyles = useMemo<GaugeMeterCustomStyles>(
     () => ({
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
-
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
-
       score: css(customStyles?.score),
-
       scoreValue: css(customStyles?.scoreValue),
-
       scoreLabel: css(customStyles?.scoreLabel),
     }),
     [effectConfig?.customStyles, customStyles],
@@ -49,29 +46,36 @@ export const GaugeMeterEngine = (props: GaugeMeterProps) => {
       ...effectConfig?.options,
       ...options,
 
-      animation: {
-        ...effectConfig?.options?.animation,
-
-        ...options?.animation,
-      },
+      ...((options as Record<string, unknown> | undefined)?.['animation'] === false ||
+      (options?.animation === undefined &&
+        (effectConfig?.options as Record<string, unknown> | undefined)?.['animation'] === false)
+        ? {}
+        : {
+            animation: {
+              ...(effect === 'none'
+                ? {
+                    duration: GAUGE_METER_CONFIG.animationDuration,
+                    easing: 'easeOutCubic' as const,
+                    animateRotate: true,
+                    animateScale: false,
+                  }
+                : {}),
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }),
     }),
-    [effectConfig?.options, options],
+    [effect, effectConfig?.options, options],
   );
 
   const baseGaugeMeterProps = compactObject({
     ...rest,
-
     effect,
-
     options: mergedOptions,
-
     customStyles: mergedStyles,
-
     rendererCustomStyles,
-
     showDownload,
     downloadPlacement,
-
     className,
     testId,
   });

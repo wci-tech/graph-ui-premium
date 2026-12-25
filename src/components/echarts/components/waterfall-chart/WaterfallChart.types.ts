@@ -34,6 +34,8 @@ export interface WaterfallChartCustomStyles {
 
 export type WaterfallChartOptions = EChartsOption & {
   readonly totalIndices?: number[];
+  readonly height?: number | string;
+  readonly fileName?: string;
   readonly crosshair?: boolean;
   readonly showLegend?: boolean;
   readonly showDataLabels?: boolean;
@@ -75,12 +77,13 @@ export interface WaterfallChartWrapperProps {
   readonly className?: string;
   readonly 'data-testid'?: string;
   readonly 'data-effect'?: string;
+  readonly 'data-crosshair'?: boolean;
 }
 
 export interface WaterfallChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: WaterfallChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: WaterfallChartOptions | undefined;
   readonly wrapperProps: WaterfallChartWrapperProps;
   readonly isReady: boolean;
 }

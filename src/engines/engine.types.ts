@@ -66,6 +66,13 @@ export interface ChartScatterPoint {
   readonly y: number;
 }
 
+export interface ChartSunburstPoint {
+  readonly name: string;
+  readonly value?: number;
+  readonly color?: string;
+  readonly children?: ChartSunburstPoint[];
+}
+
 export type ChartSeriesData =
   | readonly number[]
   | readonly ChartScatterPoint[]
@@ -73,7 +80,8 @@ export type ChartSeriesData =
   | readonly ChartBubbleTuple[]
   | readonly ChartCandlestickPoint[]
   | readonly ChartGanttTask[]
-  | readonly ChartHeatmapPoint[];
+  | readonly ChartHeatmapPoint[]
+  | readonly ChartSunburstPoint[];
 
 export interface ChartSeriesItem {
   readonly label: string;

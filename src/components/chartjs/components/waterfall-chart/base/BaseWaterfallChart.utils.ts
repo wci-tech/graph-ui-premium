@@ -1,3 +1,4 @@
+import { isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { TooltipItem } from 'chart.js';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -17,19 +18,17 @@ import { WATERFALL_CHART_CONFIG } from './BaseWaterfallChart.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
 ): Record<string, unknown> => {
   const value = source?.[key];
-  return isRecord(value) ? value : {};
+
+  return isObject(value) ? value : {};
 };
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
 
   if (!value) {
     throw new Error(`[WaterfallChart] Missing required CSS variable "${variableName}".`);
@@ -39,7 +38,7 @@ const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): 
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
 
   if (!match) return normalizedColor;
@@ -48,11 +47,11 @@ const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
 
   if (!variableName) return normalizedColor;
 
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
 
   if (resolvedColor) return resolveColor(styles, resolvedColor);
 
-  const fallback = match[2]?.trim();
+  const fallback = safeTrim(match[2]);
 
   if (fallback) return resolveColor(styles, fallback);
 
@@ -64,6 +63,7 @@ const resolveDefaultSeriesColors = (styles: CSSStyleDeclaration): string[] =>
     resolveColor(styles, resolveCssVariable(styles, variableName)),
   );
 
+/** Resolves the shared palette and semantic color tokens at the chart wrapper. */
 export const resolveWaterfallChartColors = (
   element: HTMLElement,
   colors?: WaterfallChartColors,
@@ -134,6 +134,7 @@ const getSeriesColor = (
   return color;
 };
 
+/** Builds floating bars from signed changes and absolute total indices. */
 export const createWaterfallChartData = ({
   labels,
   data,
@@ -145,9 +146,12 @@ export const createWaterfallChartData = ({
   readonly colors: WaterfallChartResolvedColors;
   readonly options?: WaterfallChartOptions;
 }): ChartJSData => {
-  const positiveColor = getSeriesColor(colors, 2, 0);
-  const negativeColor = getSeriesColor(colors, 4, 0);
-  const totalColor = getSeriesColor(colors, 0, 0);
+  // The compact palette follows the Storybook order: gain, loss, total.
+  // Full theme palettes retain the blue, green and red semantic indices.
+  const compactPalette = colors.series.length === 3;
+  const positiveColor = getSeriesColor(colors, compactPalette ? 0 : 2, 0);
+  const negativeColor = getSeriesColor(colors, compactPalette ? 1 : 4, 0);
+  const totalColor = getSeriesColor(colors, compactPalette ? 2 : 0, 0);
   const totalIndices = normalizeTotalIndices(options?.totalIndices, data.length);
   const ranges: [number, number][] = [];
   const backgroundColors: string[] = [];
@@ -169,6 +173,17 @@ export const createWaterfallChartData = ({
     runningTotal = end;
   });
 
+  const barConfig =
+    options?.barWidth !== undefined
+      ? {
+        barThickness: Math.min(options.barWidth, options.barMaxWidth ?? options.barWidth),
+      }
+      : {
+        maxBarThickness: options?.barMaxWidth ?? WATERFALL_CHART_CONFIG.defaultBarMaxWidth,
+        barPercentage: WATERFALL_CHART_CONFIG.barPercentage,
+        categoryPercentage: WATERFALL_CHART_CONFIG.categoryPercentage,
+      };
+
   const dataset: ChartJSDataset = {
     label: 'Waterfall',
     data: ranges,
@@ -176,15 +191,7 @@ export const createWaterfallChartData = ({
     borderWidth: WATERFALL_CHART_CONFIG.borderWidth,
     borderRadius: WATERFALL_CHART_CONFIG.borderRadius,
     borderSkipped: false,
-    ...(options?.barWidth !== undefined
-      ? {
-          barThickness: options.barWidth,
-        }
-      : {
-          maxBarThickness: options?.barMaxWidth ?? WATERFALL_CHART_CONFIG.defaultBarMaxWidth,
-          barPercentage: WATERFALL_CHART_CONFIG.barPercentage,
-          categoryPercentage: WATERFALL_CHART_CONFIG.categoryPercentage,
-        }),
+    ...barConfig,
   };
 
   return {
@@ -193,16 +200,20 @@ export const createWaterfallChartData = ({
   };
 };
 
+/** Merges native settings with Waterfall defaults; the plot owns its height. */
 export const createWaterfallChartOptions = ({
   options,
   colors,
-  dataLength,
+  data,
+  rootElement,
 }: {
   readonly options?: WaterfallChartOptions;
   readonly colors: WaterfallChartResolvedColors;
-  readonly dataLength: number;
+  readonly data: number[];
+  readonly rootElement: HTMLElement;
 }): ChartJSOptions => {
-  const optionRecord = isRecord(options) ? options : undefined;
+  const optionRecord: Record<string, unknown> | undefined = isObject(options) ? options : undefined;
+
   const scalesConfig = getRecordConfig(optionRecord, 'scales');
   const xScaleConfig = getRecordConfig(scalesConfig, 'x');
   const yScaleConfig = getRecordConfig(scalesConfig, 'y');
@@ -214,6 +225,7 @@ export const createWaterfallChartOptions = ({
   const yTicksConfig = getRecordConfig(yScaleConfig, 'ticks');
   const xTickFontConfig = getRecordConfig(xTicksConfig, 'font');
   const yTickFontConfig = getRecordConfig(yTicksConfig, 'font');
+
   const pluginOptions = getRecordConfig(optionRecord, 'plugins');
   const legendConfig = getRecordConfig(pluginOptions, 'legend');
   const legendLabelsConfig = getRecordConfig(legendConfig, 'labels');
@@ -223,10 +235,18 @@ export const createWaterfallChartOptions = ({
   const datalabelsConfig = getRecordConfig(pluginOptions, 'datalabels');
   const dataLabelFontConfig = getRecordConfig(datalabelsConfig, 'font');
   const crosshairConfig = getRecordConfig(pluginOptions, 'crosshair');
-  const candlestickCrosshairConfig = getRecordConfig(pluginOptions, 'candlestickCrosshair');
   const interactionConfig = getRecordConfig(optionRecord, 'interaction');
-  const totalIndices = normalizeTotalIndices(options?.totalIndices, dataLength);
-  const crosshairEnabled = options?.crosshair === true;
+
+  const totalIndices = normalizeTotalIndices(options?.totalIndices, data.length);
+  const events = optionRecord?.['events'];
+
+  const crosshairEnabled =
+    options?.crosshair === true &&
+    !(Array.isArray(events) && events.length === 0) &&
+    pluginOptions['tooltip'] !== false &&
+    tooltipConfig['enabled'] !== false &&
+    pluginOptions['crosshair'] !== false &&
+    crosshairConfig['enabled'] !== false;
 
   const {
     totalIndices: _totalIndices,
@@ -246,8 +266,78 @@ export const createWaterfallChartOptions = ({
     ...remainingOptions
   } = options ?? {};
 
+  const height =
+    options?.height ?? `var(--waterfall-chart-height, ${WATERFALL_CHART_CONFIG.defaultHeight})`;
+
+  const backgroundConfig =
+    options?.chartBackground !== undefined
+      ? { chartBackground: resolveColor(getComputedStyle(rootElement), options.chartBackground) }
+      : {};
+
+  const animationConfig =
+    optionRecord?.['animation'] === false
+      ? {}
+      : {
+        animation: {
+          duration: WATERFALL_CHART_CONFIG.animationDuration,
+          easing: 'easeOutCubic' as const,
+          ...getRecordConfig(optionRecord, 'animation'),
+        },
+      };
+
+  const labelWeight = options?.boldLabels ? 'bold' : 'normal';
+  const legendWeight = options?.boldLegends ? 'bold' : 'normal';
+
+  const defaultLegendDisplay =
+    typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : false;
+
+  const showLegend =
+    pluginOptions['legend'] !== false &&
+    (options?.showLegend ?? defaultLegendDisplay);
+
+  const tooltipState =
+    pluginOptions['tooltip'] === false ? { enabled: false } : {};
+
+  const datalabels =
+    pluginOptions['datalabels'] === false
+      ? false
+      : {
+        display: options?.showDataLabels ?? true,
+        color: colors.axisText,
+        anchor: 'end',
+        align: 'top',
+        formatter: (
+          value: unknown,
+          context: {
+            dataIndex: number;
+          },
+        ) => {
+          const range = getRange(value);
+
+          if (totalIndices.has(context.dataIndex)) {
+            return getDisplayTotal(range);
+          }
+
+          const change = data[context.dataIndex] ?? range[1] - range[0];
+
+          return `${change > 0 ? '+' : ''}${change}`;
+        },
+        ...datalabelsConfig,
+        font: {
+          weight: labelWeight,
+          ...dataLabelFontConfig,
+        },
+      };
+
   return {
     ...remainingOptions,
+    ...backgroundConfig,
+    ...animationConfig,
+    height,
+    layout: {
+      padding: { top: WATERFALL_CHART_CONFIG.labelPadding },
+      ...getRecordConfig(optionRecord, 'layout'),
+    },
     responsive: true,
     maintainAspectRatio: false,
     interaction: {
@@ -265,25 +355,27 @@ export const createWaterfallChartOptions = ({
         },
         grid: {
           display: false,
+          color: colors.grid,
           ...xGridConfig,
         },
         ticks: {
           color: colors.axisText,
           ...xTicksConfig,
           font: {
-            weight: options?.boldLabels ? 'bold' : 'normal',
+            weight: labelWeight,
             ...xTickFontConfig,
           },
         },
       },
       y: {
-        ...yScaleConfig,
         beginAtZero: true,
+        ...yScaleConfig,
         border: {
           color: colors.axisLine,
           ...yBorderConfig,
         },
         grid: {
+          display: true,
           color: colors.grid,
           ...yGridConfig,
         },
@@ -291,7 +383,7 @@ export const createWaterfallChartOptions = ({
           color: colors.axisText,
           ...yTicksConfig,
           font: {
-            weight: options?.boldLabels ? 'bold' : 'normal',
+            weight: labelWeight,
             ...yTickFontConfig,
           },
         },
@@ -300,22 +392,28 @@ export const createWaterfallChartOptions = ({
     plugins: {
       ...pluginOptions,
       crosshair: {
+        color: colors.axisText,
+        lineWidth: 1,
+        lineDash: [4, 4],
+        showVertical: true,
+        showHorizontal: true,
         ...crosshairConfig,
-        enabled: crosshairEnabled,
-      },
-      candlestickCrosshair: {
-        ...candlestickCrosshairConfig,
         enabled: crosshairEnabled,
       },
       legend: {
         position: 'bottom',
         ...legendConfig,
-        display: options?.showLegend ?? false,
+        display: showLegend,
         labels: {
+          usePointStyle: true,
+          boxWidth: WATERFALL_CHART_CONFIG.legendBoxWidth,
+          boxHeight: WATERFALL_CHART_CONFIG.legendBoxHeight,
+          pointStyleWidth: WATERFALL_CHART_CONFIG.legendBoxHeight,
+          padding: WATERFALL_CHART_CONFIG.legendPadding,
           color: colors.axisText,
           ...legendLabelsConfig,
           font: {
-            weight: options?.boldLegends ? 'bold' : 'normal',
+            weight: legendWeight,
             ...legendFontConfig,
           },
         },
@@ -330,7 +428,9 @@ export const createWaterfallChartOptions = ({
         bodyColor: colors.tooltipText,
         footerColor: colors.tooltipText,
         borderColor: colors.tooltipBorder,
+        borderWidth: WATERFALL_CHART_CONFIG.tooltipBorderWidth,
         ...tooltipConfig,
+        ...tooltipState,
         callbacks: {
           label: (context: TooltipItem<'bar'>) => {
             const range = getRange(context.raw);
@@ -340,39 +440,14 @@ export const createWaterfallChartOptions = ({
               return `Total: ${total}`;
             }
 
-            const change = range[1] - range[0];
+            const change = data[context.dataIndex] ?? range[1] - range[0];
 
             return `Change: ${change > 0 ? '+' : ''}${change} (Total: ${total})`;
           },
           ...tooltipCallbacksConfig,
         },
       },
-      datalabels: {
-        display: options?.showDataLabels ?? true,
-        color: colors.tooltipText,
-        ...datalabelsConfig,
-        font: {
-          weight: 'bold',
-          ...dataLabelFontConfig,
-        },
-        formatter: (
-          value: unknown,
-          context: {
-            dataIndex: number;
-          },
-        ) => {
-          const range = getRange(value);
-
-          if (totalIndices.has(context.dataIndex)) {
-            return getDisplayTotal(range);
-          }
-
-          const change = range[1] - range[0];
-
-          return `${change > 0 ? '+' : ''}${change}`;
-        },
-      },
+      datalabels,
     },
-    onClick: options?.onClick,
   };
 };

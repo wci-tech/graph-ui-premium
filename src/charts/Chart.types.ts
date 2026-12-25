@@ -230,6 +230,89 @@ export type SharedScatterChartProps = SharedSpecialChartProps & {
 };
 
 /* -------------------------------------------------------------------------- */
+/* Sunburst                                                                    */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Defines the visual styling overrides supported by an individual
+ * Sunburst node.
+ */
+export type SharedSunburstItemStyle = {
+  readonly color?: string;
+
+  readonly borderColor?: string;
+
+  readonly borderWidth?: number;
+
+  readonly borderRadius?: number;
+
+  readonly opacity?: number;
+};
+
+/**
+ * Defines an individual hierarchical Sunburst node.
+ *
+ * Leaf nodes can provide a numeric value, while parent nodes can
+ * contain nested children without requiring an explicit value.
+ *
+ * Supports individual node colors, styling and link configuration.
+ */
+export type SharedSunburstDataItem = {
+  readonly name: string;
+
+  readonly value?: number;
+
+  readonly children?: SharedSunburstDataItem[];
+
+  readonly link?: string;
+
+  readonly target?: string;
+
+  readonly color?: string;
+
+  readonly itemStyle?: SharedSunburstItemStyle;
+};
+
+/**
+ * Defines a Sunburst series containing flat or hierarchical nodes.
+ */
+export type SharedSunburstSeries = {
+  readonly label: string;
+
+  readonly data: SharedSunburstDataItem[];
+
+  readonly color?: string;
+};
+
+/**
+ * Defines the shared Sunburst Chart data contract.
+ *
+ * Sunburst does not require categorical labels. An empty labels array
+ * maintains compatibility with the shared chart data structure.
+ */
+export type SharedSunburstData = {
+  readonly labels: string[];
+
+  readonly series: SharedSunburstSeries[];
+};
+
+/**
+ * Defines the public Sunburst Chart props.
+ *
+ * Sunburst is supported exclusively by Chart 2 (ECharts).
+ * Automatic engine selection is also supported.
+ */
+export type SharedSunburstChartProps = SharedSpecialChartProps & {
+  readonly type: 'sunburst';
+
+  readonly engine?: 'auto' | 'chart-2';
+
+  readonly data: SharedSunburstData;
+
+  readonly options?: ChartOptions;
+};
+
+/* -------------------------------------------------------------------------- */
 /* Engine-managed charts                                                       */
 /* -------------------------------------------------------------------------- */
 
@@ -238,13 +321,18 @@ export type SharedScatterChartProps = SharedSpecialChartProps & {
  *
  * Their data, colors, options, appearance, effects, and common props
  * are defined by the engine layer and should not be duplicated here.
+ *
+ * Sunburst is explicitly removed from the generic chart type
+ * discriminator because it uses a specialized hierarchical data contract.
  */
 export type SharedEngineChartProps = Exclude<
   EngineChartProps,
   {
     readonly type: 'heatmap' | 'network' | 'scatter' | 'sunburst';
   }
->;
+> & {
+  readonly type: Exclude<EngineChartProps['type'], 'sunburst'>;
+};
 
 /* -------------------------------------------------------------------------- */
 /* Public Chart props                                                          */
@@ -254,7 +342,8 @@ export type ChartProps =
   | SharedEngineChartProps
   | SharedHeatmapChartProps
   | SharedNetworkChartProps
-  | SharedScatterChartProps;
+  | SharedScatterChartProps
+  | SharedSunburstChartProps;
 
 /* -------------------------------------------------------------------------- */
 /* Re-exports                                                                  */

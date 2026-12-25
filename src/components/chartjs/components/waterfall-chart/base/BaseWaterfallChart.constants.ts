@@ -1,8 +1,15 @@
 export const WATERFALL_CHART_CONFIG = {
+  defaultHeight: '400px',
   defaultBarMaxWidth: 44,
   borderWidth: 0,
   borderRadius: 4,
   barPercentage: 0.8,
   categoryPercentage: 0.8,
+  animationDuration: 1800,
+  tooltipBorderWidth: 1,
   tooltipCaretPadding: 16,
+  legendBoxWidth: 14,
+  legendBoxHeight: 10,
+  legendPadding: 16,
+  labelPadding: 20,
 } as const;

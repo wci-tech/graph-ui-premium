@@ -1,13 +1,21 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
+import type { EChartsProps } from '@/components/echarts/ECharts.types';
 
 import { useWaterfallChart } from '../hooks/useWaterfallChart';
 
+import { useStyles } from './BaseWaterfallChart.styles';
 import type { BaseWaterfallChartProps } from './BaseWaterfallChart.types';
 
+/**
+ * Renders the native waterfall chart once its wrapper colors are resolved.
+ * Keeps container styles on the wrapper and forwards plot and download styles
+ * to the native renderer.
+ */
 const BaseWaterfallChart = ({
   data,
   colors,
@@ -21,6 +29,7 @@ const BaseWaterfallChart = ({
   className,
   testId = 'echarts-waterfall-chart-test-id',
 }: BaseWaterfallChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useWaterfallChart(
     compactObject({
       data,
@@ -34,26 +43,27 @@ const BaseWaterfallChart = ({
     }),
   );
 
-  const wrapperStyles = [
-    customStyles?.wrapper,
-    customStyles?.chart,
-    rendererCustomStyles?.container,
-  ];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
+
+  if (!isReady || !chartOptions) {
+    return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
+  }
+
+  const echartsProps: EChartsProps = compactObject({
+    options: chartOptions,
+    chartId,
+    showDownload,
+    downloadPlacement,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
+  });
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
-      {isReady && chartOptions ? (
-        <ECharts
-          key={`${chartId ?? 'waterfall'}-${effect}`}
-          {...compactObject({
-            chartId,
-            options: chartOptions,
-            showDownload,
-            downloadPlacement,
-            customStyles: rendererCustomStyles,
-          })}
-        />
-      ) : null}
+      <ECharts key={`${chartId ?? 'waterfall'}-${effect}`} {...echartsProps} />
     </div>
   );
 };

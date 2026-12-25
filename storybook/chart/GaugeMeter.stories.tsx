@@ -4,17 +4,22 @@ import type { ReactNode } from 'react';
 
 import { css } from '@emotion/react';
 import type { Meta } from '@storybook/react';
-import { Box, FlexItem, FlexLayout, responsive, Typography } from '@wci-tech/core-ui-premium';
+import { Box, Typography } from '@wci-tech/core-ui-premium';
 
 import { Chart } from '@/charts/Chart';
-import type { ChartData, ChartEffect } from '@/charts/Chart.types';
+import type {
+  ChartColors,
+  ChartCustomStyles,
+  ChartData,
+  ChartEffect,
+  ChartOptions,
+  DownloadPlacement,
+} from '@/engines/engine.types';
 
 const meta: Meta<typeof Chart> = {
   title: 'components/Charts/GaugeMeterChart',
   component: Chart,
-  parameters: {
-    layout: 'fullscreen',
-  },
+  parameters: { layout: 'fullscreen' },
 };
 
 export default meta;
@@ -25,32 +30,17 @@ export default meta;
 
 const commonData: ChartData = {
   labels: ['Score', 'Remaining'],
-  series: [
-    {
-      label: 'Score',
-      data: [711, 289],
-    },
-  ],
+  series: [{ label: 'Score', data: [711, 289] }],
 };
 
 const percentageData: ChartData = {
   labels: ['Progress', 'Remaining'],
-  series: [
-    {
-      label: 'Progress',
-      data: [75, 25],
-    },
-  ],
+  series: [{ label: 'Progress', data: [75, 25] }],
 };
 
 const riskData: ChartData = {
   labels: ['Low', 'Moderate', 'High', 'Critical'],
-  series: [
-    {
-      label: 'Risk Score',
-      data: [250, 250, 250, 250],
-    },
-  ],
+  series: [{ label: 'Risk Score', data: [250, 250, 250, 250] }],
 };
 
 const progressiveData: ChartData = {
@@ -66,12 +56,27 @@ const progressiveData: ChartData = {
     '80–90',
     '90–100',
   ],
-  series: [
-    {
-      label: 'Progressive Score',
-      data: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10],
-    },
-  ],
+  series: [{ label: 'Progressive Score', data: [10, 10, 10, 10, 10, 10, 10, 10, 10, 10] }],
+};
+
+const speedData: ChartData = {
+  labels: ['Cruising', 'Fast', 'Limit'],
+  series: [{ label: 'Speed', data: [60, 40, 20] }],
+};
+
+const progressColors: ChartColors = {
+  series: ['#2563EB', 'var(--wci-chart-grid)'],
+  axisLine: '#2563EB',
+};
+
+const riskColors: ChartColors = {
+  series: ['#0D9488', '#D97706', '#EA580C', '#DC2626'],
+  axisLine: '#EA580C',
+};
+
+const speedColors: ChartColors = {
+  series: ['#0D9488', '#0284C7', '#DC2626'],
+  axisLine: '#0284C7',
 };
 
 /* -------------------------------------------------------------------------- */
@@ -80,421 +85,121 @@ const progressiveData: ChartData = {
 
 const pageContainer = css`
   width: 100%;
-  max-width: 1600px;
+  max-width: 1280px;
   margin: 0 auto;
-
-  ${responsive.create({
-    padding: {
-      default: '20px',
-      md: '32px',
-      lg: '40px',
-    },
-  })}
-`;
-
-const pageSection = css`
-  margin-top: 56px;
+  padding: clamp(16px, 3vw, 36px);
+  box-sizing: border-box;
 `;
 
 const titleH1 = css`
-  margin-bottom: 16px;
-  color: #1e293b;
-  font-size: 2.5rem;
+  margin: 0 0 8px;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 700;
+  color: var(--text-color, #1e293b);
 `;
 
 const titleH2 = css`
-  margin-bottom: 12px;
-  color: #1e293b;
-  font-size: 1.875rem;
+  margin: 0 0 6px;
+  font-size: 1.25rem;
   font-weight: 600;
+  color: var(--text-color, #1e293b);
 `;
 
-const paragraph = css`
-  margin-bottom: 24px;
-  color: #475569;
-  font-size: 1.125rem;
-  line-height: 1.6;
+const descriptionStyle = css`
+  margin: 0 0 18px;
+  color: var(--desc-text-color, #64748b);
+  line-height: 1.55;
 `;
 
-const paragraphSmall = css`
-  margin: 0;
-  color: #64748b;
-  font-size: 0.95rem;
-  line-height: 1.5;
+const pageSection = css`
+  margin-top: 32px;
 `;
 
-const sectionDescription = css`
-  max-width: 820px;
-  margin-bottom: 24px;
-  color: #64748b;
-  font-size: 1rem;
-  line-height: 1.6;
-`;
-
-const heroBox = css`
-  padding: 32px;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  background: #f8fafc;
+const comparisonGrid = css`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+  align-items: stretch;
 `;
 
 const chartCard = css`
-  width: 100%;
-  height: 100%;
   min-width: 0;
-  border: 1px solid #e2e8f0;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--border-color, #e2e8f0);
   border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 10px 25px rgb(15 23 42 / 6%);
+  background: var(--common-color, #fff);
+  box-sizing: border-box;
+`;
+
+const chartHeading = css`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+`;
+
+const engineTitle = css`
+  color: var(--text-color, #1e293b);
+  font-weight: 600;
+  font-size: 1rem;
+`;
+
+const engineLabel = css`
+  color: var(--desc-text-color, #64748b);
+  font-size: 0.8125rem;
 `;
 
 const chartShell = css`
-  position: relative;
   width: 100%;
+  max-width: 420px;
   min-width: 0;
-  margin-top: 16px;
-
-  > div {
-    width: 100%;
-    min-width: 0;
-  }
-`;
-
-const chartShellDark = css`
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  margin-top: 16px;
-  overflow: hidden;
-  border-radius: 12px;
-  background: #0f172a;
-
-  > div {
-    width: 100%;
-    min-width: 0;
-  }
-`;
-
-const chartNamePill = css`
-  display: inline-flex;
-  width: fit-content;
-  padding: 5px 10px;
-  border: 1px solid #dbeafe;
-  border-radius: 999px;
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-`;
-
-const statBox = css`
-  min-width: 140px;
-  padding: 20px;
-  border: 1px solid #bae6fd;
-  border-radius: 10px;
-  background: #f0f9ff;
-  text-align: center;
-`;
-
-const statBoxGreen = css`
-  min-width: 140px;
-  padding: 20px;
-  border: 1px solid #bbf7d0;
-  border-radius: 10px;
-  background: #f0fdf4;
-  text-align: center;
-`;
-
-const statValueBlue = css`
-  color: #0369a1;
-  font-size: 2rem;
-  font-weight: 700;
-  text-align: center;
-`;
-
-const statLabelBlue = css`
-  color: #0c4a6e;
-`;
-
-const statValueGreen = css`
-  color: #013a28;
-  font-size: 2rem;
-  font-weight: 700;
-  text-align: center;
-`;
-
-const statLabelGreen = css`
-  color: #013a28;
+  margin: 0 auto;
 `;
 
 const customGaugeMeterVariables = css`
   --wci-chart-blue: #2563eb;
-  --wci-chart-teal: #60a5fa;
-  --wci-chart-green: #22c55e;
-  --wci-chart-orange: #f59e0b;
-  --wci-chart-red: #ef4444;
-  --wci-chart-purple: #8b5cf6;
-  --wci-chart-magenta: #ec4899;
-  --wci-chart-cyan: #06b6d4;
-  --wci-chart-yellow: #eab308;
-
-  --wci-chart-axis-text: #475569;
+  --wci-chart-teal: #93c5fd;
+  --wci-chart-green: #059669;
+  --wci-chart-orange: #d97706;
+  --wci-chart-red: #dc2626;
+  --wci-chart-purple: #7c3aed;
+  --wci-chart-magenta: #db2777;
+  --wci-chart-cyan: #0891b2;
+  --wci-chart-yellow: #ca8a04;
+  --wci-chart-axis-text: #334155;
   --wci-chart-axis-line: #1e3a8a;
   --wci-chart-grid: #dbeafe;
   --wci-chart-tooltip-background: #111827;
   --wci-chart-tooltip-text: #ffffff;
   --wci-chart-tooltip-border: #334155;
+  border-radius: 12px;
+  background: #eff6ff;
 `;
 
 const darkGaugeMeterVariables = css`
-  --wci-chart-blue: #0ce445;
-  --wci-chart-teal: #38bdf8;
-  --wci-chart-green: #22c55e;
-  --wci-chart-orange: #ffae00;
-  --wci-chart-red: #ef4444;
+  --wci-chart-blue: #60a5fa;
+  --wci-chart-teal: #2dd4bf;
+  --wci-chart-green: #34d399;
+  --wci-chart-orange: #fbbf24;
+  --wci-chart-red: #fb7185;
   --wci-chart-purple: #a78bfa;
   --wci-chart-magenta: #f472b6;
   --wci-chart-cyan: #22d3ee;
-  --wci-chart-yellow: #facc15;
-
-  --wci-chart-axis-text: #cbd5e1;
+  --wci-chart-yellow: #fde047;
+  --wci-chart-axis-text: #e2e8f0;
   --wci-chart-axis-line: #f8fafc;
-  --wci-chart-grid: #334155;
+  --wci-chart-grid: #475569;
   --wci-chart-tooltip-background: #020617;
   --wci-chart-tooltip-text: #ffffff;
   --wci-chart-tooltip-border: #475569;
+  border-radius: 12px;
+  background: #0f172a;
 `;
 
 /* -------------------------------------------------------------------------- */
-/* Shared components                                                          */
-/* -------------------------------------------------------------------------- */
-
-type PageIntroProps = {
-  readonly title: string;
-  readonly description: string;
-  readonly statValue?: string;
-  readonly statLabel?: string;
-  readonly secondaryStatValue?: string;
-  readonly secondaryStatLabel?: string;
-};
-
-const PageIntro = ({
-  title,
-  description,
-  statValue = '2',
-  statLabel = 'Charts',
-  secondaryStatValue = '1',
-  secondaryStatLabel = 'Gauge',
-}: PageIntroProps) => (
-  <FlexLayout
-    direction={{
-      default: 'column',
-      md: 'row',
-    }}
-    columns={12}
-    padding={{ default: 0 }}
-    gap={{
-      default: '32px',
-      md: '60px',
-    }}
-    fullWidth
-  >
-    <FlexItem
-      columnSpan={{
-        default: 12,
-        md: 7,
-      }}
-    >
-      <Typography variant="h1" customStyles={titleH1}>
-        {title}
-      </Typography>
-
-      <Typography variant="p" customStyles={paragraph}>
-        {description}
-      </Typography>
-    </FlexItem>
-
-    <FlexItem
-      columnSpan={{
-        default: 12,
-        md: 5,
-      }}
-    >
-      <Box customStyles={heroBox}>
-        <FlexLayout direction="row" gap="16px" wrap="wrap" justifyContent="center">
-          <Box customStyles={statBox}>
-            <Typography variant="p" customStyles={statValueBlue}>
-              {statValue}
-            </Typography>
-
-            <Typography variant="span" customStyles={statLabelBlue}>
-              {statLabel}
-            </Typography>
-          </Box>
-
-          <Box customStyles={statBoxGreen}>
-            <Typography variant="p" customStyles={statValueGreen}>
-              {secondaryStatValue}
-            </Typography>
-
-            <Typography variant="span" customStyles={statLabelGreen}>
-              {secondaryStatLabel}
-            </Typography>
-          </Box>
-        </FlexLayout>
-      </Box>
-    </FlexItem>
-  </FlexLayout>
-);
-
-const SectionHeading = ({
-  title,
-  description,
-}: {
-  readonly title: string;
-  readonly description: string;
-}) => (
-  <>
-    <Typography variant="h2" customStyles={titleH2}>
-      {title}
-    </Typography>
-
-    <Typography variant="p" customStyles={sectionDescription}>
-      {description}
-    </Typography>
-  </>
-);
-
-const ChartCard = ({
-  chartName,
-  description,
-  children,
-}: {
-  readonly chartName: 'Chart 1' | 'Chart 2';
-  readonly description: string;
-  readonly children: ReactNode;
-}) => {
-  return (
-    <Box customStyles={chartCard}>
-      <FlexLayout direction="column" gap="12px">
-        <Typography variant="span" customStyles={chartNamePill}>
-          {chartName}
-        </Typography>
-
-        <Typography
-          variant="p"
-          customStyles={css`
-            ${paragraphSmall};
-            color: var(wci-gray-700);
-          `}
-        >
-          {description}
-        </Typography>
-
-        <div css={chartShell}>{children}</div>
-      </FlexLayout>
-    </Box>
-  );
-};
-
-const ComparisonGrid = ({ children }: { readonly children: ReactNode }) => (
-  <FlexLayout
-    padding={{ default: 0 }}
-    columns={12}
-    gap={{
-      default: '24px',
-      md: '32px',
-    }}
-    wrap="wrap"
-    fullWidth
-  >
-    {children}
-  </FlexLayout>
-);
-
-const ComparisonItem = ({ children }: { readonly children: ReactNode }) => (
-  <FlexItem
-    columnSpan={{
-      default: 12,
-      lg: 6,
-    }}
-  >
-    {children}
-  </FlexItem>
-);
-
-/* -------------------------------------------------------------------------- */
-/* Default rendering                                                          */
-/* -------------------------------------------------------------------------- */
-
-export const DefaultRendering = () => (
-  <main role="main">
-    <div css={pageContainer}>
-      <PageIntro
-        title="Gauge Meter Chart"
-        description="The same score is rendered with Chart 1 and Chart 2 using the shared Gauge Meter API."
-        secondaryStatValue="711"
-        secondaryStatLabel="Current Score"
-      />
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Default Rendering"
-          description="Both charts display a value of 711 within a total range of 0 to 1000."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard chartName="Chart 1" description="Chart 1 renders the gauge using Chart.js.">
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                  boldScore: true,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 renders the same shared configuration using ECharts."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                  boldScore: true,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-    </div>
-  </main>
-);
-
-/* -------------------------------------------------------------------------- */
-/* Effects                                                                    */
+/* Shared comparison                                                          */
 /* -------------------------------------------------------------------------- */
 
 type SharedGaugeEffect = Extract<
@@ -508,120 +213,214 @@ type SharedGaugeEffect = Extract<
   | 'staggered-reveal'
 >;
 
-type EffectComparisonProps = {
+interface ComparisonProps {
+  readonly data?: ChartData;
+  readonly options?: ChartOptions;
+  readonly chart1Options?: ChartOptions;
+  readonly chart2Options?: ChartOptions;
+  readonly colors?: ChartColors;
+  readonly effect?: SharedGaugeEffect;
+  readonly customStyles?: ChartCustomStyles;
+  readonly showDownload?: boolean;
+  readonly downloadPlacement?: DownloadPlacement;
+}
+
+const GaugePage = ({
+  title,
+  description,
+  children,
+}: {
+  readonly title: string;
+  readonly description: string;
+  readonly children: ReactNode;
+}) => (
+  <main css={pageContainer}>
+    <Typography variant="h1" customStyles={titleH1}>
+      {title}
+    </Typography>
+    <Typography variant="p" customStyles={descriptionStyle}>
+      {description}
+    </Typography>
+    {children}
+  </main>
+);
+
+const GaugeSection = ({
+  title,
+  description,
+  children,
+}: {
+  readonly title: string;
+  readonly description: string;
+  readonly children: ReactNode;
+}) => (
+  <section css={pageSection}>
+    <Typography variant="h2" customStyles={titleH2}>
+      {title}
+    </Typography>
+    <Typography variant="p" customStyles={descriptionStyle}>
+      {description}
+    </Typography>
+    {children}
+  </section>
+);
+
+const GaugeComparison = ({
+  data = commonData,
+  options,
+  chart1Options,
+  chart2Options,
+  colors,
+  effect = 'none',
+  customStyles,
+  showDownload = false,
+  downloadPlacement = 'top-right',
+}: ComparisonProps) => (
+  <div css={comparisonGrid}>
+    {(['chart-1', 'chart-2'] as const).map((engine) => (
+      <Box key={engine} customStyles={chartCard}>
+        <div css={chartHeading}>
+          <Typography variant="span" customStyles={engineTitle}>
+            {engine === 'chart-1' ? 'Chart 1' : 'Chart 2'}
+          </Typography>
+          <Typography variant="span" customStyles={engineLabel}>
+            {engine === 'chart-1' ? 'Chart.js' : 'ECharts'}
+          </Typography>
+        </div>
+        <div css={chartShell}>
+          <Chart
+            type="gauge"
+            engine={engine}
+            data={data}
+            effect={effect}
+            showDownload={showDownload}
+            downloadPlacement={downloadPlacement}
+            {...(colors ? { colors } : {})}
+            {...(customStyles ? { customStyles } : {})}
+            options={{
+              height: 360,
+              isBoxVisible: false,
+              ...options,
+              ...(engine === 'chart-1' ? chart1Options : chart2Options),
+            }}
+          />
+        </div>
+      </Box>
+    ))}
+  </div>
+);
+
+/* -------------------------------------------------------------------------- */
+/* Default rendering                                                          */
+/* -------------------------------------------------------------------------- */
+
+export const DefaultRendering = () => (
+  <GaugePage
+    title="Gauge Meter"
+    description="Compare the same gauge data, scale and reading across both native chart engines."
+  >
+    <GaugeComparison options={{ value: 711, min: 0, max: 1000, label: 'Score' }} />
+
+    <GaugeSection
+      title="Completion"
+      description="A clear progress arc against a neutral remaining track."
+    >
+      <GaugeComparison
+        data={percentageData}
+        colors={progressColors}
+        options={{ value: 75, max: 100, unit: '%', label: 'Completion' }}
+      />
+    </GaugeSection>
+
+    <GaugeSection
+      title="Speedometer"
+      description="A 270° dial with a bounded scale, multiple thresholds and a unit."
+    >
+      <GaugeComparison
+        data={speedData}
+        colors={speedColors}
+        options={{
+          height: 400,
+          value: 78,
+          min: 0,
+          max: 120,
+          unit: ' km/h',
+          label: 'Speed',
+          startAngle: 225,
+          endAngle: -45,
+          splitNumber: 6,
+        }}
+      />
+    </GaugeSection>
+  </GaugePage>
+);
+
+/* -------------------------------------------------------------------------- */
+/* Effects                                                                    */
+/* -------------------------------------------------------------------------- */
+
+const EffectComparison = ({
+  title,
+  description,
+  effect,
+}: {
   readonly title: string;
   readonly description: string;
   readonly effect: SharedGaugeEffect;
-};
-
-const EffectComparison = ({ title, description, effect }: EffectComparisonProps) => (
-  <main role="main">
-    <div css={pageContainer}>
-      <PageIntro
-        title={title}
-        description={description}
-        secondaryStatValue="1"
-        secondaryStatLabel="Shared Effect"
-      />
-
-      <section css={pageSection}>
-        <SectionHeading
-          title={`${title} Comparison`}
-          description="The same shared animation name and Gauge Meter options are passed to Chart 1 and Chart 2."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 renders the selected Gauge Meter animation."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                effect={effect}
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 resolves the same shared Gauge Meter effect."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                effect={effect}
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-    </div>
-  </main>
+}) => (
+  <GaugePage title={title} description={description}>
+    <GaugeComparison
+      colors={progressColors}
+      effect={effect}
+      options={{ value: 711, max: 1000, label: 'Score' }}
+    />
+  </GaugePage>
 );
 
 export const RevealEffect = () => (
   <EffectComparison
-    title="Gauge Reveal Effect"
-    description="The current gauge value progressively enters the chart."
+    title="Progressive Trace"
+    description="Observe the progressive gauge reveal in both engines."
     effect="progressive-trace"
   />
 );
 
 export const BounceEffect = () => (
   <EffectComparison
-    title="Gauge Bounce Effect"
-    description="The gauge enters using a bounce animation."
+    title="Bounce"
+    description="Compare the shared bounce effect."
     effect="bounce"
   />
 );
 
 export const WobbleEffect = () => (
   <EffectComparison
-    title="Gauge Wobble Effect"
-    description="The gauge enters using a wobble-style animation."
+    title="Wobble"
+    description="Compare the shared wobble effect."
     effect="wobble"
   />
 );
 
 export const ElasticEffect = () => (
   <EffectComparison
-    title="Gauge Elastic Effect"
-    description="The gauge enters using spring-like elastic motion."
+    title="Elastic"
+    description="Compare the shared elastic effect."
     effect="elastic"
   />
 );
 
 export const ElasticGlideEffect = () => (
   <EffectComparison
-    title="Gauge Elastic Glide Effect"
-    description="The gauge enters using a smooth elastic glide."
+    title="Elastic Glide"
+    description="Compare the shared elastic glide effect."
     effect="elastic-glide"
   />
 );
 
 export const StaggeredRevealEffect = () => (
   <EffectComparison
-    title="Gauge Staggered Reveal Effect"
-    description="Gauge elements enter using controlled sequential timing."
+    title="Staggered Reveal"
+    description="Compare the shared staggered reveal effect."
     effect="staggered-reveal"
   />
 );
@@ -631,648 +430,197 @@ export const StaggeredRevealEffect = () => (
 /* -------------------------------------------------------------------------- */
 
 export const CustomOptions = () => (
-  <main role="main">
-    <div css={pageContainer}>
-      <PageIntro
-        title="Gauge Meter Options"
-        description="Gauge values, units, labels, pointer styling, scale visibility, colors, and backgrounds are compared through the shared Chart API."
-        statValue="7"
-        statLabel="Option Groups"
-        secondaryStatValue="14"
-        secondaryStatLabel="Examples"
+  <GaugePage
+    title="Gauge Meter Options"
+    description="Compare common gauge properties and engine-specific arc controls."
+  >
+    <GaugeSection
+      title="Percentage Gauge"
+      description="A value of 75 on a 0–100 scale, with the percentage unit."
+    >
+      <GaugeComparison
+        data={percentageData}
+        colors={progressColors}
+        options={{ value: 75, max: 100, unit: '%', label: 'Progress' }}
       />
+    </GaugeSection>
+    <GaugeSection
+      title="Hidden Scale Labels"
+      description="Hide numeric labels and ticks without changing the gauge reading."
+    >
+      <GaugeComparison
+        options={{
+          value: 711,
+          max: 1000,
+          label: 'Score',
+          showBoundaryLabels: false,
+          showSegmentLabels: false,
+        }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Thin Gauge Arc"
+      description="Chart.js uses cutout; ECharts uses axis-line width."
+    >
+      <GaugeComparison
+        colors={progressColors}
+        options={{ value: 711, max: 1000, label: 'Thin arc' }}
+        chart1Options={{ cutout: '94%' }}
+        chart2Options={{ axisLineWidth: 10 }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Thick Gauge Arc"
+      description="A thicker track, using the native arc-width option for each engine."
+    >
+      <GaugeComparison
+        colors={riskColors}
+        data={riskData}
+        options={{ value: 543, max: 1000, label: 'Thick arc' }}
+        chart1Options={{ cutout: '78%' }}
+        chart2Options={{ axisLineWidth: 32 }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Custom Pointer"
+      description="The same pointer color, length and width are passed to both gauges."
+    >
+      <GaugeComparison
+        colors={{ ...progressColors, axisLine: '#DC2626' }}
+        options={{ value: 711, max: 1000, label: 'Score', pointerLength: '65%', pointerWidth: 8 }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Custom Score Label"
+      description="Custom text color and a regular-weight score."
+    >
+      <GaugeComparison
+        colors={{ axisText: '#1D4ED8' }}
+        options={{
+          value: 711,
+          max: 1000,
+          label: 'Performance',
+          boldScore: false,
+          boundaryLabelColor: '#1D4ED8',
+        }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Progressive Scale"
+      description="Ten equal segments with a coordinated threshold palette."
+    >
+      <GaugeComparison
+        data={progressiveData}
+        colors={{
+          series: [
+            '#DC2626',
+            '#DC2626',
+            '#EA580C',
+            '#EA580C',
+            '#D97706',
+            '#D97706',
+            '#0284C7',
+            '#0284C7',
+            '#0D9488',
+            '#0D9488',
+          ],
+          axisLine: '#D97706',
+        }}
+        effect="progressive-trace"
+        options={{ value: 45, min: 0, max: 100, label: 'Progress' }}
+      />
+    </GaugeSection>
+    <GaugeSection title="Risk Level" description="Four equal bands and a reading of 543.">
+      <GaugeComparison
+        data={riskData}
+        colors={riskColors}
+        options={{ value: 543, max: 1000, label: 'Risk level', boldScore: true }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Segment Boundaries"
+      description="Show cumulative threshold values independently of the regular scale."
+    >
+      <GaugeComparison
+        data={riskData}
+        colors={riskColors}
+        options={{
+          value: 543,
+          max: 1000,
+          label: 'Risk level',
+          showBoundaryLabels: false,
+          showSegmentLabels: true,
+        }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Custom Range"
+      description="The segment widths are proportional to a range from −20 to 40, with a reading of 18."
+    >
+      <GaugeComparison
+        data={percentageData}
+        colors={progressColors}
+        options={{
+          min: -20,
+          max: 40,
+          value: 18,
+          unit: ' °C',
+          label: 'Temperature',
+          splitNumber: 6,
+        }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Custom CSS Variables"
+      description="Both engines inherit the same palette from the outer renderer container."
+    >
+      <GaugeComparison
+        colors={{ axisLine: 'var(--wci-chart-axis-line)' }}
+        customStyles={{ container: customGaugeMeterVariables }}
+        options={{ value: 711, max: 1000, label: 'Custom palette' }}
+      />
+    </GaugeSection>
+    <GaugeSection
+      title="Dark Background"
+      description="High-contrast scale and pointer on a dark surface."
+    >
+      <GaugeComparison
+        colors={{ axisLine: 'var(--wci-chart-axis-line)' }}
+        customStyles={{ container: darkGaugeMeterVariables }}
+        options={{ value: 711, max: 1000, label: 'Score', chartBackground: '#0f172a' }}
+      />
+    </GaugeSection>
+  </GaugePage>
+);
 
-      {/* -------------------------------------------------------------------- */}
-      {/* Percentage gauge                                                     */}
-      {/* -------------------------------------------------------------------- */}
+/* -------------------------------------------------------------------------- */
+/* Download placement                                                        */
+/* -------------------------------------------------------------------------- */
 
-      <section css={pageSection}>
-        <SectionHeading
-          title="Percentage Gauge"
-          description="Both charts display a progress value of 75 within a range of 0 to 100."
+const downloadPlacements: DownloadPlacement[] = [
+  'top-left',
+  'top-right',
+  'bottom-left',
+  'bottom-right',
+];
+
+export const DownloadPlacements = () => (
+  <GaugePage
+    title="Download Placement"
+    description="Verify all four supported download positions in the gauge layout."
+  >
+    {downloadPlacements.map((placement) => (
+      <GaugeSection
+        key={placement}
+        title={placement.replace('-', ' ')}
+        description="Both engines use the same renderer download placement."
+      >
+        <GaugeComparison
+          showDownload
+          downloadPlacement={placement}
+          options={{ value: 711, label: 'Score', fileName: 'gauge-meter' }}
         />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 displays the percentage using the shared unit option."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={percentageData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 75,
-                  min: 0,
-                  max: 100,
-                  unit: '%',
-                  label: 'PROGRESS',
-                  showSegmentLabels: false,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 displays the same percentage using the shared Gauge Meter options."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={percentageData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 75,
-                  min: 0,
-                  max: 100,
-                  unit: '%',
-                  label: 'PROGRESS',
-                  showSegmentLabels: false,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Hidden labels                                                        */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Hidden Scale Labels"
-          description="Both charts hide their boundary and scale labels through the shared option."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard chartName="Chart 1" description="Chart 1 hides boundary and segment labels.">
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                  showBoundaryLabels: false,
-                  showSegmentLabels: false,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 resolves the same option to its axis labels, ticks, and split lines."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                  showBoundaryLabels: false,
-                  showSegmentLabels: false,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Thin gauge                                                           */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Thin Gauge Arc"
-          description="Each engine uses its supported shared option to create a thinner gauge arc."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 increases the doughnut cutout to create a thinner arc."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  label: 'THIN ARC',
-                  cutout: '91%',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 reduces its native gauge axis-line width."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'THIN ARC',
-                  axisLineWidth: 10,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Thick gauge                                                          */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Thick Gauge Arc"
-          description="Each engine uses its supported shared option to create a more prominent gauge arc."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 decreases the doughnut cutout to create a thicker arc."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  label: 'THICK ARC',
-                  cutout: '68%',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 increases its native gauge axis-line width."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'THICK ARC',
-                  axisLineWidth: 32,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Custom pointer                                                       */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Custom Pointer"
-          description="Both charts resolve the shared axis-line color as the Gauge Meter needle color."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 applies the custom shared needle color."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                colors={{
-                  axisLine: '#dc2626',
-                }}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  label: 'CUSTOM NEEDLE',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 uses the same color and custom pointer dimensions."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                colors={{
-                  axisLine: '#dc2626',
-                }}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'CUSTOM NEEDLE',
-                  pointerLength: '88%',
-                  pointerWidth: 6,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Custom score labels                                                  */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Custom Score Label"
-          description="Both charts use the shared axis-text color for gauge labels and score text."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 uses the shared text color and bold score option."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                colors={{
-                  axisText: '#1d4ed8',
-                }}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  label: 'Score',
-                  boldScore: true,
-                  boundaryLabelColor: '#1d4ed8',
-                  segmentLabelColor: '#1d4ed8',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 resolves the same shared text color to its title, value, and scale labels."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                colors={{
-                  axisText: '#1d4ed8',
-                }}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'Score',
-                  boldScore: true,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Progressive scale                                                    */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Progressive Scale"
-          description="Both charts display a value of 45 across a 0-to-100 range using the same segment palette."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 renders ten equal segments using the shared series colors."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={progressiveData}
-                colors={{
-                  series: [
-                    '#f1f5f9',
-                    '#f1f5f9',
-                    '#f1f5f9',
-                    '#ef4444',
-                    '#f59e0b',
-                    '#3b82f6',
-                    '#10b981',
-                    '#f1f5f9',
-                    '#f1f5f9',
-                    '#f1f5f9',
-                  ],
-                  axisLine: '#10b981',
-                }}
-                effect="progressive-trace"
-                options={{
-                  height: 440,
-                  value: 45,
-                  min: 0,
-                  max: 100,
-                  label: 'AVERAGE',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 uses the same segment data and shared series colors."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={progressiveData}
-                colors={{
-                  series: [
-                    '#f1f5f9',
-                    '#f1f5f9',
-                    '#f1f5f9',
-                    '#ef4444',
-                    '#f59e0b',
-                    '#3b82f6',
-                    '#10b981',
-                    '#f1f5f9',
-                    '#f1f5f9',
-                    '#f1f5f9',
-                  ],
-                  axisLine: '#10b981',
-                }}
-                effect="progressive-trace"
-                options={{
-                  height: 440,
-                  value: 45,
-                  min: 0,
-                  max: 100,
-                  label: 'AVERAGE',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Risk level                                                           */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Risk Level Gauge"
-          description="Both charts display a risk value of 543 across a range of 0 to 1000."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 uses four equal risk segments and a bold score."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={riskData}
-                colors={{
-                  series: ['#10b981', '#facc15', '#f97316', '#ef4444'],
-                  axisLine: '#ef4444',
-                }}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 543,
-                  min: 0,
-                  max: 1000,
-                  label: 'RISK LEVEL',
-                  boldScore: true,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 uses the same green, yellow, orange, and red risk segments."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={riskData}
-                colors={{
-                  series: ['#10b981', '#facc15', '#f97316', '#ef4444'],
-                  axisLine: '#ef4444',
-                }}
-                effect="none"
-                options={{
-                  height: 440,
-                  value: 543,
-                  min: 0,
-                  max: 1000,
-                  label: 'RISK LEVEL',
-                  boldScore: true,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Custom colors                                                        */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Custom CSS Variables"
-          description="Both charts inherit the same shared chart palette and semantic chart tokens."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 resolves its Gauge Meter colors from shared chart CSS variables."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-1"
-                data={commonData}
-                effect="progressive-trace"
-                customStyles={{
-                  container: customGaugeMeterVariables,
-                }}
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'CUSTOM PALETTE',
-                  boldScore: true,
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 resolves the same shared chart CSS variables."
-            >
-              <Chart
-                type="gauge"
-                engine="chart-2"
-                data={commonData}
-                effect="progressive-trace"
-                customStyles={{
-                  container: customGaugeMeterVariables,
-                }}
-                options={{
-                  height: 440,
-                  value: 711,
-                  min: 0,
-                  max: 1000,
-                  label: 'CUSTOM PALETTE',
-                  boldScore: true,
-                  backgroundColor: '#eff6ff',
-                }}
-              />
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-
-      {/* -------------------------------------------------------------------- */}
-      {/* Dark background                                                      */}
-      {/* -------------------------------------------------------------------- */}
-
-      <section css={pageSection}>
-        <SectionHeading
-          title="Dark Background"
-          description="Both charts use the same shared chart tokens on a dark surface."
-        />
-
-        <ComparisonGrid>
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 1"
-              description="Chart 1 uses the shared dark Gauge Meter palette."
-            >
-              <div css={chartShellDark}>
-                <Chart
-                  type="gauge"
-                  engine="chart-1"
-                  data={commonData}
-                  effect="none"
-                  customStyles={{
-                    container: darkGaugeMeterVariables,
-                  }}
-                  options={{
-                    height: 440,
-                    value: 711,
-                    min: 0,
-                    max: 1000,
-                    label: 'DARK GAUGE',
-                    boldScore: true,
-                    chartBackground: '#0f172a',
-                  }}
-                />
-              </div>
-            </ChartCard>
-          </ComparisonItem>
-
-          <ComparisonItem>
-            <ChartCard
-              chartName="Chart 2"
-              description="Chart 2 uses the same shared dark Gauge Meter palette."
-            >
-              <div css={chartShellDark}>
-                <Chart
-                  type="gauge"
-                  engine="chart-2"
-                  data={commonData}
-                  effect="none"
-                  customStyles={{
-                    container: darkGaugeMeterVariables,
-                  }}
-                  options={{
-                    height: 440,
-                    value: 711,
-                    min: 0,
-                    max: 1000,
-                    label: 'DARK GAUGE',
-                    boldScore: true,
-                    backgroundColor: '#0f172a',
-                  }}
-                />
-              </div>
-            </ChartCard>
-          </ComparisonItem>
-        </ComparisonGrid>
-      </section>
-    </div>
-  </main>
+      </GaugeSection>
+    ))}
+  </GaugePage>
 );
