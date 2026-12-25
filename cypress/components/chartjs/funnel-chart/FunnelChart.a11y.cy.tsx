@@ -1,0 +1,42 @@
+import { FunnelChart } from '@/components/chartjs/components';
+
+const labels = ['Visitors', 'Leads', 'Qualified', 'Customers'];
+const values = [100, 75, 50, 25];
+const mockData = { labels, data: values };
+const getFunnelChart = () => cy.get('[data-testid="funnel-chart-test-id"]');
+const getRenderedChart = () => getFunnelChart().find('canvas').first();
+
+describe('ChartJS FunnelChart — Accessibility', () => {
+  it('renders visible root and chart', () => {
+    cy.customMount(<FunnelChart {...mockData} />);
+    getFunnelChart().should('be.visible');
+    getRenderedChart().should('exist');
+  });
+
+  it('applies custom testId', () => {
+    cy.customMount(<FunnelChart {...mockData} testId="custom-funnel-chart" />);
+    cy.get('[data-testid="custom-funnel-chart"]').find('canvas').should('exist');
+  });
+
+  it('exposes default effect', () => {
+    cy.customMount(<FunnelChart {...mockData} />);
+    getFunnelChart().should('have.attr', 'data-effect', 'none');
+  });
+
+  it('exposes explicit effect', () => {
+    cy.customMount(<FunnelChart {...mockData} effect="bounce" />);
+    getFunnelChart().should('have.attr', 'data-effect', 'bounce');
+  });
+
+  it('renders download by default', () => {
+    cy.customMount(<FunnelChart {...mockData} />);
+    getRenderedChart().should('exist');
+    cy.contains('Download').should('be.visible');
+  });
+
+  it('hides download when disabled', () => {
+    cy.customMount(<FunnelChart {...mockData} showDownload={false} />);
+    getRenderedChart().should('exist');
+    cy.contains('Download').should('not.exist');
+  });
+});

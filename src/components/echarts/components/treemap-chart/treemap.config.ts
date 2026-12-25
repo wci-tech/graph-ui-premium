@@ -26,8 +26,6 @@ const escapeHtml = (value: string): string =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
 
-
-
 const getValue = (value: unknown): number | undefined => {
   const result = Array.isArray(value) ? value[0] : value;
   return isFinite(result) ? result : undefined;

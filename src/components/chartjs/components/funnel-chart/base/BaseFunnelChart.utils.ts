@@ -47,8 +47,6 @@ type FunnelCrosshairOptions = {
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-
-
 const getRecordConfig = (
   source: Record<string, unknown> | undefined,
   key: string,
@@ -319,12 +317,12 @@ export const createFunnelChartOptions = ({
     ...(optionRecord?.['animation'] === false
       ? {}
       : {
-        animation: {
-          duration: FUNNEL_CHART_CONFIG.animationDuration,
-          easing: 'easeOutCubic' as const,
-          ...getRecordConfig(optionRecord, 'animation'),
-        },
-      }),
+          animation: {
+            duration: FUNNEL_CHART_CONFIG.animationDuration,
+            easing: 'easeOutCubic' as const,
+            ...getRecordConfig(optionRecord, 'animation'),
+          },
+        }),
     indexAxis: horizontal ? 'x' : 'y',
     responsive: true,
     maintainAspectRatio: false,
@@ -336,10 +334,9 @@ export const createFunnelChartOptions = ({
     },
     layout: {
       ...layoutConfig,
-      padding:
-        isFinite(layoutConfig['padding'])
-          ? layoutConfig['padding']
-          : {
+      padding: isFinite(layoutConfig['padding'])
+        ? layoutConfig['padding']
+        : {
             ...FUNNEL_CHART_CONFIG.layoutPadding,
             ...getRecordConfig(layoutConfig, 'padding'),
           },
@@ -350,13 +347,13 @@ export const createFunnelChartOptions = ({
         pluginOptions['funnelCrosshair'] === false
           ? false
           : {
-            horizontal,
-            color: colors.axisText,
-            width: FUNNEL_CHART_CONFIG.crosshairWidth,
-            dash: Array.from(FUNNEL_CHART_CONFIG.crosshairDash),
-            ...funnelCrosshairConfig,
-            enabled: crosshairEnabled,
-          },
+              horizontal,
+              color: colors.axisText,
+              width: FUNNEL_CHART_CONFIG.crosshairWidth,
+              dash: Array.from(FUNNEL_CHART_CONFIG.crosshairDash),
+              ...funnelCrosshairConfig,
+              enabled: crosshairEnabled,
+            },
       legend: {
         position: 'bottom',
         align: 'center',
@@ -432,9 +429,7 @@ export const createFunnelChartOptions = ({
           title: (items: TooltipItem<'funnel'>[]): string => items[0]?.label ?? '',
           label: (context: TooltipItem<'funnel'>): string => {
             const value = Number(context.raw);
-            const formatted = isFinite(value)
-              ? value.toLocaleString()
-              : String(context.raw ?? '');
+            const formatted = isFinite(value) ? value.toLocaleString() : String(context.raw ?? '');
 
             return `${context.dataset.label ?? FUNNEL_CHART_CONFIG.name}: ${formatted}`;
           },
@@ -445,31 +440,31 @@ export const createFunnelChartOptions = ({
         pluginOptions['datalabels'] === false
           ? false
           : {
-            display: nativeDataLabels && (showDataLabels ?? true),
-            color: (context: Context) => {
-              const fill = getDatasetBackgroundColors(
-                context.dataset.backgroundColor,
-                colors.series,
-              );
-              return resolveLabelColor(
-                fill[context.dataIndex % fill.length] ?? colors.tooltipText,
-              );
+              display: nativeDataLabels && (showDataLabels ?? true),
+              color: (context: Context) => {
+                const fill = getDatasetBackgroundColors(
+                  context.dataset.backgroundColor,
+                  colors.series,
+                );
+                return resolveLabelColor(
+                  fill[context.dataIndex % fill.length] ?? colors.tooltipText,
+                );
+              },
+              anchor:
+                (options?.align ?? options?.funnelAlign ?? 'center') === 'center'
+                  ? 'start'
+                  : 'center',
+              align: 'center',
+              textAlign: 'center',
+              formatter: formatFunnelLabel,
+              ...datalabelsConfig,
+              font: {
+                weight: boldLabels ? 'bold' : 'normal',
+                size: FUNNEL_CHART_CONFIG.labelFontSize,
+                lineHeight: 1.2,
+                ...getRecordConfig(datalabelsConfig, 'font'),
+              },
             },
-            anchor:
-              (options?.align ?? options?.funnelAlign ?? 'center') === 'center'
-                ? 'start'
-                : 'center',
-            align: 'center',
-            textAlign: 'center',
-            formatter: formatFunnelLabel,
-            ...datalabelsConfig,
-            font: {
-              weight: boldLabels ? 'bold' : 'normal',
-              size: FUNNEL_CHART_CONFIG.labelFontSize,
-              lineHeight: 1.2,
-              ...getRecordConfig(datalabelsConfig, 'font'),
-            },
-          },
     },
     scales: {
       ...scalesConfig,

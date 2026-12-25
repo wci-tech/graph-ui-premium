@@ -7,6 +7,8 @@ import { defineConfig } from 'vitest/config';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+const isCombinedCoverage = process.env['COMBINED_COVERAGE'] === 'true';
+
 export default defineConfig({
   plugins: [react()],
 
@@ -26,7 +28,7 @@ export default defineConfig({
 
     server: {
       deps: {
-        inline: ['@wci-tech/core-ui', 'swiper'],
+        inline: ['@wci-tech/core-ui-premium', 'swiper'],
       },
     },
 
@@ -45,11 +47,21 @@ export default defineConfig({
       'src/**/index.tsx',
       'src/**/*.types.ts',
       'src/**/*.styles.ts',
+      '**/engine.capabilities.ts',
     ],
 
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html', 'json', 'lcov'],
+      reportsDirectory: './coverage/vitest',
+      clean: true,
+
+      reporter: [
+        ...(!isCombinedCoverage ? (['text'] as const) : []),
+        'html',
+        'json',
+        'json-summary',
+        'lcov',
+      ],
 
       include: ['src/**/*.ts'],
 
@@ -64,6 +76,7 @@ export default defineConfig({
         'src/**/*.types.ts',
         'src/**/*.styles.ts',
         'src/**/*.constants.ts',
+        '**/engine.capabilities.ts',
       ],
 
       thresholds: {

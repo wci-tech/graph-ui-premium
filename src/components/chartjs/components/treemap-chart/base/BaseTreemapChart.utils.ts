@@ -496,8 +496,8 @@ export const createTreemapChartOptions = ({
 
     ...(options?.chartBackground !== undefined
       ? {
-        chartBackground: resolveColor(styles, options.chartBackground),
-      }
+          chartBackground: resolveColor(styles, options.chartBackground),
+        }
       : {}),
 
     responsive: true,
@@ -515,106 +515,106 @@ export const createTreemapChartOptions = ({
         pluginOptions['legend'] === false
           ? false
           : {
-            ...legendConfig,
+              ...legendConfig,
 
-            display:
-              options?.showLegend ??
-              (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : false),
+              display:
+                options?.showLegend ??
+                (typeof legendConfig['display'] === 'boolean' ? legendConfig['display'] : false),
 
-            labels: {
-              color: colors.axisText,
-              ...legendLabelsConfig,
+              labels: {
+                color: colors.axisText,
+                ...legendLabelsConfig,
 
-              font: {
-                ...legendFontConfig,
+                font: {
+                  ...legendFontConfig,
 
-                weight:
-                  options?.boldLegends === undefined
-                    ? (legendFontConfig['weight'] ?? 'normal')
-                    : options.boldLegends
-                      ? 'bold'
-                      : 'normal',
+                  weight:
+                    options?.boldLegends === undefined
+                      ? (legendFontConfig['weight'] ?? 'normal')
+                      : options.boldLegends
+                        ? 'bold'
+                        : 'normal',
+                },
               },
             },
-          },
 
       tooltip:
         pluginOptions['tooltip'] === false
           ? false
           : {
-            enabled: true,
-            backgroundColor: colors.tooltipBackground,
-            titleColor: colors.tooltipText,
-            bodyColor: colors.tooltipText,
-            borderColor: colors.tooltipBorder,
-            borderWidth: TREEMAP_CHART_CONFIG.tooltipBorderWidth,
-            displayColors: true,
+              enabled: true,
+              backgroundColor: colors.tooltipBackground,
+              titleColor: colors.tooltipText,
+              bodyColor: colors.tooltipText,
+              borderColor: colors.tooltipBorder,
+              borderWidth: TREEMAP_CHART_CONFIG.tooltipBorderWidth,
+              displayColors: true,
 
-            ...tooltipConfig,
+              ...tooltipConfig,
 
-            ...Object.fromEntries(
-              [
-                'backgroundColor',
-                'titleColor',
-                'bodyColor',
-                'footerColor',
-                'borderColor',
-              ].flatMap((key) => {
-                const color = tooltipConfig[key];
+              ...Object.fromEntries(
+                [
+                  'backgroundColor',
+                  'titleColor',
+                  'bodyColor',
+                  'footerColor',
+                  'borderColor',
+                ].flatMap((key) => {
+                  const color = tooltipConfig[key];
 
-                return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
-              }),
-            ),
+                  return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
+                }),
+              ),
 
-            callbacks: {
-              title: (items: TooltipItem<'treemap'>[]): string => {
-                const firstItem = items[0];
+              callbacks: {
+                title: (items: TooltipItem<'treemap'>[]): string => {
+                  const firstItem = items[0];
 
-                return firstItem
-                  ? (getTreemapLabel(resolveNode(firstItem.raw)) ?? 'Treemap item')
-                  : '';
+                  return firstItem
+                    ? (getTreemapLabel(resolveNode(firstItem.raw)) ?? 'Treemap item')
+                    : '';
+                },
+
+                label: (item: TooltipItem<'treemap'>): string => {
+                  if (options?.showTooltipValue === false) {
+                    return '';
+                  }
+
+                  const value = getTreemapValue(item.raw, resolveNode(item.raw));
+
+                  if (value === undefined) return '';
+
+                  return `Value: ${formatValue(value, options)}`;
+                },
+
+                afterLabel: (item: TooltipItem<'treemap'>): string => {
+                  const node = resolveNode(item.raw);
+                  const group = node.source?.groupName;
+
+                  return group && !node.isGroup ? `Group: ${group}` : '';
+                },
+
+                ...tooltipCallbacksConfig,
               },
-
-              label: (item: TooltipItem<'treemap'>): string => {
-                if (options?.showTooltipValue === false) {
-                  return '';
-                }
-
-                const value = getTreemapValue(item.raw, resolveNode(item.raw));
-
-                if (value === undefined) return '';
-
-                return `Value: ${formatValue(value, options)}`;
-              },
-
-              afterLabel: (item: TooltipItem<'treemap'>): string => {
-                const node = resolveNode(item.raw);
-                const group = node.source?.groupName;
-
-                return group && !node.isGroup ? `Group: ${group}` : '';
-              },
-
-              ...tooltipCallbacksConfig,
             },
-          },
 
       datalabels:
         pluginOptions['datalabels'] === false
           ? false
           : {
-            display: false,
-            ...datalabelsConfig,
-          },
+              display: false,
+              ...datalabelsConfig,
+            },
     },
 
     animation:
       optionRecord?.['animation'] === false
         ? false
         : {
-          duration: TREEMAP_CHART_CONFIG.animationDuration,
-          easing: TREEMAP_CHART_CONFIG.animationEasing,
-          ...animationConfig,
-        },
+            duration: TREEMAP_CHART_CONFIG.animationDuration,
+            easing: TREEMAP_CHART_CONFIG.animationEasing,
+            ...animationConfig,
+          },
 
     ...(options?.onClick !== undefined ? { onClick: options.onClick } : {}),
   } as unknown as ChartJSOptions;

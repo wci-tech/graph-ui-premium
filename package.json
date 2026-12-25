@@ -24,7 +24,7 @@
   "files": ["build", "README.md", "LICENSE"],
   "scripts": {
     "commit": "node scripts/commit.mjs",
-    "clean": "rimraf build dist coverage",
+    "clean": "rimraf build dist",
     "cypress:open": "cypress open --component",
     "cypress:run:component": "cypress run --component",
     "typecheck": "tsc --project tsconfig.json --noEmit",
@@ -32,11 +32,18 @@
     "lint:fix": "eslint . --ext ts,tsx --fix",
     "format:check": "prettier . --check",
     "format:fix": "prettier . --write",
-    "test": "vitest run --coverage",
+    "test": "vitest run",
     "test:watch": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:coverage:watch": "vitest --coverage",
+    "coverage:clean": "rimraf coverage .nyc_output",
+    "coverage:vitest": "vitest run --coverage",
+    "coverage:cypress": "node scripts/runCypressCoverage.mjs",
+    "coverage:cypress:component": "node scripts/runCypressComponentCoverage.mjs",
+    "coverage:merge": "node scripts/mergeCoverage.mjs",
+    "test:coverage:all": "node scripts/runCombinedCoverage.mjs",
+    "coverage:open": "node scripts/openCoverage.mjs",
     "build-storybook": "storybook build --config-dir ./.storybook",
     "storybook": "storybook dev --config-dir ./.storybook -p 6008",
     "build:lib": "tsup",
@@ -64,13 +71,14 @@
   "peerDependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
-    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
+    "@wci-tech/core-ui-premium": "2.3.0-test-1798210044091",
     "react": ">=19 <20",
     "react-dom": ">=19 <20"
   },
   "devDependencies": {
     "@changesets/cli": "^2.27.7",
     "@chromatic-com/storybook": "^5.2.1",
+    "@cypress/code-coverage": "3.12.34",
     "@cypress/react": "^9.0.1",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
@@ -80,6 +88,7 @@
     "@storybook/addon-links": "^10.2.16",
     "@storybook/react": "^10.2.16",
     "@storybook/react-vite": "^10.2.16",
+    "@wci-tech/core-ui-premium": "2.3.0-test-1798210044091",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -90,8 +99,7 @@
     "@typescript-eslint/eslint-plugin": "^8.48.1",
     "@typescript-eslint/parser": "^8.48.1",
     "@vitejs/plugin-react": "^4.6.0",
-    "@vitest/coverage-v8": "^4.1.9",
-    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
+    "@vitest/coverage-v8": "4.1.12",
     "cypress": "14.4.0",
     "cypress-axe": "^1.7.0",
     "cypress-storybook": "^1.0.0",
@@ -105,10 +113,13 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "eslint-plugin-unused-imports": "^4.3.0",
     "husky": "^9.1.6",
+    "istanbul-lib-coverage": "3.2.2",
     "jsdom": "^29.1.1",
     "lint-staged": "^15.2.7",
     "next": "16.1.6",
     "npm-run-all": "^4.1.5",
+    "nyc": "18.0.0",
+    "open": "10.2.0",
     "prettier": "^3.3.2",
     "react": "19.2.4",
     "react-dom": "19.2.4",
@@ -118,12 +129,17 @@
     "tsup": "^8.5.1",
     "typescript": "5.6.3",
     "typescript-eslint": "^8.65.0",
-    "vite": "5.4.10",
-    "vitest": "^4.0.16"
+    "vite": "6.4.6",
+    "vite-plugin-istanbul": "6.0.2",
+    "vitest": "4.1.12"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": ["eslint --fix", "prettier --write"],
     "*.{json,md,yml,yaml}": ["prettier --write"]
+  },
+  "nyc": {
+    "report-dir": "coverage/cypress",
+    "reporter": ["html", "json", "json-summary", "lcov"]
   },
   "engines": {
     "node": ">=20.9.0"
@@ -132,5 +148,8 @@
   "publishConfig": {
     "registry": "https://npm.pkg.github.com/",
     "access": "restricted"
+  },
+  "resolutions": {
+    "vitest/vite": "6.4.6"
   }
 }

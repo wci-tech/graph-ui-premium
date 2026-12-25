@@ -148,28 +148,28 @@ const resolveDataItems = (
         ...item,
         ...(color
           ? {
-            color,
-            itemStyle: {
-              ...item.itemStyle,
               color,
-              ...(item.itemStyle?.borderColor !== undefined
-                ? { borderColor: resolveColor(styles, item.itemStyle.borderColor) }
-                : {}),
-            },
-            ...(!hasNativeLabelColor ? { label: { color: resolveLabelColor(color) } } : {}),
-          }
+              itemStyle: {
+                ...item.itemStyle,
+                color,
+                ...(item.itemStyle?.borderColor !== undefined
+                  ? { borderColor: resolveColor(styles, item.itemStyle.borderColor) }
+                  : {}),
+              },
+              ...(!hasNativeLabelColor ? { label: { color: resolveLabelColor(color) } } : {}),
+            }
           : {}),
         ...(item.children?.length
           ? {
-            children: resolveDataItems(
-              item.children,
-              colors,
-              styles,
-              resolveLabelColor,
-              color,
-              hasNativeLabelColor,
-            ),
-          }
+              children: resolveDataItems(
+                item.children,
+                colors,
+                styles,
+                resolveLabelColor,
+                color,
+                hasNativeLabelColor,
+              ),
+            }
           : {}),
       };
     });
@@ -288,22 +288,22 @@ const mergeTreemapSeries = (
       },
       ...(customLevels.length
         ? {
-          levels: Array.from(
-            { length: Math.max(generatedLevels.length, customLevels.length) },
-            (_, levelIndex) => ({
-              ...asRecord(generatedLevels[levelIndex]),
-              ...asRecord(customLevels[levelIndex]),
-              itemStyle: {
-                ...asRecord(asRecord(generatedLevels[levelIndex])['itemStyle']),
-                ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
-              },
-              upperLabel: {
-                ...asRecord(asRecord(generatedLevels[levelIndex])['upperLabel']),
-                ...asRecord(asRecord(customLevels[levelIndex])['upperLabel']),
-              },
-            }),
-          ),
-        }
+            levels: Array.from(
+              { length: Math.max(generatedLevels.length, customLevels.length) },
+              (_, levelIndex) => ({
+                ...asRecord(generatedLevels[levelIndex]),
+                ...asRecord(customLevels[levelIndex]),
+                itemStyle: {
+                  ...asRecord(asRecord(generatedLevels[levelIndex])['itemStyle']),
+                  ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
+                },
+                upperLabel: {
+                  ...asRecord(asRecord(generatedLevels[levelIndex])['upperLabel']),
+                  ...asRecord(asRecord(customLevels[levelIndex])['upperLabel']),
+                },
+              }),
+            ),
+          }
         : {}),
     };
   }) as EChartsOption['series'];
@@ -365,11 +365,11 @@ export const mergeTreemapChartOptions = (
       ...result,
       ...(styles
         ? Object.fromEntries(
-          ['backgroundColor', 'borderColor'].flatMap((key) => {
-            const color = custom[key];
-            return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
-          }),
-        )
+            ['backgroundColor', 'borderColor'].flatMap((key) => {
+              const color = custom[key];
+              return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
+            }),
+          )
         : {}),
     };
   };
