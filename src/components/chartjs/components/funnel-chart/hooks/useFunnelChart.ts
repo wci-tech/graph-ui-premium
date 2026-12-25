@@ -1,14 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { compactObject } from '@wci-tech/core-ui-premium';
+import { compactObject, useAccessibleTextColor, useTheme } from '@wci-tech/core-ui-premium';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 
-import type { ChartjsProps } from '@/components/chartjs/ChartJS.types';
+import { LegendSpacingPlugin } from '@/components/chartjs/plugin/LegendSpacingPlugin';
 
 import {
   createFunnelChartCenterLabelPlugin,
   createFunnelChartData,
   createFunnelChartOptions,
+  funnelCrosshairPlugin,
   resolveFunnelChartColors,
 } from '../base/BaseFunnelChart.utils';
 import type {
@@ -20,6 +21,8 @@ import type {
 export const useFunnelChart = ({
   labels,
   data,
+  label,
+  color,
   colors,
   options,
   effect = 'none',
@@ -28,6 +31,8 @@ export const useFunnelChart = ({
   className,
   testId = 'funnel-chart-test-id',
 }: FunnelChartHookProps): FunnelChartHookReturn => {
+  const { theme } = useTheme();
+  const resolveLabelColor = useAccessibleTextColor();
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   const [rootElement, setRootElement] = useState<HTMLDivElement | null>(null);
@@ -52,14 +57,21 @@ export const useFunnelChart = ({
     }
 
     setResolvedColors(resolveFunnelChartColors(rootElement, colors));
-  }, [rootElement, colors]);
+  }, [
+    rootElement,
+    colors,
+    theme,
+    className,
+    customStyles?.wrapper,
+    rendererCustomStyles?.container,
+  ]);
 
   /**
    * Build the Chart.js FunnelChart data after all colors
    * have been resolved.
    */
   const processedData = useMemo<FunnelChartHookReturn['processedData']>(() => {
-    if (!resolvedColors) {
+    if (!rootElement || !resolvedColors) {
       return {
         labels: Array.from(labels),
         datasets: [],
@@ -70,17 +82,20 @@ export const useFunnelChart = ({
       compactObject({
         labels,
         data,
+        label,
+        color,
+        rootElement,
         colors: resolvedColors,
         options,
       }),
     );
-  }, [labels, data, resolvedColors, options]);
+  }, [labels, data, label, color, rootElement, resolvedColors, options]);
 
   /**
    * Build the Chart.js options using resolved semantic colors.
    */
   const funnelOptions = useMemo<FunnelChartHookReturn['funnelOptions']>(() => {
-    if (!resolvedColors) {
+    if (!rootElement || !resolvedColors) {
       return undefined;
     }
 
@@ -88,9 +103,11 @@ export const useFunnelChart = ({
       compactObject({
         options,
         colors: resolvedColors,
+        rootElement,
+        resolveLabelColor,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [options, resolvedColors, rootElement, resolveLabelColor]);
 
   /**
    * Build the center-label plugin used by vertical Funnel charts.
@@ -104,18 +121,22 @@ export const useFunnelChart = ({
       compactObject({
         options,
         colors: resolvedColors,
+        resolveLabelColor,
       }),
     );
-  }, [options, resolvedColors]);
+  }, [options, resolvedColors, resolveLabelColor]);
 
   /**
    * FunnelChart-specific Chart.js plugins.
    */
-  const plugins = useMemo<NonNullable<ChartjsProps['plugins']>>(
+  const plugins = useMemo<FunnelChartHookReturn['plugins']>(
     () =>
-      centerLabelPlugin
-        ? ([ChartDataLabels, centerLabelPlugin] as unknown as NonNullable<ChartjsProps['plugins']>)
-        : ([ChartDataLabels] as unknown as NonNullable<ChartjsProps['plugins']>),
+      [
+        LegendSpacingPlugin,
+        ChartDataLabels,
+        funnelCrosshairPlugin,
+        ...(centerLabelPlugin ? [centerLabelPlugin] : []),
+      ] as unknown as FunnelChartHookReturn['plugins'],
     [centerLabelPlugin],
   );
 

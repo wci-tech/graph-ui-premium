@@ -14,6 +14,10 @@ import type {
 
 import { resolveTreemapChartEffect } from './treemapChartResolveEffect';
 
+/**
+ * Applies the registered animation effect and merges consumer options and
+ * styles. Explicit consumer options take precedence over effect defaults.
+ */
 export const TreemapChartEngine = (props: TreemapChartProps) => {
   const {
     effect = 'none',
@@ -29,39 +33,47 @@ export const TreemapChartEngine = (props: TreemapChartProps) => {
 
   const effectConfig = resolveTreemapChartEffect(effect);
 
-  const mergedStyles = useMemo(
-    (): TreemapChartCustomStyles => ({
+  const mergedStyles = useMemo<TreemapChartCustomStyles>(
+    () => ({
       wrapper: css([effectConfig?.customStyles?.wrapper, customStyles?.wrapper]),
       chart: css([effectConfig?.customStyles?.chart, customStyles?.chart]),
     }),
-    [effectConfig, customStyles],
+    [effectConfig?.customStyles?.chart, effectConfig?.customStyles?.wrapper, customStyles],
   );
 
   const mergedOptions = useMemo<TreemapChartOptions>(
     () => ({
-      ...options,
       ...effectConfig?.options,
-      animation: {
-        ...options?.animation,
-        ...effectConfig?.options?.animation,
-      },
+      ...options,
+      ...((options as Record<string, unknown> | undefined)?.['animation'] === false ||
+      (options?.animation === undefined &&
+        (effectConfig?.options as Record<string, unknown> | undefined)?.['animation'] === false)
+        ? {}
+        : {
+            animation: {
+              ...effectConfig?.options?.animation,
+              ...options?.animation,
+            },
+          }),
     }),
-    [options, effectConfig?.options],
+    [effectConfig?.options, options],
   );
 
-  const baseTreemapChartProps = compactObject({
-    ...rest,
-    effect,
-    options: mergedOptions,
-    customStyles: mergedStyles,
-    rendererCustomStyles,
-    showDownload,
-    downloadPlacement,
-    className,
-    testId,
-  });
-
-  return <BaseTreemapChart {...baseTreemapChartProps} />;
+  return (
+    <BaseTreemapChart
+      {...compactObject({
+        ...rest,
+        effect,
+        options: mergedOptions,
+        customStyles: mergedStyles,
+        rendererCustomStyles,
+        showDownload,
+        downloadPlacement,
+        className,
+        testId,
+      })}
+    />
+  );
 };
 
 export default TreemapChartEngine;

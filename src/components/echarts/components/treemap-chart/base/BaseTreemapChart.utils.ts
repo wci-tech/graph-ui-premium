@@ -1,3 +1,4 @@
+import { isFinite, isObject, safeTrim } from '@wci-tech/core-ui-premium';
 import type { EChartsOption } from 'echarts';
 
 import { CHART_COLOR_VARIABLES, CHART_TOKEN_VARIABLES } from '@/common/constants/Chart.colors';
@@ -15,26 +16,27 @@ import { TREEMAP_CHART_CONFIG } from './BaseTreemapChart.constants';
 
 const CSS_VARIABLE_PATTERN = /^var\(\s*(--[^,\s)]+)\s*(?:,\s*(.+))?\)$/;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const asRecord = (value: unknown): Record<string, unknown> => (isRecord(value) ? value : {});
+const asRecord = (value: unknown): Record<string, unknown> => (isObject(value) ? value : {});
 
 const resolveCssVariable = (styles: CSSStyleDeclaration, variableName: string): string => {
-  const value = styles.getPropertyValue(variableName).trim();
+  const value = safeTrim(styles.getPropertyValue(variableName));
   if (!value) throw new Error(`[TreemapChart] Missing required CSS variable "${variableName}".`);
   return value;
 };
 
 const resolveColor = (styles: CSSStyleDeclaration, color: string): string => {
-  const normalizedColor = color.trim();
+  const normalizedColor = safeTrim(color);
   const match = normalizedColor.match(CSS_VARIABLE_PATTERN);
   if (!match) return normalizedColor;
   const variableName = match[1];
   if (!variableName) return normalizedColor;
-  const resolvedColor = styles.getPropertyValue(variableName).trim();
+
+  const resolvedColor = safeTrim(styles.getPropertyValue(variableName));
+
   if (resolvedColor) return resolveColor(styles, resolvedColor);
-  const fallback = match[2]?.trim();
+
+  const fallback = safeTrim(match[2] ?? '');
+
   if (fallback) return resolveColor(styles, fallback);
   throw new Error(`[TreemapChart] Unable to resolve CSS color variable "${variableName}".`);
 };
@@ -79,7 +81,13 @@ export const resolveTreemapChartColors = (
 
 export interface TreemapChartResolvedSeries extends TreemapChartSeries {
   readonly color: string;
-  readonly data: TreemapChartDataItem[];
+  readonly data: TreemapChartResolvedItem[];
+  readonly labelColor: string;
+}
+
+interface TreemapChartResolvedItem extends TreemapChartDataItem {
+  readonly label?: { color: string };
+  readonly children?: TreemapChartResolvedItem[];
 }
 
 export interface TreemapChartDefinition {
@@ -89,6 +97,13 @@ export interface TreemapChartDefinition {
   readonly treemapChartColors: TreemapChartResolvedColors;
   readonly showLabels: boolean;
   readonly boldLabels: boolean;
+  readonly spacing: number;
+  readonly borderWidth: number;
+  readonly minimumLabelValue: number;
+  readonly showTooltipValue: boolean;
+  readonly valueFormatter?: (value: number) => string;
+  readonly chartBackground?: string;
+  readonly upperLabelColor: string;
   readonly showUpperLabels: boolean;
   readonly showBreadcrumb: boolean;
   readonly leafDepth: number | null;
@@ -115,49 +130,76 @@ const resolveDataItems = (
   items: TreemapChartDataItem[],
   colors: TreemapChartResolvedColors,
   styles: CSSStyleDeclaration,
+  resolveLabelColor: (fill: string) => string,
   inheritedColor?: string,
-): TreemapChartDataItem[] =>
-  items.map((item, index) => {
-    const paletteColor = colors.series[index % colors.series.length];
-    const color = item.color
-      ? resolveColor(styles, item.color)
-      : item.itemStyle?.color
-        ? resolveColor(styles, item.itemStyle.color)
-        : (inheritedColor ?? paletteColor);
+  hasNativeLabelColor = false,
+): TreemapChartResolvedItem[] =>
+  items
+    .filter((item) => isFinite(item.value) && item.value >= 0)
+    .map((item, index) => {
+      const paletteColor = colors.series[index % colors.series.length];
+      const color = item.color
+        ? resolveColor(styles, item.color)
+        : item.itemStyle?.color
+          ? resolveColor(styles, item.itemStyle.color)
+          : (inheritedColor ?? paletteColor);
 
-    return {
-      ...item,
-      ...(color
-        ? {
+      return {
+        ...item,
+        ...(color
+          ? {
             color,
             itemStyle: {
               ...item.itemStyle,
               color,
+              ...(item.itemStyle?.borderColor !== undefined
+                ? { borderColor: resolveColor(styles, item.itemStyle.borderColor) }
+                : {}),
             },
+            ...(!hasNativeLabelColor ? { label: { color: resolveLabelColor(color) } } : {}),
           }
-        : {}),
-      ...(item.children?.length
-        ? {
-            children: resolveDataItems(item.children, colors, styles, color),
+          : {}),
+        ...(item.children?.length
+          ? {
+            children: resolveDataItems(
+              item.children,
+              colors,
+              styles,
+              resolveLabelColor,
+              color,
+              hasNativeLabelColor,
+            ),
           }
-        : {}),
-    };
-  });
+          : {}),
+      };
+    });
 
 const resolveSeries = (
   element: HTMLElement,
   data: TreemapChartData,
   colors: TreemapChartResolvedColors,
+  resolveLabelColor: (fill: string) => string,
+  options?: TreemapChartOptions,
 ): TreemapChartResolvedSeries[] => {
   const styles = getComputedStyle(element);
 
   return data.series.map((item, index) => {
     const color = getSeriesColor(item, index, colors, styles);
+    const nativeSeries = Array.isArray(options?.series) ? options.series[index] : options?.series;
+    const hasNativeLabelColor = asRecord(asRecord(nativeSeries)['label'])['color'] !== undefined;
 
     return {
       ...item,
       color,
-      data: resolveDataItems(item.data, colors, styles, color),
+      labelColor: resolveLabelColor(color),
+      data: resolveDataItems(
+        item.data,
+        colors,
+        styles,
+        resolveLabelColor,
+        item.color !== undefined || data.series.length > 1 ? color : undefined,
+        hasNativeLabelColor,
+      ),
     };
   });
 };
@@ -167,21 +209,35 @@ export const createTreemapChartDefinition = ({
   data,
   colors,
   options,
+  resolveLabelColor,
 }: {
   readonly element: HTMLElement;
   readonly data: TreemapChartData;
   readonly colors: TreemapChartResolvedColors;
   readonly options?: TreemapChartOptions;
+  readonly resolveLabelColor: (fill: string) => string;
 }): TreemapChartDefinition => ({
   type: 'treemap',
   labels: [],
-  series: resolveSeries(element, data, colors),
+  series: resolveSeries(element, data, colors, resolveLabelColor, options),
   treemapChartColors: colors,
-  showLabels: options?.showLabels ?? true,
+  showLabels: options?.showDataLabels ?? options?.showLabels ?? true,
   boldLabels: options?.boldLabels ?? false,
-  showUpperLabels: options?.showUpperLabels ?? true,
-  showBreadcrumb: options?.showBreadcrumb ?? true,
-  leafDepth: options?.leafDepth ?? TREEMAP_CHART_CONFIG.leafDepth,
+  spacing: options?.spacing ?? TREEMAP_CHART_CONFIG.gapWidth,
+  borderWidth: options?.borderWidth ?? TREEMAP_CHART_CONFIG.borderWidth,
+  minimumLabelValue: options?.minimumLabelValue ?? TREEMAP_CHART_CONFIG.minimumLabelValue,
+  showTooltipValue: options?.showTooltipValue ?? true,
+  ...(options?.valueFormatter !== undefined ? { valueFormatter: options.valueFormatter } : {}),
+  ...(options?.chartBackground !== undefined
+    ? { chartBackground: resolveColor(getComputedStyle(element), options.chartBackground) }
+    : {}),
+  upperLabelColor: resolveLabelColor(colors.axisLine),
+  showUpperLabels:
+    options?.showUpperLabels ?? options?.showDataLabels ?? options?.showLabels ?? true,
+  showBreadcrumb:
+    options?.showBreadcrumb ??
+    data.series.some((series) => series.data.some((item) => item.children?.length)),
+  leafDepth: options?.leafDepth === undefined ? TREEMAP_CHART_CONFIG.leafDepth : options.leafDepth,
   visibleMin: options?.visibleMin ?? TREEMAP_CHART_CONFIG.visibleMin,
   roam: options?.roam ?? 'move',
   nodeClick: options?.nodeClick ?? 'zoomToNode',
@@ -202,7 +258,7 @@ const mergeTreemapSeries = (
 
   return generated.map((series, index) => {
     const override = custom[index];
-    if (!isRecord(series) || !isRecord(override)) return series;
+    if (!isObject(series) || !isObject(override)) return series;
 
     const generatedLevels = Array.isArray(series['levels']) ? series['levels'] : [];
     const customLevels = Array.isArray(override['levels']) ? override['levels'] : [];
@@ -225,18 +281,29 @@ const mergeTreemapSeries = (
       breadcrumb: {
         ...asRecord(series['breadcrumb']),
         ...asRecord(override['breadcrumb']),
+        itemStyle: {
+          ...asRecord(asRecord(series['breadcrumb'])['itemStyle']),
+          ...asRecord(asRecord(override['breadcrumb'])['itemStyle']),
+        },
       },
       ...(customLevels.length
         ? {
-            levels: generatedLevels.map((level, levelIndex) => ({
-              ...asRecord(level),
+          levels: Array.from(
+            { length: Math.max(generatedLevels.length, customLevels.length) },
+            (_, levelIndex) => ({
+              ...asRecord(generatedLevels[levelIndex]),
               ...asRecord(customLevels[levelIndex]),
               itemStyle: {
-                ...asRecord(asRecord(level)['itemStyle']),
+                ...asRecord(asRecord(generatedLevels[levelIndex])['itemStyle']),
                 ...asRecord(asRecord(customLevels[levelIndex])['itemStyle']),
               },
-            })),
-          }
+              upperLabel: {
+                ...asRecord(asRecord(generatedLevels[levelIndex])['upperLabel']),
+                ...asRecord(asRecord(customLevels[levelIndex])['upperLabel']),
+              },
+            }),
+          ),
+        }
         : {}),
     };
   }) as EChartsOption['series'];
@@ -245,11 +312,16 @@ const mergeTreemapSeries = (
 export const mergeTreemapChartOptions = (
   generatedOptions: EChartsOption,
   options?: TreemapChartOptions,
-): EChartsOption => {
-  if (!options) return generatedOptions;
-
+  element?: HTMLElement,
+): TreemapChartOptions => {
   const {
     showLabels: _showLabels,
+    showDataLabels: _showDataLabels,
+    spacing: _spacing,
+    borderWidth: _borderWidth,
+    minimumLabelValue: _minimumLabelValue,
+    showTooltipValue: _showTooltipValue,
+    valueFormatter: _valueFormatter,
     boldLabels: _boldLabels,
     showUpperLabels: _showUpperLabels,
     showBreadcrumb: _showBreadcrumb,
@@ -264,17 +336,49 @@ export const mergeTreemapChartOptions = (
     tooltip,
     series,
     ...rest
-  } = options;
+  } = options ?? {};
 
   const mergedSeries = mergeTreemapSeries(generatedOptions.series, series);
+  const generatedTooltip = asRecord(generatedOptions.tooltip);
+  const styles = element ? getComputedStyle(element) : undefined;
+
+  const mergeTooltip = (value: unknown) => {
+    const custom = asRecord(value);
+    const { formatter, ...defaults } = generatedTooltip;
+    const textStyle = {
+      ...asRecord(generatedTooltip['textStyle']),
+      ...asRecord(custom['textStyle']),
+    };
+    const result = {
+      ...defaults,
+      // Let the native valueFormatter run when the consumer supplies one.
+      ...(custom['valueFormatter'] === undefined ? { formatter } : {}),
+      ...custom,
+      textStyle: {
+        ...textStyle,
+        ...(styles && typeof textStyle['color'] === 'string'
+          ? { color: resolveColor(styles, textStyle['color']) }
+          : {}),
+      },
+    };
+    return {
+      ...result,
+      ...(styles
+        ? Object.fromEntries(
+          ['backgroundColor', 'borderColor'].flatMap((key) => {
+            const color = custom[key];
+            return typeof color === 'string' ? [[key, resolveColor(styles, color)]] : [];
+          }),
+        )
+        : {}),
+    };
+  };
 
   return {
     ...generatedOptions,
     ...rest,
-    tooltip: {
-      ...asRecord(generatedOptions.tooltip),
-      ...asRecord(tooltip),
-    },
+    height: options?.height ?? `var(--treemap-chart-height, ${TREEMAP_CHART_CONFIG.defaultHeight})`,
+    tooltip: Array.isArray(tooltip) ? tooltip.map(mergeTooltip) : mergeTooltip(tooltip),
     ...(mergedSeries !== undefined ? { series: mergedSeries } : {}),
-  };
+  } as TreemapChartOptions;
 };

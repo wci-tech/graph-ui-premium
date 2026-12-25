@@ -44,6 +44,7 @@ const resolveSeries = (data: EngineRendererProps['data']): FunnelChartSeries[] =
   data.series.map((series) => ({
     label: series.label,
     data: toNumberSeriesData(series.data),
+    ...(series.color !== undefined ? { color: series.color } : {}),
   }));
 
 export const adaptEChartsFunnelProps = (props: EngineRendererProps): FunnelChartProps => {

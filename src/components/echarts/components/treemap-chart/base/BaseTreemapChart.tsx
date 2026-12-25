@@ -1,11 +1,14 @@
 /** @jsxImportSource @emotion/react */
 
+import { css } from '@emotion/react';
 import { compactObject } from '@wci-tech/core-ui-premium';
 
 import ECharts from '@/components/echarts/ECharts';
+import type { EChartsProps } from '@/components/echarts/ECharts.types';
 
 import { useTreemapChart } from '../hooks/useTreemapChart';
 
+import { useStyles } from './BaseTreemapChart.styles';
 import type { BaseTreemapChartProps } from './BaseTreemapChart.types';
 
 const BaseTreemapChart = ({
@@ -21,6 +24,7 @@ const BaseTreemapChart = ({
   className,
   testId = 'echarts-treemap-chart-test-id',
 }: BaseTreemapChartProps) => {
+  const styles = useStyles(options);
   const { wrapperRef, chartOptions, wrapperProps, isReady } = useTreemapChart(
     compactObject({
       data,
@@ -34,26 +38,27 @@ const BaseTreemapChart = ({
     }),
   );
 
-  const wrapperStyles = [
-    customStyles?.wrapper,
-    customStyles?.chart,
-    rendererCustomStyles?.container,
-  ];
+  const { container, ...rendererStyles } = rendererCustomStyles ?? {};
+  const wrapperStyles = [styles.wrapper, customStyles?.wrapper, container];
+
+  if (!isReady || !chartOptions) {
+    return <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles} />;
+  }
+
+  const echartsProps: EChartsProps = compactObject({
+    chartId,
+    options: chartOptions,
+    showDownload,
+    downloadPlacement,
+    customStyles: {
+      ...rendererStyles,
+      chart: css([customStyles?.chart, rendererStyles.chart]),
+    },
+  });
 
   return (
     <div ref={wrapperRef} {...wrapperProps} css={wrapperStyles}>
-      {isReady && chartOptions ? (
-        <ECharts
-          key={`${chartId ?? 'treemap'}-${effect}`}
-          {...compactObject({
-            chartId,
-            options: chartOptions,
-            showDownload,
-            downloadPlacement,
-            customStyles: rendererCustomStyles,
-          })}
-        />
-      ) : null}
+      <ECharts key={`${chartId ?? 'treemap'}-${effect}`} {...echartsProps} />
     </div>
   );
 };

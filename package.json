@@ -2,7 +2,7 @@
   "name": "@wci-tech/graph-ui-premium",
   "author": "Wealthcraft Innovations Pvt. Ltd.",
   "license": "UNLICENSED",
-  "version": "0.0.1",
+  "version": "0.0.1-test-1798132208521",
   "private": false,
   "repository": {
     "type": "git",
@@ -62,14 +62,13 @@
     "uplot": "^1.6.31"
   },
   "peerDependencies": {
-    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
+    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
     "react": ">=19 <20",
     "react-dom": ">=19 <20"
   },
   "devDependencies": {
-    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
     "@changesets/cli": "^2.27.7",
     "@chromatic-com/storybook": "^5.2.1",
     "@cypress/react": "^9.0.1",
@@ -92,6 +91,7 @@
     "@typescript-eslint/parser": "^8.48.1",
     "@vitejs/plugin-react": "^4.6.0",
     "@vitest/coverage-v8": "^4.1.9",
+    "@wci-tech/core-ui-premium": "2.3.0-test-1797581462466",
     "cypress": "14.4.0",
     "cypress-axe": "^1.7.0",
     "cypress-storybook": "^1.0.0",

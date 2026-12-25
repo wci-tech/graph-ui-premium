@@ -16,6 +16,7 @@ export interface FunnelChartSeries {
   readonly label: string;
   readonly data: number[];
   readonly colors?: string[];
+  readonly color?: string;
 }
 
 export interface FunnelChartData {
@@ -42,10 +43,16 @@ export interface FunnelChartCustomStyles {
 
 export type FunnelChartOptions = EChartsOption & {
   readonly funnelAlign?: FunnelChartAlignment;
+  readonly align?: FunnelChartAlignment;
+  readonly horizontal?: boolean;
+  readonly chartBackground?: string;
+  readonly height?: number | string;
+  readonly fileName?: string;
+  readonly showDataLabels?: boolean;
   readonly sort?: FunnelChartSort;
   readonly gap?: number;
-  readonly minSize?: string;
-  readonly maxSize?: string;
+  readonly minSize?: NonNullable<FunnelSeriesOption['minSize']>;
+  readonly maxSize?: NonNullable<FunnelSeriesOption['maxSize']>;
   readonly showLegend?: boolean;
   readonly boldLabels?: boolean;
   readonly boldLegends?: boolean;
@@ -95,7 +102,7 @@ export interface FunnelChartWrapperProps {
 export interface FunnelChartHookReturn {
   readonly wrapperRef: RefObject<HTMLDivElement | null>;
   readonly definition: FunnelChartDefinition | undefined;
-  readonly chartOptions: EChartsOption | undefined;
+  readonly chartOptions: FunnelChartOptions | undefined;
   readonly wrapperProps: FunnelChartWrapperProps;
   readonly crosshair: FunnelChartCrosshairPosition;
   readonly crosshairEnabled: boolean;
